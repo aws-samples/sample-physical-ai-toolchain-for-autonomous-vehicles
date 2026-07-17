@@ -1,0 +1,17 @@
+diff --git a/pcdet/models/backbones_3d/vfe/dynamic_pillar_vfe.py b/pcdet/models/backbones_3d/vfe/dynamic_pillar_vfe.py
+index f5fb6b1..ca04c34 100644
+--- a/pcdet/models/backbones_3d/vfe/dynamic_pillar_vfe.py
++++ b/pcdet/models/backbones_3d/vfe/dynamic_pillar_vfe.py
+@@ -5,8 +5,10 @@ import torch.nn.functional as F
+ try:
+     import torch_scatter
+ except Exception as e:
+-    # Incase someone doesn't want to use dynamic pillar vfe and hasn't installed torch_scatter
+-    pass
++    # Use native PyTorch replacement when torch_scatter not available
++    from pcdet.models.backbones_3d.vfe.torch_scatter_compat import scatter_mean as _sm, scatter_max as _sx
++    import types
++    torch_scatter = types.SimpleNamespace(scatter_mean=_sm, scatter_max=_sx)
+ 
+ from .vfe_template import VFETemplate
+ 

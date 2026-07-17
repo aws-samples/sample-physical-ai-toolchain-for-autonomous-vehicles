@@ -1,0 +1,21 @@
+[Unit]
+Description=AlpaSim Web UI
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/alpasim/ui/backend
+ExecStart=/home/ubuntu/alpasim/.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+Environment=HOME=/home/ubuntu
+# DCV-only posture: bind loopback (reached from the browser inside the DCV
+# desktop). /etc/alpasim.env also sets this; kept here so the unit is safe even
+# if the env file is absent.
+Environment=IDP_BIND_HOST=127.0.0.1
+EnvironmentFile=-/etc/alpasim.env
+
+[Install]
+WantedBy=multi-user.target

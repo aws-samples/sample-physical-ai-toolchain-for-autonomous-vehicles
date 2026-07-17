@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlpaSim</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js v4.5.0 (MIT) — vendored same-origin; no runtime third-party CDN.
+       The file is fetched (pinned + SRI-verified) at deploy time by
+       assets/scripts/vendor-frontend.sh. To commit it instead of fetching at
+       deploy time, drop the upstream dist/chart.umd.min.js here as
+       chart.umd.min.js (see frontend/README.md). -->
+  <script src="chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1><span class="accent">AlpaSim</span><span class="subtitle">Autonomous Driving Simulation</span></h1>
+    <div id="status-badge" class="badge badge-idle">Idle</div>
+  </header>
+
+  <!-- Tab bar -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="launch">Launch</button>
+    <button class="tab-btn" data-tab="simulations">Simulations</button>
+    <button class="tab-btn" data-tab="suite">Drive Suite</button>
+  </nav>
+
+  <!-- Launch tab -->
+  <div id="tab-launch" class="tab-content">
+  <main>
+    <!-- Left sidebar: scene list -->
+    <aside id="scene-panel" class="panel">
+      <h2>Scenes</h2>
+      <button id="sync-scenes-btn" class="btn-sync" title="Sync scenes from NuRec output bucket">⟳ Sync NuRec output</button>
+      <div id="sync-status" class="sync-status hidden"></div>
+      <div id="scene-list" class="scene-list">
+        <div class="loading">Loading scenes...</div>
+      </div>
+    </aside>
+
+    <!-- Center: scene detail + assets -->
+    <section id="center-panel" class="panel">
+      <div id="scene-detail" class="scene-detail hidden">
+        <div class="scene-header">
+          <h2 id="scene-title">Select a scene</h2>
+          <span id="scene-meta" class="meta"></span>
+        </div>
+        <h3>Assets</h3>
+        <div id="swap-banner" class="swap-banner hidden">
+          Select an asset to swap with <strong id="swap-banner-source"></strong> — or press Escape to cancel
+        </div>
+        <div id="assets-grid" class="assets-grid"></div>
+      </div>
+      <div id="no-scene-selected" class="placeholder">
+        <p>Select a scene from the sidebar to begin</p>
+      </div>
+    </section>
+
+    <!-- Right: config panel -->
+    <aside id="config-panel" class="panel">
+      <h2>Simulation Config</h2>
+
+      <div class="form-group">
+        <label for="policy-select">Driving Policy</label>
+        <select id="policy-select">
+          <option value="ar1" selected>Alpamayo-R1-10B (AR1)</option>
+          <option value="vavam">VaVAM</option>
+          <option value="manual">Manual Drive (Web)</option>
+        </select>
+      </div>
+
+      <div class="fixer-group">
+        <div class="form-group" style="margin-bottom: 8px">
+          <label class="checkbox-label">
+            <input type="checkbox" id="fixer-enabled">
+            <span>Fixer Neural Enhancer</span>
+          </label>
+        </div>
+        <!-- Fixer replicas removed: only 1 replica supported -->
+      </div>
+
+      <div id="asset-config-summary" class="asset-config-summary hidden"></div>
+      <button id="reset-asset-config" class="btn-reset hidden">Reset Excludes &amp; Swaps</button>
+
+      <details class="advanced-section">
+        <summary>Advanced / Experimental</summary>
+        <div class="form-group" style="margin-top:8px">
+          <label for="nav-text">Navigation Instruction</label>
+          <input type="text" id="nav-text" placeholder="e.g. Turn right at the exit (empty = vision-only driving)">
+          <div style="font-size:11px;color:#aaa;margin-top:2px">Injected as &lt;route_start&gt;...&lt;route_end&gt; in VLM prompt. Leave empty for pure vision driving.</div>
+        </div>
+        <div class="form-group">
+          <label for="cfg-weight">CFG Guidance Weight</label>
+          <input type="range" id="cfg-weight" min="0" max="3.0" step="0.1" value="0">
+          <span id="cfg-value" style="font-size:12px;margin-left:4px">0</span>
+          <div style="font-size:11px;color:#aaa;margin-top:2px">0 = OFF. 1.5 = NVIDIA recommended. Higher values amplify nav text signal.</div>
+        </div>
+        <div class="form-group">
+          <label for="diffusion-temp">Diffusion Temperature</label>
+          <input type="range" id="diffusion-temp" min="0.1" max="1.5" step="0.1" value="0.6">
+          <span id="diffusion-temp-value" style="font-size:12px;margin-left:4px">0.6</span>
+          <div style="font-size:11px;color:#aaa;margin-top:2px">Controls FlowMatching noise. 0.6 = NVIDIA recommended. Lower = more stable/deterministic.</div>
+        </div>
+        <div class="form-group">
+          <label for="traj-optimizer">Trajectory Optimizer</label>
+          <input type="checkbox" id="traj-optimizer">
+          <span id="traj-optimizer-value" style="font-size:12px;margin-left:4px">OFF</span>
+          <div style="font-size:11px;color:#aaa;margin-top:2px">Enforces smoothness and comfort constraints between consecutive predictions.</div>
+        </div>
+
+        <div class="control-group">
+          <label for="control-hz">Control Frequency</label>
+          <select id="control-hz">
+            <option value="2">2 Hz (most stable)</option>
+            <option value="5" selected>5 Hz (recommended)</option>
+            <option value="10">10 Hz (original)</option>
+          </select>
+          <div style="font-size:11px;color:#aaa;margin-top:2px">Policy replanning rate. Lower = more stable driving, smoother video. VaVAM always uses its own rate.</div>
+        </div>
+
+        <div class="control-group">
+          <label for="sim-duration">Sim Duration</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="range" id="sim-duration" min="10" max="30" value="10" step="5" style="flex:1">
+            <span id="sim-duration-value" style="font-size:13px;min-width:30px">10s</span>
+          </div>
+          <div style="font-size:11px;color:#aaa;margin-top:2px">How long the ego drives. Scene recording is ~10s; beyond that, traffic actors vanish and 3DGUT quality may degrade.</div>
+        </div>
+      </details>
+
+      <div id="manual-drive-link" class="hidden" style="margin-bottom:10px">
+        <a id="manual-drive-url" href="#" target="_blank" rel="noopener"
+           style="display:inline-block;padding:8px 16px;background:#2196f3;color:#fff;border-radius:4px;text-decoration:none;font-size:13px;font-weight:600">
+          Open Manual Drive UI
+        </a>
+        <div style="font-size:11px;color:#aaa;margin-top:4px">Opens in a new tab. Use WASD to drive.</div>
+      </div>
+
+      <button id="launch-btn" class="btn-launch" disabled>Launch Simulation</button>
+      <button id="cancel-btn" class="btn-cancel hidden">Cancel</button>
+
+      <!-- Progress -->
+      <div id="progress-section" class="progress-section hidden">
+        <div class="progress-bar-container">
+          <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <div id="progress-text" class="progress-text">0%</div>
+        <div id="elapsed-text" class="meta"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Bottom: logs + results -->
+  <footer>
+    <div id="results-panel" class="panel">
+      <h2>Past Results</h2>
+      <div id="results-list" class="results-list"></div>
+    </div>
+
+    <div id="logs-panel" class="panel">
+      <div class="logs-header">
+        <h2>Live Logs</h2>
+        <button id="toggle-logs" class="btn-small">Hide</button>
+        <button id="clear-logs" class="btn-small">Clear</button>
+      </div>
+      <div id="logs-stream" class="logs-stream"></div>
+    </div>
+  </footer>
+
+  </div><!-- /tab-launch -->
+
+  <!-- Simulations tab -->
+  <div id="tab-simulations" class="tab-content" style="display:none">
+    <div class="sim-dashboard">
+      <aside class="sim-sidebar panel">
+        <h2>Simulation Runs</h2>
+        <div id="sim-run-list" class="sim-run-list">
+          <div class="loading">Loading runs...</div>
+        </div>
+      </aside>
+      <section class="sim-detail panel">
+        <div id="sim-placeholder" class="placeholder">
+          <p>Select a run from the sidebar to view details</p>
+        </div>
+        <div id="sim-detail-content" class="hidden">
+          <!-- Metrics card -->
+          <div class="sim-card">
+            <h3>Metrics Summary</h3>
+            <div id="sim-metrics-grid" class="sim-metrics-grid"></div>
+          </div>
+          <!-- Config card -->
+          <div class="sim-card">
+            <h3>Run Configuration</h3>
+            <div id="sim-config-grid" class="sim-config-grid"></div>
+          </div>
+
+          <!-- Nav text is set at launch time via driver.model.nav_text. No live override in upstream. -->
+          <div id="live-nav-card" class="sim-card hidden">
+            <input type="hidden" id="live-nav-text">
+            <span id="live-nav-send" class="hidden"></span>
+            <span id="live-nav-clear" class="hidden"></span>
+            <span id="live-nav-status"></span>
+          </div>
+
+          <!-- Speed + Steering chart -->
+          <div class="sim-card">
+            <h3>Speed &amp; Steering</h3>
+            <div class="sim-chart-container">
+              <canvas id="sim-speed-chart"></canvas>
+            </div>
+          </div>
+          <!-- GPU Monitoring -->
+          <div id="sim-gpu-card" class="sim-card hidden">
+            <h3>GPU Monitoring</h3>
+            <div class="gpu-chart-container">
+              <canvas id="gpu-chart-canvas"></canvas>
+            </div>
+            <div id="gpu-chart-legend" class="gpu-chart-legend"></div>
+          </div>
+          <!-- Video -->
+          <div class="sim-card">
+            <h3>Result Video</h3>
+            <video id="sim-result-video" class="sim-result-video" controls></video>
+          </div>
+          <!-- Reasoning traces -->
+          <div id="sim-reasoning-card" class="sim-card hidden">
+            <h3>Reasoning Traces (Chain of Causation)</h3>
+            <pre id="sim-reasoning-text" class="sim-reasoning-text"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div><!-- /tab-simulations -->
+
+  <!-- Drive Suite tab -->
+  <div id="tab-suite" class="tab-content" style="display:none">
+    <div class="suite-dashboard">
+      <aside class="suite-sidebar panel">
+        <h2>Scene Checklist</h2>
+        <div id="suite-scene-list" class="suite-scene-list">
+          <div class="loading">Loading scenes...</div>
+        </div>
+        <div style="padding:8px;display:flex;gap:8px">
+          <button id="suite-select-all" class="btn-small">Select All</button>
+          <button id="suite-deselect-all" class="btn-small">Deselect All</button>
+        </div>
+      </aside>
+      <section class="suite-detail panel">
+        <h2>Drive Suite</h2>
+
+        <div id="suite-idle-content">
+          <p style="color:#888;margin-bottom:12px">Select scenes from the checklist, then start the suite. First scenes launch in parallel across GPU stacks, then use <strong>Next Scene</strong> to advance through the rest.</p>
+          <div class="form-group" style="max-width:300px">
+            <label for="suite-policy">Driving Policy</label>
+            <select id="suite-policy">
+              <option value="manual" selected>Manual Drive (Web)</option>
+              <option value="ar1">Alpamayo-R1-10B (AR1)</option>
+              <option value="vavam">VaVAM</option>
+            </select>
+          </div>
+          <button id="suite-start-btn" class="btn-launch" disabled>Start Suite</button>
+        </div>
+
+        <div id="suite-running-content" class="hidden">
+          <div class="suite-progress-card">
+            <div class="suite-progress-text" id="suite-progress-text">Scene 1/1 — Starting...</div>
+            <div class="progress-bar-container" style="margin:12px 0">
+              <div id="suite-progress-bar" class="progress-bar" style="width:0%"></div>
+            </div>
+            <div id="suite-current-scene" style="font-size:13px;color:#aaa"></div>
+          </div>
+          <div id="suite-manual-link" class="hidden" style="margin:12px 0">
+            <a id="suite-manual-url" href="#" target="_blank" rel="noopener"
+               style="display:inline-block;padding:8px 16px;background:#2196f3;color:#fff;border-radius:4px;text-decoration:none;font-size:13px;font-weight:600">
+              Open Manual Drive UI
+            </a>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button id="suite-advance-btn" class="btn-launch" style="background:#ff9800">Next Scene</button>
+            <button id="suite-stop-btn" class="btn-cancel">Stop Suite</button>
+          </div>
+        </div>
+
+        <div id="suite-done-content" class="hidden">
+          <p style="color:#4caf50;font-size:16px;font-weight:600">Suite completed!</p>
+          <button id="suite-reset-btn" class="btn-small" style="margin-top:8px">Start New Suite</button>
+        </div>
+      </section>
+    </div>
+  </div><!-- /tab-suite -->
+
+  <!-- Video modal -->
+  <div id="video-modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="close-modal" class="btn-close">&times;</button>
+      <video id="modal-video" controls autoplay></video>
+    </div>
+  </div>
+
+  <!-- 3D Viewer modal -->
+  <div id="viewer-modal" class="modal hidden">
+    <div class="modal-content viewer-modal-content">
+      <button id="close-viewer" class="btn-close">&times;</button>
+      <iframe id="viewer-iframe" class="viewer-iframe"></iframe>
+    </div>
+  </div>
+
+  <script src="app.js?v=20260416a"></script>
+</body>
+</html>

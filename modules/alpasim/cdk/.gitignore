@@ -1,0 +1,9 @@
+cdk.out/
+__pycache__/
+.venv/
+*.pyc
+# Vendored frontend asset — fetched + SRI-verified at deploy time by
+# assets/scripts/vendor-frontend.sh (repo policy: do not commit third-party
+# source). A maintainer may force-add it to commit it instead (see
+# assets/ui/frontend/README.md).
+assets/ui/frontend/chart.umd.min.js

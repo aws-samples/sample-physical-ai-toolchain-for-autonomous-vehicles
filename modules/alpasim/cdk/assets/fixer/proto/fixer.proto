@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: Apache-2.0
+// Fixer neural enhancer service — removes 3DGS rendering artifacts.
+// Runs as a sidecar container alongside AlpaSim sensorsim/driver/physics.
+
+syntax = "proto3";
+
+package fixer.v0;
+
+service FixerService {
+  // Fix a single rendered image — removes 3DGS artifacts.
+  rpc fix_image (FixImageRequest) returns (FixImageResponse);
+
+  // Fix a batch of images in one call (more efficient for multi-camera).
+  rpc fix_images_batch (FixImageBatchRequest) returns (FixImageBatchResponse);
+
+  // Health check / readiness probe.
+  rpc health_check (HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+message FixImageRequest {
+  bytes image_bytes = 1;       // PNG or JPEG encoded image
+  string image_format = 2;     // "PNG" or "JPEG"
+  string camera_id = 3;        // optional: for logging/metrics
+  int32 timestep = 4;          // diffusion timestep (default 250)
+}
+
+message FixImageResponse {
+  bytes image_bytes = 1;       // Fixed image (same format as input)
+  float inference_time_ms = 2; // Time spent in model inference
+}
+
+message FixImageBatchRequest {
+  repeated FixImageRequest images = 1;
+}
+
+message FixImageBatchResponse {
+  repeated FixImageResponse images = 1;
+  float total_inference_time_ms = 2;
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  bool ready = 1;
+  string model_status = 2;     // "loaded", "warming_up", "error"
+  int32 gpu_id = 3;
+}

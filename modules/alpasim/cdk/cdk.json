@@ -1,0 +1,16 @@
+{
+  "app": "python3 app.py",
+  "context": {
+    "@aws-cdk/aws-apigateway:usagePlanKeyOrderInsensitiveId": true,
+    "@aws-cdk/aws-cloudfront:defaultSecurityPolicyTLSv1.2_2021": true,
+    "@aws-cdk/aws-rds:lowercaseDbIdentifier": true,
+    "@aws-cdk/core:stackRelativeExports": true,
+    "@aws-cdk/customresources:installLatestAwsSdkDefault": false,
+    "alpasim:instance_type": "g6e.12xlarge",
+    "alpasim:ami_ssm_param": "/aws/service/deeplearning/ami/x86_64/oss-nvidia-driver-gpu-pytorch-2.6-ubuntu-22.04/latest/ami-id",
+    "alpasim:disk_size_gb": 500,
+    "_alpasim:allowed_ip": "REQUIRED at deploy time — set via `cdk deploy --context alpasim:allowed_ip=<YOUR_PUBLIC_IP>/32`; stack raises ValueError if unset",
+    "alpasim:fallback_usdz_bucket": null,
+    "alpasim:cosmos_curate_bucket": null
+  }
+}

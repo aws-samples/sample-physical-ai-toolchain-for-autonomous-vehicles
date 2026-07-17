@@ -1,0 +1,5 @@
+# R7: Exclude vendored dependencies — PythonLayerVersion builds at deploy time
+python/*
+!.gitignore
+!requirements.txt
+!build.sh

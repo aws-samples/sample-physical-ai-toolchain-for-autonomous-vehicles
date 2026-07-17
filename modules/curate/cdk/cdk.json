@@ -1,0 +1,17 @@
+{
+  "app": "python3 app.py",
+  "context": {
+    "@aws-cdk/aws-apigateway:usagePlanKeyOrderInsensitiveId": true,
+    "@aws-cdk/aws-cloudfront:defaultSecurityPolicyTLSv1.2_2021": true,
+    "@aws-cdk/aws-rds:lowercaseDbIdentifier": true,
+    "@aws-cdk/core:stackRelativeExports": true,
+    "@aws-cdk/customresources:installLatestAwsSdkDefault": false,
+    "_context_docs": {
+      "chunk_start": "First chunk index for curation run",
+      "chunk_end": "Last chunk index for curation run",
+      "sensors": "Comma-separated sensor list for download/curation",
+      "curate:instance_type": "Pipeline GPU instance type (default: g6e.12xlarge)",
+      "max_concurrency": "Max concurrency for Distributed Map (default: 25)"
+    }
+  }
+}

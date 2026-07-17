@@ -1,0 +1,18 @@
+{
+  "app": "python3 app.py",
+  "context": {
+    "@aws-cdk/aws-apigateway:usagePlanKeyOrderInsensitiveId": true,
+    "@aws-cdk/aws-cloudfront:defaultSecurityPolicyTLSv1.2_2021": true,
+    "@aws-cdk/aws-rds:lowercaseDbIdentifier": true,
+    "@aws-cdk/core:stackRelativeExports": true,
+    "@aws-cdk/customresources:installLatestAwsSdkDefault": false,
+    "_context_docs": {
+      "hf_token_param": "SSM path for HuggingFace token (default: /idp/credentials/hf-token)",
+      "ngc_api_key_param": "SSM path for NGC API key (default: /idp/credentials/ngc-api-key)",
+      "max_gpu_instances": "Max GPU instances per capacity provider (default: 20)",
+      "notification_email": "Email for SNS pipeline notifications (required)",
+      "retain_data": "When true, buckets/logs/ECR use RETAIN policy and survive cdk destroy (default: false)"
+    },
+    "retain_data": false
+  }
+}

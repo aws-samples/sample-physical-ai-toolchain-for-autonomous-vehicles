@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlpaSim Manual Drive</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0a0a0f;
+    color: #e0e0e0;
+    font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #viewport {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .camera-panel {
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  #camera-front {
+    flex: 3;
+    min-width: 0;
+  }
+
+  #camera-left,
+  #camera-right {
+    flex: 1;
+    min-width: 0;
+    opacity: 0.85;
+  }
+
+  /* HUD overlay */
+  .hud {
+    position: absolute;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #hud-top-left {
+    top: 16px;
+    left: 16px;
+  }
+
+  #hud-top-right {
+    top: 16px;
+    right: 16px;
+    text-align: right;
+  }
+
+  #hud-bottom-center {
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: flex-end;
+    gap: 48px;
+  }
+
+  .hud-label {
+    font-size: 11px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .hud-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 0 12px rgba(0,0,0,0.8);
+  }
+
+  .hud-unit {
+    font-size: 14px;
+    color: #aaa;
+    margin-left: 4px;
+  }
+
+  /* Connection badge */
+  #connection-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    background: rgba(0,0,0,0.6);
+    border: 1px solid #333;
+  }
+  #connection-badge .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #555;
+  }
+  #connection-badge.connected .dot { background: #4caf50; }
+  #connection-badge.disconnected .dot { background: #f44336; }
+  #connection-badge.connecting .dot { background: #ff9800; animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* FPS counter */
+  #fps-display {
+    font-size: 12px;
+    color: #888;
+    margin-top: 8px;
+    background: rgba(0,0,0,0.6);
+    padding: 2px 8px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* Speed gauge */
+  .speed-gauge {
+    width: 180px;
+    text-align: center;
+  }
+
+  .gauge-bar-container {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    margin-top: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .gauge-bar-container .center-mark {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255,255,255,0.3);
+  }
+
+  .gauge-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.1s, background 0.1s, margin-left 0.1s;
+  }
+
+  .gauge-bar.speed {
+    background: #4caf50;
+  }
+  .gauge-bar.speed.reverse {
+    background: #ff9800;
+  }
+
+  /* Steering indicator */
+  .steering-indicator {
+    width: 180px;
+    text-align: center;
+  }
+
+  .steering-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    margin-top: 8px;
+    position: relative;
+  }
+
+  .steering-track .center-line {
+    position: absolute;
+    left: 50%;
+    top: -2px;
+    bottom: -2px;
+    width: 1px;
+    background: rgba(255,255,255,0.3);
+  }
+
+  .steering-thumb {
+    position: absolute;
+    top: -4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #2196f3;
+    border: 2px solid #fff;
+    transform: translateX(-50%);
+    transition: left 0.1s;
+    left: 50%;
+  }
+
+  /* Controls hint */
+  #controls-hint {
+    position: absolute;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    background: rgba(0,0,0,0.8);
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 16px 24px;
+    text-align: center;
+    transition: opacity 1s;
+    pointer-events: none;
+  }
+
+  #controls-hint.faded { opacity: 0; }
+
+  .key-row {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin: 4px 0;
+  }
+
+  .key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ccc;
+  }
+
+  .key.active {
+    background: #2196f3;
+    border-color: #64b5f6;
+    color: #fff;
+  }
+
+  .key.wide {
+    width: 80px;
+    font-size: 11px;
+  }
+
+  .hint-text {
+    font-size: 11px;
+    color: #888;
+    margin-top: 8px;
+  }
+
+  /* No-feed overlay */
+  #no-feed {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 15, 0.95);
+    z-index: 5;
+    transition: opacity 0.5s;
+  }
+  #no-feed.hidden { opacity: 0; pointer-events: none; }
+  #no-feed h2 { font-size: 20px; color: #888; margin-bottom: 8px; }
+  #no-feed p { font-size: 13px; color: #555; }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid #333;
+    border-top-color: #2196f3;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="viewport">
+  <img id="camera-left"  class="camera-panel" src="/stream/left"  alt="Left Camera">
+  <img id="camera-front" class="camera-panel" src="/stream/front" alt="Front Camera">
+  <img id="camera-right" class="camera-panel" src="/stream/right" alt="Right Camera">
+
+  <div id="no-feed">
+    <div class="spinner"></div>
+    <h2>Waiting for camera feed...</h2>
+    <p>The simulation is starting up. Frames will appear once the runtime connects.</p>
+  </div>
+
+  <div id="scene-loading" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,10,15,0.92);z-index:15;transition:opacity 0.5s">
+    <div class="spinner"></div>
+    <h2 style="font-size:20px;color:#ff9800;margin-bottom:8px">Loading next scene...</h2>
+    <p style="font-size:13px;color:#888">The simulation is transitioning to the next scene.</p>
+  </div>
+
+  <!-- HUD: top-left -->
+  <div id="hud-top-left" class="hud">
+    <div id="connection-badge" class="connecting">
+      <span class="dot"></span>
+      <span id="connection-text">Connecting</span>
+    </div>
+    <div id="fps-display">-- FPS</div>
+  </div>
+
+  <!-- HUD: top-right -->
+  <div id="hud-top-right" class="hud">
+    <div style="font-size:14px;font-weight:700;color:#fff;text-shadow:0 0 8px rgba(0,0,0,0.8)">AlpaSim</div>
+    <div style="font-size:11px;color:#888">Manual Drive</div>
+    <div id="suite-counter" style="margin-top:6px;font-size:13px;font-weight:600;color:#ff9800;display:none"></div>
+    <div style="margin-top:8px;display:flex;gap:6px">
+      <button id="advance-btn" onclick="fetch('/advance',{method:'POST'}).then(()=>{document.getElementById('advance-btn').textContent='Loading...';document.getElementById('scene-loading').style.display='flex'})" style="padding:6px 16px;background:#ff9800;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;display:none">Next Scene ▶</button>
+      <button id="stop-btn" onclick="fetch('/stop',{method:'POST'}).then(()=>{document.getElementById('stop-btn').textContent='Stopping...'})" style="padding:6px 16px;background:#e53935;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600">⏹ Stop Sim</button>
+    </div>
+  </div>
+
+  <!-- HUD: bottom gauges -->
+  <div id="hud-bottom-center" class="hud">
+    <div class="speed-gauge">
+      <div class="hud-label">Speed</div>
+      <div><span class="hud-value" id="speed-value">0</span><span class="hud-unit">km/h</span></div>
+      <div class="gauge-bar-container">
+        <div class="center-mark"></div>
+        <div class="gauge-bar speed" id="speed-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="steering-indicator">
+      <div class="hud-label">Steering</div>
+      <div><span class="hud-value" id="steering-value">0</span><span class="hud-unit">deg</span></div>
+      <div class="steering-track">
+        <div class="center-line"></div>
+        <div class="steering-thumb" id="steering-thumb"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls hint -->
+  <div id="controls-hint">
+    <div class="key-row">
+      <div class="key" id="key-w">W</div>
+    </div>
+    <div class="key-row">
+      <div class="key" id="key-a">A</div>
+      <div class="key" id="key-s">S</div>
+      <div class="key" id="key-d">D</div>
+    </div>
+    <div class="key-row">
+      <div class="key wide" id="key-space">SPACE</div>
+    </div>
+    <div class="hint-text">WASD or Arrow Keys to drive / Space to brake</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // Elements
+  const feedFront = document.getElementById('camera-front');
+  const noFeed = document.getElementById('no-feed');
+  const badge = document.getElementById('connection-badge');
+  const connText = document.getElementById('connection-text');
+  const fpsDisplay = document.getElementById('fps-display');
+  const speedValue = document.getElementById('speed-value');
+  const speedBar = document.getElementById('speed-bar');
+  const steeringValue = document.getElementById('steering-value');
+  const steeringThumb = document.getElementById('steering-thumb');
+  const hint = document.getElementById('controls-hint');
+
+  const keyEls = {
+    w: document.getElementById('key-w'),
+    a: document.getElementById('key-a'),
+    s: document.getElementById('key-s'),
+    d: document.getElementById('key-d'),
+    ' ': document.getElementById('key-space'),
+  };
+
+  // State
+  let ws = null;
+  let reconnectTimer = null;
+  let feedLoaded = false;
+  const pressedKeys = new Set();
+
+  // Fade controls hint after 10s
+  setTimeout(() => { hint.classList.add('faded'); }, 10000);
+
+  // --- MJPEG feed load detection (front camera triggers hide of overlay) ---
+  feedFront.addEventListener('load', function onFirstLoad() {
+    if (!feedLoaded) {
+      feedLoaded = true;
+      noFeed.classList.add('hidden');
+    }
+  });
+  // Also check periodically — some browsers don't fire load for MJPEG
+  const feedCheck = setInterval(() => {
+    if (feedFront.naturalWidth > 0 && !feedLoaded) {
+      feedLoaded = true;
+      noFeed.classList.add('hidden');
+      clearInterval(feedCheck);
+    }
+  }, 500);
+
+  // --- WebSocket ---
+  function connectWS() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(proto + '//' + location.host + '/ws');
+
+    badge.className = 'connecting';
+    connText.textContent = 'Connecting';
+
+    ws.onopen = () => {
+      badge.className = 'connected';
+      connText.textContent = 'Connected';
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    };
+
+    ws.onclose = () => {
+      badge.className = 'disconnected';
+      connText.textContent = 'Disconnected';
+      scheduleReconnect();
+    };
+
+    ws.onerror = () => {
+      badge.className = 'disconnected';
+      connText.textContent = 'Error';
+    };
+
+    ws.onmessage = (evt) => {
+      try {
+        const data = JSON.parse(evt.data);
+        if (data.type === 'stats') {
+          updateHUD(data);
+        }
+      } catch(e) {}
+    };
+  }
+
+  function scheduleReconnect() {
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connectWS();
+    }, 2000);
+  }
+
+  function sendKey(key, state) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'key', key: key, state: state }));
+    }
+  }
+
+  function releaseAll() {
+    pressedKeys.forEach(k => {
+      sendKey(k, 'up');
+      const el = keyEls[k];
+      if (el) el.classList.remove('active');
+    });
+    pressedKeys.clear();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'release_all' }));
+    }
+  }
+
+  // --- Keyboard ---
+  const keyMap = {
+    'w': 'w', 'arrowup': 'w',
+    's': 's', 'arrowdown': 's',
+    'a': 'a', 'arrowleft': 'a',
+    'd': 'd', 'arrowright': 'd',
+    ' ': ' ',
+  };
+
+  document.addEventListener('keydown', (e) => {
+    const raw = e.key.toLowerCase();
+    const mapped = keyMap[raw];
+    if (mapped === undefined) return;
+    e.preventDefault();
+
+    if (!pressedKeys.has(mapped)) {
+      pressedKeys.add(mapped);
+      sendKey(raw, 'down');
+      const el = keyEls[mapped];
+      if (el) el.classList.add('active');
+    }
+
+    // Unhide hint keys
+    if (hint.classList.contains('faded')) {
+      // keep faded
+    }
+  });
+
+  document.addEventListener('keyup', (e) => {
+    const raw = e.key.toLowerCase();
+    const mapped = keyMap[raw];
+    if (mapped === undefined) return;
+    e.preventDefault();
+
+    pressedKeys.delete(mapped);
+    sendKey(raw, 'up');
+    const el = keyEls[mapped];
+    if (el) el.classList.remove('active');
+  });
+
+  // Release on blur (tab switch)
+  window.addEventListener('blur', releaseAll);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) releaseAll();
+  });
+
+  // --- HUD update ---
+  const MAX_SPEED_KMH = 15.0 * 3.6; // ~54
+  const MAX_REVERSE_KMH = 7.5 * 3.6; // ~27
+  const MAX_STEERING_DEG = 23; // ~0.4 rad
+
+  function updateHUD(stats) {
+    const speed = stats.speed_kmh || 0;
+    const steer = stats.steering_deg || 0;
+    const fps = stats.fps || 0;
+
+    speedValue.textContent = Math.abs(speed).toFixed(0);
+    fpsDisplay.textContent = fps.toFixed(0) + ' FPS';
+
+    // Speed bar: center = 0, right = forward, left = reverse
+    const absSpeed = Math.abs(speed);
+    if (speed >= 0) {
+      const pct = Math.min(absSpeed / MAX_SPEED_KMH * 50, 50);
+      speedBar.style.width = pct + '%';
+      speedBar.style.marginLeft = '50%';
+      speedBar.classList.remove('reverse');
+    } else {
+      const pct = Math.min(absSpeed / MAX_REVERSE_KMH * 50, 50);
+      speedBar.style.width = pct + '%';
+      speedBar.style.marginLeft = (50 - pct) + '%';
+      speedBar.classList.add('reverse');
+    }
+
+    // Steering
+    steeringValue.textContent = Math.abs(steer).toFixed(0);
+    const steerPct = 50 + (steer / MAX_STEERING_DEG) * 50;
+    steeringThumb.style.left = Math.max(0, Math.min(100, steerPct)) + '%';
+  }
+
+  // --- Suite status polling ---
+  const suiteCounter = document.getElementById('suite-counter');
+  const advanceBtn = document.getElementById('advance-btn');
+  const sceneLoading = document.getElementById('scene-loading');
+  let lastSuiteScene = null;
+
+  async function pollSuiteStatus() {
+    try {
+      const host = location.hostname || 'localhost';
+      const resp = await fetch(`${location.protocol}//${host}:8080/api/suite/status`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+
+      if (data.status === 'running' && data.total_scenes > 0) {
+        const driven = data.scenes_driven || 0;
+        const total = data.total_scenes || data.total || 0;
+        const activeIndex = data.active_index || 0;
+        const stacks = data.stacks || [];
+        const activeStack = stacks[activeIndex];
+        const queueRemaining = data.queue_remaining || 0;
+
+        suiteCounter.textContent = 'Scene ' + (driven + 1) + '/' + total;
+        if (queueRemaining > 0) suiteCounter.textContent += ' (' + queueRemaining + ' queued)';
+        suiteCounter.style.display = '';
+
+        // Show advance button unless this is the last scene
+        if (driven + 1 < total) {
+          advanceBtn.style.display = '';
+        } else {
+          advanceBtn.style.display = 'none';
+        }
+
+        // Detect scene change on the active stack — hide loading overlay
+        const currentScene = activeStack ? activeStack.scene_id : null;
+        if (lastSuiteScene !== null && lastSuiteScene !== currentScene) {
+          sceneLoading.style.display = 'none';
+          advanceBtn.textContent = 'Next Scene \u25b6';
+        }
+        lastSuiteScene = currentScene;
+
+      } else if (data.status === 'idle') {
+        suiteCounter.style.display = 'none';
+        advanceBtn.style.display = 'none';
+      } else if (['completed', 'cancelled', 'failed'].includes(data.status)) {
+        suiteCounter.textContent = data.status === 'completed' ? 'Suite complete!' : 'Suite ' + data.status;
+        advanceBtn.style.display = 'none';
+      }
+    } catch(e) {}
+  }
+
+  setInterval(pollSuiteStatus, 2000);
+  pollSuiteStatus();
+
+  // --- Init ---
+  connectWS();
+
+})();
+</script>
+</body>
+</html>

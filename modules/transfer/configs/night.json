@@ -1,0 +1,14 @@
+{
+  "name": "night",
+  "prompt": "Dashcam video driving through urban road at night, dark sky, headlights and streetlights casting reflections on road, vehicle headlights illuminating ahead, taillights glowing red, wet reflective road surface, city lights, photorealistic cinematic",
+  "negative_prompt": "The video captures a game playing, with bad crappy graphics and cartoonish frames. Unrealistic lighting, fake textures, primitive geometries, pixelated, poor CG quality. Vehicles buried in snow. Vehicles disappearing. Vehicle shapes deformed.",
+  "guidance": 5,
+  "num_steps": 4,
+  "edge": {
+    "control_weight": 1.0
+  ,
+  "seed": 42
+}
+,
+  "seed": 42
+}

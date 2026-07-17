@@ -1,0 +1,14 @@
+{
+  "name": "rain",
+  "prompt": "Dashcam video driving through urban road during heavy rain, wet pavement, reduced visibility, windshield droplets, rain streaking across camera, road surface reflective with water, overcast dark sky, photorealistic cinematic",
+  "negative_prompt": "The video captures a game playing, with bad crappy graphics and cartoonish frames. Unrealistic lighting, fake textures, primitive geometries, pixelated, poor CG quality. Vehicles buried in snow. Vehicles disappearing. Vehicle shapes deformed.",
+  "guidance": 5,
+  "num_steps": 4,
+  "edge": {
+    "control_weight": 1.0
+  ,
+  "seed": 42
+}
+,
+  "seed": 42
+}

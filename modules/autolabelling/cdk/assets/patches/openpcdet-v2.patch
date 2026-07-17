@@ -1,0 +1,819 @@
+diff --git a/pcdet/datasets/__init__.py b/pcdet/datasets/__init__.py
+index 47c3900..6df1db3 100644
+--- a/pcdet/datasets/__init__.py
++++ b/pcdet/datasets/__init__.py
+@@ -12,7 +12,10 @@ from .waymo.waymo_dataset import WaymoDataset
+ from .pandaset.pandaset_dataset import PandasetDataset
+ from .lyft.lyft_dataset import LyftDataset
+ from .once.once_dataset import ONCEDataset
+-from .argo2.argo2_dataset import Argo2Dataset
++try:
++    from .argo2.argo2_dataset import Argo2Dataset
++except (ImportError, Exception):
++    pass
+ from .custom.custom_dataset import CustomDataset
+ 
+ __all__ = {
+@@ -24,7 +27,7 @@ __all__ = {
+     'LyftDataset': LyftDataset,
+     'ONCEDataset': ONCEDataset,
+     'CustomDataset': CustomDataset,
+-    'Argo2Dataset': Argo2Dataset
++    
+ }
+ 
+ 
+diff --git a/pcdet/datasets/augmentor/database_sampler.py b/pcdet/datasets/augmentor/database_sampler.py
+index 105708a..1537268 100644
+--- a/pcdet/datasets/augmentor/database_sampler.py
++++ b/pcdet/datasets/augmentor/database_sampler.py
+@@ -39,7 +39,7 @@ class DataBaseSampler(object):
+ 
+             with open(str(db_info_path), 'rb') as f:
+                 infos = pickle.load(f)
+-                [self.db_infos[cur_class].extend(infos[cur_class]) for cur_class in class_names]
++                [self.db_infos[cur_class].extend(infos[cur_class]) for cur_class in class_names if cur_class in infos]
+ 
+         for func_name, val in sampler_cfg.PREPARE.items():
+             self.db_infos = getattr(self, func_name)(self.db_infos, val)
+@@ -178,24 +178,24 @@ class DataBaseSampler(object):
+             paste_order = boxes3d[:,0].argsort()
+             paste_order = paste_order[::-1]
+         else:
+-            paste_order = np.arange(len(boxes3d),dtype=np.int)
++            paste_order = np.arange(len(boxes3d),dtype=int)
+ 
+         if 'reverse' in kitti_img_aug_type:
+             paste_order = paste_order[::-1]
+ 
+-        paste_mask = -255 * np.ones(image.shape[:2], dtype=np.int)
+-        fg_mask = np.zeros(image.shape[:2], dtype=np.int)
+-        overlap_mask = np.zeros(image.shape[:2], dtype=np.int)
++        paste_mask = -255 * np.ones(image.shape[:2], dtype=int)
++        fg_mask = np.zeros(image.shape[:2], dtype=int)
++        overlap_mask = np.zeros(image.shape[:2], dtype=int)
+         depth_mask = np.zeros((*image.shape[:2], 2), dtype=np.float)
+         points_2d, depth_2d = data_dict['calib'].lidar_to_img(data_dict['points'][:,:3])
+         points_2d[:,0] = np.clip(points_2d[:,0], a_min=0, a_max=image.shape[1]-1)
+         points_2d[:,1] = np.clip(points_2d[:,1], a_min=0, a_max=image.shape[0]-1)
+-        points_2d = points_2d.astype(np.int)
++        points_2d = points_2d.astype(int)
+         for _order in paste_order:
+             _box2d = boxes2d[_order]
+             image[_box2d[1]:_box2d[3],_box2d[0]:_box2d[2]] = crop_feat[_order]
+             overlap_mask[_box2d[1]:_box2d[3],_box2d[0]:_box2d[2]] += \
+-                (paste_mask[_box2d[1]:_box2d[3],_box2d[0]:_box2d[2]] > 0).astype(np.int)
++                (paste_mask[_box2d[1]:_box2d[3],_box2d[0]:_box2d[2]] > 0).astype(int)
+             paste_mask[_box2d[1]:_box2d[3],_box2d[0]:_box2d[2]] = _order
+ 
+             if 'cover' in kitti_img_aug_use_type:
+@@ -255,22 +255,22 @@ class DataBaseSampler(object):
+             sampled_gt_boxes[idx] = box3d_lidar[0]
+             sampled_gt_boxes2d[idx] = box2d[0]
+ 
+-        obj_idx = idx * np.ones(len(obj_points), dtype=np.int)
++        obj_idx = idx * np.ones(len(obj_points), dtype=int)
+ 
+         # copy crops from images
+         img_path = self.root_path /  f'training/image_2/{info["image_idx"]}.png'
+         raw_image = io.imread(img_path)
+         raw_image = raw_image.astype(np.float32)
+         raw_center = info['bbox'].reshape(2,2).mean(0)
+-        new_box = sampled_gt_boxes2d[idx].astype(np.int)
++        new_box = sampled_gt_boxes2d[idx].astype(int)
+         new_shape = np.array([new_box[2]-new_box[0], new_box[3]-new_box[1]])
+-        raw_box = np.concatenate([raw_center-new_shape/2, raw_center+new_shape/2]).astype(np.int)
++        raw_box = np.concatenate([raw_center-new_shape/2, raw_center+new_shape/2]).astype(int)
+         raw_box[0::2] = np.clip(raw_box[0::2], a_min=0, a_max=raw_image.shape[1])
+         raw_box[1::2] = np.clip(raw_box[1::2], a_min=0, a_max=raw_image.shape[0])
+         if (raw_box[2]-raw_box[0])!=new_shape[0] or (raw_box[3]-raw_box[1])!=new_shape[1]:
+             new_center = new_box.reshape(2,2).mean(0)
+             new_shape = np.array([raw_box[2]-raw_box[0], raw_box[3]-raw_box[1]])
+-            new_box = np.concatenate([new_center-new_shape/2, new_center+new_shape/2]).astype(np.int)
++            new_box = np.concatenate([new_center-new_shape/2, new_center+new_shape/2]).astype(int)
+ 
+         img_crop2d = raw_image[raw_box[1]:raw_box[3],raw_box[0]:raw_box[2]] / 255
+ 
+@@ -320,8 +320,8 @@ class DataBaseSampler(object):
+             pass
+         elif self.img_aug_type == 'kitti':
+             obj_index_list, crop_boxes2d = [], []
+-            gt_number = gt_boxes_mask.sum().astype(np.int)
+-            gt_boxes2d = data_dict['gt_boxes2d'][gt_boxes_mask].astype(np.int)
++            gt_number = gt_boxes_mask.sum().astype(int)
++            gt_boxes2d = data_dict['gt_boxes2d'][gt_boxes_mask].astype(int)
+             gt_crops2d = [data_dict['images'][_x[1]:_x[3],_x[0]:_x[2]] for _x in gt_boxes2d]
+ 
+             img_aug_gt_dict = {
+@@ -351,7 +351,7 @@ class DataBaseSampler(object):
+     def copy_paste_to_image(self, img_aug_gt_dict, data_dict, points):
+         if self.img_aug_type == 'kitti':
+             obj_points_idx = np.concatenate(img_aug_gt_dict['obj_index_list'], axis=0)
+-            point_idxes = -1 * np.ones(len(points), dtype=np.int)
++            point_idxes = -1 * np.ones(len(points), dtype=int)
+             point_idxes[:obj_points_idx.shape[0]] = obj_points_idx
+ 
+             data_dict['gt_boxes2d'] = np.concatenate([img_aug_gt_dict['gt_boxes2d'], np.array(img_aug_gt_dict['crop_boxes2d'])], axis=0)
+@@ -464,6 +464,8 @@ class DataBaseSampler(object):
+                 sample_group['sample_num'] = str(int(self.sample_class_num[class_name]) - num_gt)
+             if int(sample_group['sample_num']) > 0:
+                 sampled_dict = self.sample_with_fixed_number(class_name, sample_group)
++                if not sampled_dict:
++                    continue
+ 
+                 sampled_boxes = np.stack([x['box3d_lidar'] for x in sampled_dict], axis=0).astype(np.float32)
+ 
+diff --git a/pcdet/datasets/custom/custom_dataset.py b/pcdet/datasets/custom/custom_dataset.py
+index 3715210..07679aa 100644
+--- a/pcdet/datasets/custom/custom_dataset.py
++++ b/pcdet/datasets/custom/custom_dataset.py
+@@ -1,283 +1,310 @@
+-import copy
+-import pickle
+-import os
+-
+-import numpy as np
+-
+-from ...ops.roiaware_pool3d import roiaware_pool3d_utils
+-from ...utils import box_utils, common_utils
+-from ..dataset import DatasetTemplate
+-
+-
+-class CustomDataset(DatasetTemplate):
+-    def __init__(self, dataset_cfg, class_names, training=True, root_path=None, logger=None):
+-        """
+-        Args:
+-            root_path:
+-            dataset_cfg:
+-            class_names:
+-            training:
+-            logger:
+-        """
+-        super().__init__(
+-            dataset_cfg=dataset_cfg, class_names=class_names, training=training, root_path=root_path, logger=logger
+-        )
+-        self.split = self.dataset_cfg.DATA_SPLIT[self.mode]
+-
+-        split_dir = os.path.join(self.root_path, 'ImageSets', (self.split + '.txt'))
+-        self.sample_id_list = [x.strip() for x in open(split_dir).readlines()] if os.path.exists(split_dir) else None
+-
+-        self.custom_infos = []
+-        self.include_data(self.mode)
+-        self.map_class_to_kitti = self.dataset_cfg.MAP_CLASS_TO_KITTI
+-
+-    def include_data(self, mode):
+-        self.logger.info('Loading Custom dataset.')
+-        custom_infos = []
+-
+-        for info_path in self.dataset_cfg.INFO_PATH[mode]:
+-            info_path = self.root_path / info_path
+-            if not info_path.exists():
+-                continue
+-            with open(info_path, 'rb') as f:
+-                infos = pickle.load(f)
+-                custom_infos.extend(infos)
+-
+-        self.custom_infos.extend(custom_infos)
+-        self.logger.info('Total samples for CUSTOM dataset: %d' % (len(custom_infos)))
+-
+-    def get_label(self, idx):
+-        label_file = self.root_path / 'labels' / ('%s.txt' % idx)
+-        assert label_file.exists()
+-        with open(label_file, 'r') as f:
+-            lines = f.readlines()
+-
+-        # [N, 8]: (x y z dx dy dz heading_angle category_id)
+-        gt_boxes = []
+-        gt_names = []
+-        for line in lines:
+-            line_list = line.strip().split(' ')
+-            gt_boxes.append(line_list[:-1])
+-            gt_names.append(line_list[-1])
+-
+-        return np.array(gt_boxes, dtype=np.float32), np.array(gt_names)
+-
+-    def get_lidar(self, idx):
+-        lidar_file = self.root_path / 'points' / ('%s.npy' % idx)
+-        assert lidar_file.exists()
+-        point_features = np.load(lidar_file)
+-        return point_features
+-
+-    def set_split(self, split):
+-        super().__init__(
+-            dataset_cfg=self.dataset_cfg, class_names=self.class_names, training=self.training,
+-            root_path=self.root_path, logger=self.logger
+-        )
+-        self.split = split
+-
+-        split_dir = self.root_path / 'ImageSets' / (self.split + '.txt')
+-        self.sample_id_list = [x.strip() for x in open(split_dir).readlines()] if split_dir.exists() else None
+-
+-    def __len__(self):
+-        if self._merge_all_iters_to_one_epoch:
+-            return len(self.sample_id_list) * self.total_epochs
+-
+-        return len(self.custom_infos)
+-
+-    def __getitem__(self, index):
+-        if self._merge_all_iters_to_one_epoch:
+-            index = index % len(self.custom_infos)
+-
+-        info = copy.deepcopy(self.custom_infos[index])
+-        sample_idx = info['point_cloud']['lidar_idx']
+-        points = self.get_lidar(sample_idx)
+-        input_dict = {
+-            'frame_id': self.sample_id_list[index],
+-            'points': points
+-        }
+-
+-        if 'annos' in info:
+-            annos = info['annos']
+-            annos = common_utils.drop_info_with_name(annos, name='DontCare')
+-            gt_names = annos['name']
+-            gt_boxes_lidar = annos['gt_boxes_lidar']
+-            input_dict.update({
+-                'gt_names': gt_names,
+-                'gt_boxes': gt_boxes_lidar
+-            })
+-
+-        data_dict = self.prepare_data(data_dict=input_dict)
+-
+-        return data_dict
+-
+-    def evaluation(self, det_annos, class_names, **kwargs):
+-        if 'annos' not in self.custom_infos[0].keys():
+-            return 'No ground-truth boxes for evaluation', {}
+-
+-        def kitti_eval(eval_det_annos, eval_gt_annos, map_name_to_kitti):
+-            from ..kitti.kitti_object_eval_python import eval as kitti_eval
+-            from ..kitti import kitti_utils
+-
+-            kitti_utils.transform_annotations_to_kitti_format(eval_det_annos, map_name_to_kitti=map_name_to_kitti)
+-            kitti_utils.transform_annotations_to_kitti_format(
+-                eval_gt_annos, map_name_to_kitti=map_name_to_kitti,
+-                info_with_fakelidar=self.dataset_cfg.get('INFO_WITH_FAKELIDAR', False)
+-            )
+-            kitti_class_names = [map_name_to_kitti[x] for x in class_names]
+-            ap_result_str, ap_dict = kitti_eval.get_official_eval_result(
+-                gt_annos=eval_gt_annos, dt_annos=eval_det_annos, current_classes=kitti_class_names
+-            )
+-            return ap_result_str, ap_dict
+-
+-        eval_det_annos = copy.deepcopy(det_annos)
+-        eval_gt_annos = [copy.deepcopy(info['annos']) for info in self.custom_infos]
+-
+-        if kwargs['eval_metric'] == 'kitti':
+-            ap_result_str, ap_dict = kitti_eval(eval_det_annos, eval_gt_annos, self.map_class_to_kitti)
+-        else:
+-            raise NotImplementedError
+-
+-        return ap_result_str, ap_dict
+-
+-    def get_infos(self, class_names, num_workers=4, has_label=True, sample_id_list=None, num_features=4):
+-        import concurrent.futures as futures
+-
+-        def process_single_scene(sample_idx):
+-            print('%s sample_idx: %s' % (self.split, sample_idx))
+-            info = {}
+-            pc_info = {'num_features': num_features, 'lidar_idx': sample_idx}
+-            info['point_cloud'] = pc_info
+-
+-            if has_label:
+-                annotations = {}
+-                gt_boxes_lidar, name = self.get_label(sample_idx)
+-                annotations['name'] = name
+-                annotations['gt_boxes_lidar'] = gt_boxes_lidar[:, :7]
+-                info['annos'] = annotations
+-
+-            return info
+-
+-        sample_id_list = sample_id_list if sample_id_list is not None else self.sample_id_list
+-
+-        # create a thread pool to improve the velocity
+-        with futures.ThreadPoolExecutor(num_workers) as executor:
+-            infos = executor.map(process_single_scene, sample_id_list)
+-        return list(infos)
+-
+-    def create_groundtruth_database(self, info_path=None, used_classes=None, split='train'):
+-        import torch
+-
+-        database_save_path = Path(self.root_path) / ('gt_database' if split == 'train' else ('gt_database_%s' % split))
+-        db_info_save_path = Path(self.root_path) / ('custom_dbinfos_%s.pkl' % split)
+-
+-        database_save_path.mkdir(parents=True, exist_ok=True)
+-        all_db_infos = {}
+-
+-        with open(info_path, 'rb') as f:
+-            infos = pickle.load(f)
+-
+-        for k in range(len(infos)):
+-            print('gt_database sample: %d/%d' % (k + 1, len(infos)))
+-            info = infos[k]
+-            sample_idx = info['point_cloud']['lidar_idx']
+-            points = self.get_lidar(sample_idx)
+-            annos = info['annos']
+-            names = annos['name']
+-            gt_boxes = annos['gt_boxes_lidar']
+-
+-            num_obj = gt_boxes.shape[0]
+-            point_indices = roiaware_pool3d_utils.points_in_boxes_cpu(
+-                torch.from_numpy(points[:, 0:3]), torch.from_numpy(gt_boxes)
+-            ).numpy()  # (nboxes, npoints)
+-
+-            for i in range(num_obj):
+-                filename = '%s_%s_%d.bin' % (sample_idx, names[i], i)
+-                filepath = database_save_path / filename
+-                gt_points = points[point_indices[i] > 0]
+-
+-                gt_points[:, :3] -= gt_boxes[i, :3]
+-                with open(filepath, 'w') as f:
+-                    gt_points.tofile(f)
+-
+-                if (used_classes is None) or names[i] in used_classes:
+-                    db_path = str(filepath.relative_to(self.root_path))  # gt_database/xxxxx.bin
+-                    db_info = {'name': names[i], 'path': db_path, 'gt_idx': i,
+-                               'box3d_lidar': gt_boxes[i], 'num_points_in_gt': gt_points.shape[0]}
+-                    if names[i] in all_db_infos:
+-                        all_db_infos[names[i]].append(db_info)
+-                    else:
+-                        all_db_infos[names[i]] = [db_info]
+-
+-        # Output the num of all classes in database
+-        for k, v in all_db_infos.items():
+-            print('Database %s: %d' % (k, len(v)))
+-
+-        with open(db_info_save_path, 'wb') as f:
+-            pickle.dump(all_db_infos, f)
+-
+-    @staticmethod
+-    def create_label_file_with_name_and_box(class_names, gt_names, gt_boxes, save_label_path):
+-        with open(save_label_path, 'w') as f:
+-            for idx in range(gt_boxes.shape[0]):
+-                boxes = gt_boxes[idx]
+-                name = gt_names[idx]
+-                if name not in class_names:
+-                    continue
+-                line = "{x} {y} {z} {l} {w} {h} {angle} {name}\n".format(
+-                    x=boxes[0], y=boxes[1], z=(boxes[2]), l=boxes[3],
+-                    w=boxes[4], h=boxes[5], angle=boxes[6], name=name
+-                )
+-                f.write(line)
+-
+-
+-def create_custom_infos(dataset_cfg, class_names, data_path, save_path, workers=4):
+-    dataset = CustomDataset(
+-        dataset_cfg=dataset_cfg, class_names=class_names, root_path=data_path,
+-        training=False, logger=common_utils.create_logger()
+-    )
+-    train_split, val_split = 'train', 'val'
+-    num_features = len(dataset_cfg.POINT_FEATURE_ENCODING.src_feature_list)
+-
+-    train_filename = save_path / ('custom_infos_%s.pkl' % train_split)
+-    val_filename = save_path / ('custom_infos_%s.pkl' % val_split)
+-
+-    print('------------------------Start to generate data infos------------------------')
+-
+-    dataset.set_split(train_split)
+-    custom_infos_train = dataset.get_infos(
+-        class_names, num_workers=workers, has_label=True, num_features=num_features
+-    )
+-    with open(train_filename, 'wb') as f:
+-        pickle.dump(custom_infos_train, f)
+-    print('Custom info train file is saved to %s' % train_filename)
+-
+-    dataset.set_split(val_split)
+-    custom_infos_val = dataset.get_infos(
+-        class_names, num_workers=workers, has_label=True, num_features=num_features
+-    )
+-    with open(val_filename, 'wb') as f:
+-        pickle.dump(custom_infos_val, f)
+-    print('Custom info train file is saved to %s' % val_filename)
+-
+-    print('------------------------Start create groundtruth database for data augmentation------------------------')
+-    dataset.set_split(train_split)
+-    dataset.create_groundtruth_database(train_filename, split=train_split)
+-    print('------------------------Data preparation done------------------------')
+-
+-
+-if __name__ == '__main__':
+-    import sys
+-
+-    if sys.argv.__len__() > 1 and sys.argv[1] == 'create_custom_infos':
+-        import yaml
+-        from pathlib import Path
+-        from easydict import EasyDict
+-
+-        dataset_cfg = EasyDict(yaml.safe_load(open(sys.argv[2])))
+-        ROOT_DIR = (Path(__file__).resolve().parent / '../../../').resolve()
+-        create_custom_infos(
+-            dataset_cfg=dataset_cfg,
+-            class_names=['Vehicle', 'Pedestrian', 'Cyclist'],
+-            data_path=ROOT_DIR / 'data' / 'custom',
+-            save_path=ROOT_DIR / 'data' / 'custom',
+-        )
++from pathlib import Path
++import copy
++import pickle
++import os
++
++import numpy as np
++
++from ...ops.roiaware_pool3d import roiaware_pool3d_utils
++from ...utils import box_utils, common_utils
++from ..dataset import DatasetTemplate
++
++
++class CustomDataset(DatasetTemplate):
++    def __init__(self, dataset_cfg, class_names, training=True, root_path=None, logger=None):
++        """
++        Args:
++            root_path:
++            dataset_cfg:
++            class_names:
++            training:
++            logger:
++        """
++        super().__init__(
++            dataset_cfg=dataset_cfg, class_names=class_names, training=training, root_path=root_path, logger=logger
++        )
++        self.split = self.dataset_cfg.DATA_SPLIT[self.mode]
++
++        split_dir = os.path.join(self.root_path, 'ImageSets', (self.split + '.txt'))
++        self.sample_id_list = [x.strip() for x in open(split_dir).readlines()] if os.path.exists(split_dir) else None
++
++        self.custom_infos = []
++        self.include_data(self.mode)
++        self.map_class_to_kitti = self.dataset_cfg.MAP_CLASS_TO_KITTI
++
++    def include_data(self, mode):
++        self.logger.info('Loading Custom dataset.')
++        custom_infos = []
++
++        for info_path in self.dataset_cfg.INFO_PATH[mode]:
++            info_path = self.root_path / info_path
++            if not info_path.exists():
++                continue
++            with open(info_path, 'rb') as f:
++                infos = pickle.load(f)
++                custom_infos.extend(infos)
++
++        self.custom_infos.extend(custom_infos)
++        self.logger.info('Total samples for CUSTOM dataset: %d' % (len(custom_infos)))
++
++    def get_label(self, idx):
++        label_file = self.root_path / 'labels' / ('%s.txt' % idx)
++        assert label_file.exists()
++        with open(label_file, 'r') as f:
++            lines = f.readlines()
++
++        # [N, 8]: (x y z dx dy dz heading_angle category_id)
++        gt_boxes = []
++        gt_names = []
++        for line in lines:
++            line_list = line.strip().split(' ')
++            gt_boxes.append(line_list[:-1])
++            gt_names.append(line_list[-1])
++
++        if len(gt_boxes) == 0:
++            return np.zeros((0, 9), dtype=np.float32), np.array([])
++        return np.array(gt_boxes, dtype=np.float32), np.array(gt_names)
++
++    def get_lidar(self, idx):
++        lidar_file = self.root_path / 'points' / ('%s.npy' % idx)
++        assert lidar_file.exists()
++        point_features = np.load(lidar_file)
++        return point_features
++
++    def set_split(self, split):
++        super().__init__(
++            dataset_cfg=self.dataset_cfg, class_names=self.class_names, training=self.training,
++            root_path=self.root_path, logger=self.logger
++        )
++        self.split = split
++
++        split_dir = self.root_path / 'ImageSets' / (self.split + '.txt')
++        self.sample_id_list = [x.strip() for x in open(split_dir).readlines()] if split_dir.exists() else None
++
++    def __len__(self):
++        if self._merge_all_iters_to_one_epoch:
++            return len(self.sample_id_list) * self.total_epochs
++
++        return len(self.custom_infos)
++
++    def __getitem__(self, index):
++        if self._merge_all_iters_to_one_epoch:
++            index = index % len(self.custom_infos)
++
++        info = copy.deepcopy(self.custom_infos[index])
++        sample_idx = info['point_cloud']['lidar_idx']
++        points = self.get_lidar(sample_idx)
++        input_dict = {
++            'frame_id': self.sample_id_list[index],
++            'points': points
++        }
++
++        if 'annos' in info:
++            annos = info['annos']
++            annos = common_utils.drop_info_with_name(annos, name='DontCare')
++            gt_names = annos['name']
++            gt_boxes_lidar = annos['gt_boxes_lidar']
++            input_dict.update({
++                'gt_names': gt_names,
++                'gt_boxes': gt_boxes_lidar
++            })
++
++        data_dict = self.prepare_data(data_dict=input_dict)
++
++        # PATCHED: iterative retry for empty GT frames (avoids RecursionError)
++        if self.training:
++            for _retry in range(100):
++                if len(data_dict.get("gt_boxes", [])) > 0:
++                    break
++                new_index = np.random.randint(self.__len__())
++                if self._merge_all_iters_to_one_epoch:
++                    new_index = new_index % len(self.custom_infos)
++                info = copy.deepcopy(self.custom_infos[new_index])
++                sample_idx = info["point_cloud"]["lidar_idx"]
++                points = self.get_lidar(sample_idx)
++                input_dict = {
++                    "frame_id": self.sample_id_list[new_index],
++                    "points": points
++                }
++                if "annos" in info:
++                    annos = info["annos"]
++                    annos = common_utils.drop_info_with_name(annos, name="DontCare")
++                    input_dict.update({
++                        "gt_names": annos["name"],
++                        "gt_boxes": annos["gt_boxes_lidar"]
++                    })
++                data_dict = self.prepare_data(data_dict=input_dict)
++
++        return data_dict
++
++    def evaluation(self, det_annos, class_names, **kwargs):
++        if 'annos' not in self.custom_infos[0].keys():
++            return 'No ground-truth boxes for evaluation', {}
++
++        def kitti_eval(eval_det_annos, eval_gt_annos, map_name_to_kitti):
++            from ..kitti.kitti_object_eval_python import eval as kitti_eval
++            from ..kitti import kitti_utils
++
++            kitti_utils.transform_annotations_to_kitti_format(eval_det_annos, map_name_to_kitti=map_name_to_kitti)
++            kitti_utils.transform_annotations_to_kitti_format(
++                eval_gt_annos, map_name_to_kitti=map_name_to_kitti,
++                info_with_fakelidar=self.dataset_cfg.get('INFO_WITH_FAKELIDAR', False)
++            )
++            kitti_class_names = [map_name_to_kitti[x] for x in class_names]
++            ap_result_str, ap_dict = kitti_eval.get_official_eval_result(
++                gt_annos=eval_gt_annos, dt_annos=eval_det_annos, current_classes=kitti_class_names
++            )
++            return ap_result_str, ap_dict
++
++        eval_det_annos = copy.deepcopy(det_annos)
++        eval_gt_annos = [copy.deepcopy(info['annos']) for info in self.custom_infos]
++
++        if kwargs['eval_metric'] == 'kitti':
++            ap_result_str, ap_dict = kitti_eval(eval_det_annos, eval_gt_annos, self.map_class_to_kitti)
++        else:
++            raise NotImplementedError
++
++        return ap_result_str, ap_dict
++
++    def get_infos(self, class_names, num_workers=4, has_label=True, sample_id_list=None, num_features=4):
++        import concurrent.futures as futures
++
++        def process_single_scene(sample_idx):
++            print('%s sample_idx: %s' % (self.split, sample_idx))
++            info = {}
++            pc_info = {'num_features': num_features, 'lidar_idx': sample_idx}
++            info['point_cloud'] = pc_info
++
++            if has_label:
++                annotations = {}
++                gt_boxes_lidar, name = self.get_label(sample_idx)
++                annotations['name'] = name
++                annotations['gt_boxes_lidar'] = gt_boxes_lidar
++                info['annos'] = annotations
++
++            return info
++
++        sample_id_list = sample_id_list if sample_id_list is not None else self.sample_id_list
++
++        # create a thread pool to improve the velocity
++        with futures.ThreadPoolExecutor(num_workers) as executor:
++            infos = executor.map(process_single_scene, sample_id_list)
++        return list(infos)
++
++    def create_groundtruth_database(self, info_path=None, used_classes=None, split='train'):
++        import torch
++
++        database_save_path = Path(self.root_path) / ('gt_database' if split == 'train' else ('gt_database_%s' % split))
++        db_info_save_path = Path(self.root_path) / ('custom_dbinfos_%s.pkl' % split)
++
++        database_save_path.mkdir(parents=True, exist_ok=True)
++        all_db_infos = {}
++
++        with open(info_path, 'rb') as f:
++            infos = pickle.load(f)
++
++        for k in range(len(infos)):
++            print('gt_database sample: %d/%d' % (k + 1, len(infos)))
++            info = infos[k]
++            sample_idx = info['point_cloud']['lidar_idx']
++            points = self.get_lidar(sample_idx)
++            annos = info['annos']
++            names = annos['name']
++            gt_boxes = annos['gt_boxes_lidar']
++
++            num_obj = gt_boxes.shape[0]
++            point_indices = roiaware_pool3d_utils.points_in_boxes_cpu(
++                torch.from_numpy(points[:, 0:3]), torch.from_numpy(gt_boxes[:, :7])
++            ).numpy()  # (nboxes, npoints)
++
++            for i in range(num_obj):
++                filename = '%s_%s_%d.bin' % (sample_idx, names[i], i)
++                filepath = database_save_path / filename
++                gt_points = points[point_indices[i] > 0]
++
++                gt_points[:, :3] -= gt_boxes[i, :3]
++                with open(filepath, 'w') as f:
++                    gt_points.tofile(f)
++
++                if (used_classes is None) or names[i] in used_classes:
++                    db_path = str(filepath.relative_to(self.root_path))  # gt_database/xxxxx.bin
++                    db_info = {'name': names[i], 'path': db_path, 'gt_idx': i,
++                               'box3d_lidar': gt_boxes[i], 'num_points_in_gt': gt_points.shape[0]}
++                    if names[i] in all_db_infos:
++                        all_db_infos[names[i]].append(db_info)
++                    else:
++                        all_db_infos[names[i]] = [db_info]
++
++        # Output the num of all classes in database
++        for k, v in all_db_infos.items():
++            print('Database %s: %d' % (k, len(v)))
++
++        with open(db_info_save_path, 'wb') as f:
++            pickle.dump(all_db_infos, f)
++
++    @staticmethod
++    def create_label_file_with_name_and_box(class_names, gt_names, gt_boxes, save_label_path):
++        with open(save_label_path, 'w') as f:
++            for idx in range(gt_boxes.shape[0]):
++                boxes = gt_boxes[idx]
++                name = gt_names[idx]
++                if name not in class_names:
++                    continue
++                line = "{x} {y} {z} {l} {w} {h} {angle} {name}\n".format(
++                    x=boxes[0], y=boxes[1], z=(boxes[2]), l=boxes[3],
++                    w=boxes[4], h=boxes[5], angle=boxes[6], name=name
++                )
++                f.write(line)
++
++
++def create_custom_infos(dataset_cfg, class_names, data_path, save_path, workers=4):
++    dataset = CustomDataset(
++        dataset_cfg=dataset_cfg, class_names=class_names, root_path=data_path,
++        training=False, logger=common_utils.create_logger()
++    )
++    train_split, val_split = 'train', 'val'
++    num_features = len(dataset_cfg.POINT_FEATURE_ENCODING.src_feature_list)
++
++    train_filename = save_path / ('custom_infos_%s.pkl' % train_split)
++    val_filename = save_path / ('custom_infos_%s.pkl' % val_split)
++
++    print('------------------------Start to generate data infos------------------------')
++
++    dataset.set_split(train_split)
++    custom_infos_train = dataset.get_infos(
++        class_names, num_workers=workers, has_label=True, num_features=num_features
++    )
++    with open(train_filename, 'wb') as f:
++        pickle.dump(custom_infos_train, f)
++    print('Custom info train file is saved to %s' % train_filename)
++
++    dataset.set_split(val_split)
++    custom_infos_val = dataset.get_infos(
++        class_names, num_workers=workers, has_label=True, num_features=num_features
++    )
++    with open(val_filename, 'wb') as f:
++        pickle.dump(custom_infos_val, f)
++    print('Custom info train file is saved to %s' % val_filename)
++
++    print('------------------------Start create groundtruth database for data augmentation------------------------')
++    dataset.set_split(train_split)
++    dataset.create_groundtruth_database(train_filename, split=train_split)
++    print('------------------------Data preparation done------------------------')
++
++
++if __name__ == '__main__':
++    import sys
++
++    if sys.argv.__len__() > 1 and sys.argv[1] == 'create_custom_infos':
++        import yaml
++        from pathlib import Path
++        from easydict import EasyDict
++
++        dataset_cfg = EasyDict(yaml.safe_load(open(sys.argv[2])))
++        ROOT_DIR = (Path(__file__).resolve().parent / '../../../').resolve()
++        create_custom_infos(
++            dataset_cfg=dataset_cfg,
++            class_names=['Vehicle', 'Pedestrian', 'Cyclist'],
++            data_path=ROOT_DIR / 'data' / 'custom',
++            save_path=ROOT_DIR / 'data' / 'custom',
++        )
+diff --git a/pcdet/datasets/dataset.py b/pcdet/datasets/dataset.py
+index c1a7f6b..8be31d8 100644
+--- a/pcdet/datasets/dataset.py
++++ b/pcdet/datasets/dataset.py
+@@ -209,9 +209,7 @@ class DatasetTemplate(torch_data.Dataset):
+             data_dict=data_dict
+         )
+ 
+-        if self.training and len(data_dict['gt_boxes']) == 0:
+-            new_index = np.random.randint(self.__len__())
+-            return self.__getitem__(new_index)
++        # PATCHED: removed recursive retry (moved to __getitem__ as iterative loop)
+ 
+         data_dict.pop('gt_names', None)
+ 
+diff --git a/pcdet/models/backbones_2d/base_bev_backbone.py b/pcdet/models/backbones_2d/base_bev_backbone.py
+index 4dc7dbb..2f7dfba 100644
+--- a/pcdet/models/backbones_2d/base_bev_backbone.py
++++ b/pcdet/models/backbones_2d/base_bev_backbone.py
+@@ -57,7 +57,7 @@ class BaseBEVBackbone(nn.Module):
+                         nn.ReLU()
+                     ))
+                 else:
+-                    stride = np.round(1 / stride).astype(np.int)
++                    stride = np.round(1 / stride).astype(int)
+                     self.deblocks.append(nn.Sequential(
+                         nn.Conv2d(
+                             num_filters[idx], num_upsample_filters[idx],
+@@ -158,7 +158,7 @@ class BaseBEVBackboneV1(nn.Module):
+                         nn.ReLU()
+                     ))
+                 else:
+-                    stride = np.round(1 / stride).astype(np.int)
++                    stride = np.round(1 / stride).astype(int)
+                     self.deblocks.append(nn.Sequential(
+                         nn.Conv2d(
+                             num_filters[idx], num_upsample_filters[idx],
+@@ -296,7 +296,7 @@ class BaseBEVResBackbone(nn.Module):
+                         nn.ReLU()
+                     ))
+                 else:
+-                    stride = np.round(1 / stride).astype(np.int)
++                    stride = np.round(1 / stride).astype(int)
+                     self.deblocks.append(nn.Sequential(
+                         nn.Conv2d(
+                             num_filters[idx], num_upsample_filters[idx],
+diff --git a/pcdet/models/detectors/detector3d_template.py b/pcdet/models/detectors/detector3d_template.py
+index 91e44bd..0941f81 100644
+--- a/pcdet/models/detectors/detector3d_template.py
++++ b/pcdet/models/detectors/detector3d_template.py
+@@ -364,10 +364,10 @@ class Detector3DTemplate(nn.Module):
+ 
+         logger.info('==> Loading parameters from checkpoint %s to %s' % (filename, 'CPU' if to_cpu else 'GPU'))
+         loc_type = torch.device('cpu') if to_cpu else None
+-        checkpoint = torch.load(filename, map_location=loc_type)
++        checkpoint = torch.load(filename, map_location=loc_type, weights_only=False)
+         model_state_disk = checkpoint['model_state']
+         if not pre_trained_path is None:
+-            pretrain_checkpoint = torch.load(pre_trained_path, map_location=loc_type)
++            pretrain_checkpoint = torch.load(pre_trained_path, map_location=loc_type, weights_only=False)
+             pretrain_model_state_disk = pretrain_checkpoint['model_state']
+             model_state_disk.update(pretrain_model_state_disk)
+             
+@@ -389,7 +389,7 @@ class Detector3DTemplate(nn.Module):
+ 
+         logger.info('==> Loading parameters from checkpoint %s to %s' % (filename, 'CPU' if to_cpu else 'GPU'))
+         loc_type = torch.device('cpu') if to_cpu else None
+-        checkpoint = torch.load(filename, map_location=loc_type)
++        checkpoint = torch.load(filename, map_location=loc_type, weights_only=False)
+         epoch = checkpoint.get('epoch', -1)
+         it = checkpoint.get('it', 0.0)
+ 
+@@ -405,7 +405,7 @@ class Detector3DTemplate(nn.Module):
+                 src_file, ext = filename[:-4], filename[-3:]
+                 optimizer_filename = '%s_optim.%s' % (src_file, ext)
+                 if os.path.exists(optimizer_filename):
+-                    optimizer_ckpt = torch.load(optimizer_filename, map_location=loc_type)
++                    optimizer_ckpt = torch.load(optimizer_filename, map_location=loc_type, weights_only=False)
+                     optimizer.load_state_dict(optimizer_ckpt['optimizer_state'])
+ 
+         if 'version' in checkpoint:
+diff --git a/tools/train.py b/tools/train.py
+index 7aed737..a095962 100644
+--- a/tools/train.py
++++ b/tools/train.py
+@@ -1,5 +1,10 @@
++import numpy as np
++if not hasattr(np, "int"): np.int = int
++if not hasattr(np, "float"): np.float = float
++if not hasattr(np, "bool"): np.bool = bool
+ import _init_path
+ import argparse
++import sys; sys.setrecursionlimit(10000)  # patch: handle empty-GT frame retries
+ import datetime
+ import glob
+ import os

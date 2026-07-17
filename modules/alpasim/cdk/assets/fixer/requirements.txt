@@ -1,0 +1,9 @@
+# Fixer sidecar dependencies (beyond cosmos-predict2 base)
+torch>=2.0.0
+torchvision
+Pillow
+numpy
+imageio
+einops
+natsort
+transformer_engine

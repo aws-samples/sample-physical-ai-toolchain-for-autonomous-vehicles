@@ -1,0 +1,14 @@
+{
+  "name": "overcast",
+  "prompt": "Dashcam video driving through urban road under overcast sky, flat diffuse lighting, muted colors, gray clouds covering the sky, no harsh shadows, photorealistic cinematic",
+  "negative_prompt": "The video captures a game playing, with bad crappy graphics and cartoonish frames. Unrealistic lighting, fake textures, primitive geometries, pixelated, poor CG quality. Vehicles buried in snow. Vehicles disappearing. Vehicle shapes deformed.",
+  "guidance": 5,
+  "num_steps": 4,
+  "edge": {
+    "control_weight": 1.0
+  ,
+  "seed": 42
+}
+,
+  "seed": 42
+}

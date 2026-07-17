@@ -1,0 +1,1221 @@
+{
+  "Outputs": {
+    "AsgName": {
+      "Description": "Auto Scaling Group name",
+      "Value": {
+        "Ref": "AlpaSimASG2BE933D4"
+      }
+    },
+    "GetInstanceIp": {
+      "Description": "Get current instance IP",
+      "Value": "aws ssm get-parameter --name /idp/alpasim/public-ip --region us-east-2 --query Parameter.Value --output text"
+    },
+    "OutputBucketName": {
+      "Description": "Simulation results S3 bucket",
+      "Value": {
+        "Ref": "OutputBucket7114EB27"
+      }
+    },
+    "ScaleDownCommand": {
+      "Description": "Stop AlpaSim instance",
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "aws autoscaling set-desired-capacity --auto-scaling-group-name ",
+            {
+              "Ref": "AlpaSimASG2BE933D4"
+            },
+            " --desired-capacity 0 --region us-east-2"
+          ]
+        ]
+      }
+    },
+    "ScaleUpCommand": {
+      "Description": "Start AlpaSim instance",
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "aws autoscaling set-desired-capacity --auto-scaling-group-name ",
+            {
+              "Ref": "AlpaSimASG2BE933D4"
+            },
+            " --desired-capacity 1 --region us-east-2"
+          ]
+        ]
+      }
+    },
+    "SshCommand": {
+      "Description": "SSH to instance",
+      "Value": "ssh -i ~/.ssh/test-key-pair.pem ubuntu@$(aws ssm get-parameter --name /idp/alpasim/public-ip --region us-east-2 --query Parameter.Value --output text)"
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>"
+    },
+    "SsmParameterValueawsservicedeeplearningamix8664ossnvidiadrivergpupytorch26ubuntu2204latestamiidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Default": "/aws/service/deeplearning/ami/x86_64/oss-nvidia-driver-gpu-pytorch-2.6-ubuntu-22.04/latest/ami-id",
+      "Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>"
+    },
+    "SsmParameterValueidpcurateaosscollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Default": "/idp/curate/aoss-collection-arn",
+      "Type": "AWS::SSM::Parameter::Value<String>"
+    }
+  },
+  "Resources": {
+    "AccessLogsBucket83982689": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AccessControl": "LogDeliveryWrite",
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "BucketName": "idp-alpasim-logs-123456789012-us-east-2",
+        "LoggingConfiguration": {
+          "LogFilePrefix": "access-logs/"
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "ObjectWriter"
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true"
+          },
+          {
+            "Key": "idp:environment",
+            "Value": "production"
+          },
+          {
+            "Key": "idp:module",
+            "Value": "alpasim"
+          },
+          {
+            "Key": "idp:stage",
+            "Value": "simulate"
+          }
+        ]
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "AccessLogsBucketAutoDeleteObjectsCustomResource93F9213A": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "AccessLogsBucketPolicy7F77476F"
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "AccessLogsBucket83982689"
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "AccessLogsBucketPolicy7F77476F": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "AccessLogsBucket83982689"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AccessLogsBucket83982689",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AccessLogsBucket83982689",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn"
+                  ]
+                }
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AccessLogsBucket83982689",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AccessLogsBucket83982689",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      },
+      "Type": "AWS::S3::BucketPolicy"
+    },
+    "AlpaSimASG2BE933D4": {
+      "Properties": {
+        "AutoScalingGroupName": "idp-alpasim-asg",
+        "Cooldown": "300",
+        "DesiredCapacity": "1",
+        "LaunchTemplate": {
+          "LaunchTemplateId": {
+            "Ref": "AlpaSimLT7A092BD8"
+          },
+          "Version": {
+            "Fn::GetAtt": [
+              "AlpaSimLT7A092BD8",
+              "LatestVersionNumber"
+            ]
+          }
+        },
+        "MaxSize": "1",
+        "MinSize": "0",
+        "Tags": [
+          {
+            "Key": "idp:environment",
+            "PropagateAtLaunch": true,
+            "Value": "production"
+          },
+          {
+            "Key": "idp:module",
+            "PropagateAtLaunch": true,
+            "Value": "alpasim"
+          },
+          {
+            "Key": "idp:stage",
+            "PropagateAtLaunch": true,
+            "Value": "simulate"
+          },
+          {
+            "Key": "Name",
+            "PropagateAtLaunch": true,
+            "Value": "idp-alpasim"
+          },
+          {
+            "Key": "Project",
+            "PropagateAtLaunch": true,
+            "Value": "idp-alpasim"
+          }
+        ],
+        "VPCZoneIdentifier": [
+          "s-12345",
+          "s-67890"
+        ]
+      },
+      "Type": "AWS::AutoScaling::AutoScalingGroup",
+      "UpdatePolicy": {
+        "AutoScalingScheduledAction": {
+          "IgnoreUnmodifiedGroupSizeProperties": true
+        }
+      }
+    },
+    "AlpaSimAossReadAccess": {
+      "Properties": {
+        "Name": "alpasim-read",
+        "Policy": {
+          "Fn::Join": [
+            "",
+            [
+              "[{\"Rules\": [{\"ResourceType\": \"index\", \"Resource\": [\"index/av-search-v2/av-clips-metadata\"], \"Permission\": [\"aoss:ReadDocument\", \"aoss:DescribeIndex\"]}], \"Principal\": [\"",
+              {
+                "Fn::GetAtt": [
+                  "AlpaSimRoleD34D56E3",
+                  "Arn"
+                ]
+              },
+              "\"]}]"
+            ]
+          ]
+        },
+        "Type": "data"
+      },
+      "Type": "AWS::OpenSearchServerless::AccessPolicy"
+    },
+    "AlpaSimLT7A092BD8": {
+      "DependsOn": [
+        "AlpaSimRoleDefaultPolicyC52D7F62",
+        "AlpaSimRoleD34D56E3"
+      ],
+      "Properties": {
+        "LaunchTemplateData": {
+          "BlockDeviceMappings": [
+            {
+              "DeviceName": "/dev/sda1",
+              "Ebs": {
+                "Encrypted": true,
+                "VolumeSize": 500,
+                "VolumeType": "gp3"
+              }
+            }
+          ],
+          "IamInstanceProfile": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "AlpaSimLTProfile7F799E6E",
+                "Arn"
+              ]
+            }
+          },
+          "ImageId": {
+            "Ref": "SsmParameterValueawsservicedeeplearningamix8664ossnvidiadrivergpupytorch26ubuntu2204latestamiidC96584B6F00A464EAD1953AFF4B05118Parameter"
+          },
+          "InstanceType": "g6e.12xlarge",
+          "KeyName": "test-key-pair",
+          "MetadataOptions": {
+            "HttpTokens": "required"
+          },
+          "Monitoring": {
+            "Enabled": false
+          },
+          "SecurityGroupIds": [
+            {
+              "Fn::GetAtt": [
+                "AlpaSimSGE75DA96F",
+                "GroupId"
+              ]
+            }
+          ],
+          "TagSpecifications": [
+            {
+              "ResourceType": "instance",
+              "Tags": [
+                {
+                  "Key": "idp:environment",
+                  "Value": "production"
+                },
+                {
+                  "Key": "idp:module",
+                  "Value": "alpasim"
+                },
+                {
+                  "Key": "idp:stage",
+                  "Value": "simulate"
+                },
+                {
+                  "Key": "Name",
+                  "Value": "idp-alpasim/AlpaSimLT"
+                }
+              ]
+            },
+            {
+              "ResourceType": "volume",
+              "Tags": [
+                {
+                  "Key": "idp:environment",
+                  "Value": "production"
+                },
+                {
+                  "Key": "idp:module",
+                  "Value": "alpasim"
+                },
+                {
+                  "Key": "idp:stage",
+                  "Value": "simulate"
+                },
+                {
+                  "Key": "Name",
+                  "Value": "idp-alpasim/AlpaSimLT"
+                }
+              ]
+            }
+          ],
+          "UserData": {
+            "Fn::Base64": {
+              "Fn::Join": [
+                "",
+                [
+                  "#!/bin/bash\nset -euo pipefail\nexport REGION=\"us-east-2\"\nexport SSM_PREFIX=\"/idp/alpasim\"\nexport SSM_PREFIX_NUREC=\"/idp/credentials\"\nexport INPUT_BUCKET=\"",
+                  {
+                    "Ref": "InputBucket3BF8630A"
+                  },
+                  "\"\nexport OUTPUT_BUCKET=\"",
+                  {
+                    "Ref": "OutputBucket7114EB27"
+                  },
+                  "\"\nexport FALLBACK_USDZ_BUCKET=\"dummy-value-for-/idp/nurec/output-bucket\"\nexport COSMOS_CURATE_BUCKET=\"dummy-value-for-/idp/curate/output-bucket\"\naws s3 cp \"s3://cdk-hnb659fds-assets-123456789012-us-east-2/9643fdbcf79a06bee12eeb1585e36f60ecfa7257b054925272463cd06b051871.zip\" /tmp/alpasim-assets.zip --region \"us-east-2\"\nmkdir -p /opt/alpasim\nunzip -o /tmp/alpasim-assets.zip -d /opt/alpasim\nchown -R ubuntu:ubuntu /opt/alpasim\nchmod +x /opt/alpasim/bootstrap.sh\n/opt/alpasim/bootstrap.sh"
+                ]
+              ]
+            }
+          }
+        },
+        "LaunchTemplateName": "idp-alpasim-lt",
+        "TagSpecifications": [
+          {
+            "ResourceType": "launch-template",
+            "Tags": [
+              {
+                "Key": "idp:environment",
+                "Value": "production"
+              },
+              {
+                "Key": "idp:module",
+                "Value": "alpasim"
+              },
+              {
+                "Key": "idp:stage",
+                "Value": "simulate"
+              },
+              {
+                "Key": "Name",
+                "Value": "idp-alpasim/AlpaSimLT"
+              }
+            ]
+          }
+        ]
+      },
+      "Type": "AWS::EC2::LaunchTemplate"
+    },
+    "AlpaSimLTProfile7F799E6E": {
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "AlpaSimRoleD34D56E3"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::InstanceProfile"
+    },
+    "AlpaSimRoleD34D56E3": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Description": "AlpaSim EC2 instance role - SSM, S3, SSM params",
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/AmazonSSMManagedInstanceCore"
+              ]
+            ]
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "idp:environment",
+            "Value": "production"
+          },
+          {
+            "Key": "idp:module",
+            "Value": "alpasim"
+          },
+          {
+            "Key": "idp:stage",
+            "Value": "simulate"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "AlpaSimRoleDefaultPolicyC52D7F62": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "ssm:GetParameter",
+                "ssm:GetParameters"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/alpasim/*",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/shared/*",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/credentials/hf-token",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/credentials/ngc-api-key",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/nurec/output-bucket",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/curate/output-bucket",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/curate/aoss-endpoint",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/curate/aoss-collection-arn"
+              ]
+            },
+            {
+              "Action": [
+                "ssm:PutParameter",
+                "ssm:DeleteParameter"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/alpasim/instance-id",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/alpasim/public-ip",
+                "arn:aws:ssm:us-east-2:123456789012:parameter/idp/alpasim/dcv-password"
+              ]
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": "ssm.us-east-2.amazonaws.com"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging",
+                "s3:Abort*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "InputBucket3BF8630A",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "InputBucket3BF8630A",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging",
+                "s3:Abort*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "OutputBucket7114EB27",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "OutputBucket7114EB27",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:GetObject",
+                "s3:ListBucket"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:s3:::dummy-value-for-/idp/nurec/output-bucket",
+                "arn:aws:s3:::dummy-value-for-/idp/nurec/output-bucket/*"
+              ]
+            },
+            {
+              "Action": [
+                "s3:GetObject",
+                "s3:ListBucket"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:s3:::dummy-value-for-/idp/curate/output-bucket",
+                "arn:aws:s3:::dummy-value-for-/idp/curate/output-bucket/*"
+              ]
+            },
+            {
+              "Action": "aoss:APIAccessAll",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "SsmParameterValueidpcurateaosscollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+              }
+            },
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::cdk-hnb659fds-assets-123456789012-us-east-2"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::cdk-hnb659fds-assets-123456789012-us-east-2/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "AlpaSimRoleDefaultPolicyC52D7F62",
+        "Roles": [
+          {
+            "Ref": "AlpaSimRoleD34D56E3"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "AlpaSimSGE75DA96F": {
+      "Properties": {
+        "GroupDescription": "AlpaSim - SSH + DCV (HTTPS) only",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1"
+          }
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": "203.0.113.42/32",
+            "Description": "SSH (user)",
+            "FromPort": 22,
+            "IpProtocol": "tcp",
+            "ToPort": 22
+          },
+          {
+            "CidrIp": "203.0.113.1/32",
+            "Description": "SSH (gateway)",
+            "FromPort": 22,
+            "IpProtocol": "tcp",
+            "ToPort": 22
+          },
+          {
+            "CidrIp": "203.0.113.42/32",
+            "Description": "DCV (HTTPS) (user)",
+            "FromPort": 8443,
+            "IpProtocol": "tcp",
+            "ToPort": 8443
+          },
+          {
+            "CidrIp": "203.0.113.1/32",
+            "Description": "DCV (HTTPS) (gateway)",
+            "FromPort": 8443,
+            "IpProtocol": "tcp",
+            "ToPort": 8443
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "idp:environment",
+            "Value": "production"
+          },
+          {
+            "Key": "idp:module",
+            "Value": "alpasim"
+          },
+          {
+            "Key": "idp:stage",
+            "Value": "simulate"
+          }
+        ],
+        "VpcId": "vpc-12345"
+      },
+      "Type": "AWS::EC2::SecurityGroup"
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F": {
+      "DependsOn": [
+        "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092"
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-us-east-2",
+          "S3Key": "faa95a81ae7d7373f3e1f242268f904eb748d8d0fdd306e8a6fe515a1905a7d6.zip"
+        },
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda function for auto-deleting objects in ",
+              {
+                "Ref": "AccessLogsBucket83982689"
+              },
+              " S3 bucket."
+            ]
+          ]
+        },
+        "Handler": "index.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs22.x",
+        "Timeout": 900
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "InputBucket3BF8630A": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "BucketName": "idp-alpasim-input-123456789012-us-east-2",
+        "LoggingConfiguration": {
+          "DestinationBucketName": {
+            "Ref": "AccessLogsBucket83982689"
+          },
+          "LogFilePrefix": "input/"
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true"
+          },
+          {
+            "Key": "idp:environment",
+            "Value": "production"
+          },
+          {
+            "Key": "idp:module",
+            "Value": "alpasim"
+          },
+          {
+            "Key": "idp:stage",
+            "Value": "simulate"
+          }
+        ],
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "InputBucketAutoDeleteObjectsCustomResourceE0706273": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "InputBucketPolicy84EF9809"
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "InputBucket3BF8630A"
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "InputBucketPolicy84EF9809": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "InputBucket3BF8630A"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "InputBucket3BF8630A",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "InputBucket3BF8630A",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn"
+                  ]
+                }
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "InputBucket3BF8630A",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "InputBucket3BF8630A",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      },
+      "Type": "AWS::S3::BucketPolicy"
+    },
+    "OutputBucket7114EB27": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "BucketName": "idp-alpasim-output-123456789012-us-east-2",
+        "LoggingConfiguration": {
+          "DestinationBucketName": {
+            "Ref": "AccessLogsBucket83982689"
+          },
+          "LogFilePrefix": "output/"
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true"
+          },
+          {
+            "Key": "idp:environment",
+            "Value": "production"
+          },
+          {
+            "Key": "idp:module",
+            "Value": "alpasim"
+          },
+          {
+            "Key": "idp:stage",
+            "Value": "simulate"
+          }
+        ],
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "OutputBucketAutoDeleteObjectsCustomResource6C7A161F": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "OutputBucketPolicyAE009DDC"
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "OutputBucket7114EB27"
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "OutputBucketPolicyAE009DDC": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "OutputBucket7114EB27"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "OutputBucket7114EB27",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "OutputBucket7114EB27",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*"
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn"
+                  ]
+                }
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "OutputBucket7114EB27",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "OutputBucket7114EB27",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      },
+      "Type": "AWS::S3::BucketPolicy"
+    },
+    "SSMidpalpasimasgnameD0C82BC7": {
+      "Properties": {
+        "Description": "AlpaSim ASG name",
+        "Name": "/idp/alpasim/asg-name",
+        "Tags": {
+          "idp:environment": "production",
+          "idp:module": "alpasim",
+          "idp:stage": "simulate"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "AlpaSimASG2BE933D4"
+        }
+      },
+      "Type": "AWS::SSM::Parameter"
+    },
+    "SSMidpalpasiminputbucket98A0372A": {
+      "Properties": {
+        "Description": "AlpaSim scene input bucket",
+        "Name": "/idp/alpasim/input-bucket",
+        "Tags": {
+          "idp:environment": "production",
+          "idp:module": "alpasim",
+          "idp:stage": "simulate"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "InputBucket3BF8630A"
+        }
+      },
+      "Type": "AWS::SSM::Parameter"
+    },
+    "SSMidpalpasimkeypairname6842CA9D": {
+      "Properties": {
+        "Description": "EC2 key pair name for alpasim",
+        "Name": "/idp/alpasim/key-pair-name",
+        "Tags": {
+          "idp:environment": "production",
+          "idp:module": "alpasim",
+          "idp:stage": "simulate"
+        },
+        "Type": "String",
+        "Value": "test-key-pair"
+      },
+      "Type": "AWS::SSM::Parameter"
+    },
+    "SSMidpalpasimoutputbucket9B80CFD0": {
+      "Properties": {
+        "Description": "AlpaSim simulation results bucket",
+        "Name": "/idp/alpasim/output-bucket",
+        "Tags": {
+          "idp:environment": "production",
+          "idp:module": "alpasim",
+          "idp:stage": "simulate"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "OutputBucket7114EB27"
+        }
+      },
+      "Type": "AWS::SSM::Parameter"
+    },
+    "SSMidpalpasimsecuritygroupid0C1AB40B": {
+      "Properties": {
+        "Description": "AlpaSim security group ID",
+        "Name": "/idp/alpasim/security-group-id",
+        "Tags": {
+          "idp:environment": "production",
+          "idp:module": "alpasim",
+          "idp:stage": "simulate"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "AlpaSimSGE75DA96F",
+            "GroupId"
+          ]
+        }
+      },
+      "Type": "AWS::SSM::Parameter"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

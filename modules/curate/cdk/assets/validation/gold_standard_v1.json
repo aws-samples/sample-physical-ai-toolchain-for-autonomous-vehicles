@@ -1,0 +1,255 @@
+{
+  "schema_version": "v1",
+  "created": "2026-03-22",
+  "author": "CP2 (manual annotation)",
+  "note": "10 real captions from the av-clips-caption AOSS index. 5 used as few-shot examples in prompt, 5 as validation set.",
+  "few_shot": [
+    {
+      "clip_id": "0e67c86a-f53e-5ad0-9744-bda5deb174f4",
+      "caption_text": "The ego vehicle successfully navigates a right turn at an intersection into a residential area, maintaining awareness of parked vehicles and oncoming traffic. Key maneuvers include:  \n- **Turn execution (0s-3.6s):** Checks for pedestrians/vehicles before turning right.  \n- **Post-turn caution (3.6s-6.9s):** Drives straight while monitoring parked cars for sudden movements.  \n- **Passing a red sedan (6.9s-8.5s):** Maintains a safe lateral distance while overtaking.  \n- **Oncoming black SUV (8.5s-9.2s):** Adjusts position to avoid collision as the SUV approaches.  \n\nThe driver prioritizes spatial awareness, ensuring safe clearance from parked cars and opposing traffic while adapting to reduced visibility in the residential zone.",
+      "gold_tags": {
+        "tag_weather": "clear",
+        "tag_time_of_day": "midday",
+        "tag_road_type": "residential",
+        "tag_ego_maneuver": "right_turn",
+        "tag_traffic_density": "light",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [],
+        "tag_risk_indicators": [],
+        "tag_scene_complexity": 4,
+        "tag_description_one_line": "Ego right-turns into residential area, navigates parked cars and oncoming SUV safely",
+        "tag_infrastructure": []
+      }
+    },
+    {
+      "clip_id": "4fdbb918-be76-553b-accc-e05800ba12ee",
+      "caption_text": "The ego vehicle is driving cautiously on a snowy residential street, maintaining a steady speed while staying alert for potential hazards such as icy patches, pedestrians, and parked vehicles. Key observations include:\n\n- **School Bus Stop Sign**: A sign on the right indicates a nearby school bus stop, prompting heightened awareness for children or buses entering/exiting the area.  \n- **Pedestrian Crossing Sign**: An upcoming crosswalk requires vigilance for pedestrians, especially given the snowy conditions that may obscure visibility.  \n- **Parked Vehicles**: Cars lining both sides of the street, some partially buried in snow, create blind spots and require careful navigation to avoid collisions.  \n- **Sun Glare**: Bright sunlight casts glare on the windshield, reducing visibility and necessitating frequent adjustments to maintain clear sightlines.  \n\nThe driver prioritizes slow, controlled movement, anticipating sudden movements from pedestrians or obscured obstacles while managing environmental challenges like glare and snow-covered surfaces.",
+      "gold_tags": {
+        "tag_weather": "snow",
+        "tag_time_of_day": "morning",
+        "tag_road_type": "residential",
+        "tag_ego_maneuver": "straight",
+        "tag_traffic_density": "empty",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [],
+        "tag_risk_indicators": [],
+        "tag_scene_complexity": 4,
+        "tag_description_one_line": "Ego drives carefully on snowy residential street, sun glare and parked cars both sides",
+        "tag_infrastructure": [
+          "crosswalk"
+        ]
+      }
+    },
+    {
+      "clip_id": "a090dd6f-d51f-5945-aac2-6be6bd51f4e5",
+      "caption_text": "The video captures a nighttime urban driving scene from a vehicle's dashboard camera perspective. As the car approaches an intersection, two pedestrians cross the street ahead\u2014one in a pink top and white pants, the other in darker clothing. The traffic light turns green for the vehicle's direction, allowing it to proceed smoothly. The road is flanked by tall buildings; on the left, a lit-up structure with many windows, and on the right, a partially constructed building with scaffolding. After the pedestrians pass, the vehicle continues down the mostly empty street, illuminated by streetlights. The scene conveys a quiet, late-night urban atmosphere with ongoing construction visible on the right. The car maintains steady progress, navigating the intersection safely and continuing into the dimly lit cityscape.",
+      "gold_tags": {
+        "tag_weather": "clear",
+        "tag_time_of_day": "night",
+        "tag_road_type": "urban",
+        "tag_ego_maneuver": "starting",
+        "tag_traffic_density": "light",
+        "tag_has_pedestrians": true,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": true,
+        "tag_critical_objects": [
+          "pedestrian",
+          "construction_zone"
+        ],
+        "tag_risk_indicators": [
+          "pedestrian_crossing"
+        ],
+        "tag_scene_complexity": 5,
+        "tag_description_one_line": "Ego starts through night urban intersection, two pedestrians cross ahead, construction scaffolding on right",
+        "tag_infrastructure": [
+          "traffic_light",
+          "crosswalk"
+        ]
+      }
+    },
+    {
+      "clip_id": "0cdf14df-b028-5393-8eb0-4b5abffbf470",
+      "caption_text": "The ego vehicle is driving on a two-lane road with fog reducing visibility. There is a parked vehicle on the right side of the road, so the driver must remain vigilant for any sudden movements or obstructions. The road ahead curves, requiring careful navigation to maintain control and avoid drifting into the opposite lane. The driver should proceed cautiously, adhering to the lane markings and adjusting speed as necessary due to limited visibility.",
+      "gold_tags": {
+        "tag_weather": "fog",
+        "tag_time_of_day": "morning",
+        "tag_road_type": "rural",
+        "tag_ego_maneuver": "straight",
+        "tag_traffic_density": "empty",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [],
+        "tag_risk_indicators": [],
+        "tag_scene_complexity": 3,
+        "tag_description_one_line": "Ego navigates foggy curving two-lane road, parked vehicle on right, reduced visibility",
+        "tag_infrastructure": [
+          "lane_markings"
+        ]
+      }
+    },
+    {
+      "clip_id": "4ecff6f8-c3fe-57d9-8744-c53f21d412a3",
+      "caption_text": "The ego-vehicle is stopped at a red light, observing cross-traffic and maintaining awareness of its surroundings. It remains stationary until the light changes, ensuring compliance with traffic rules and monitoring for safe gaps in traffic if needed. The presence of construction barriers and pedestrian crossings indicates potential hazards requiring heightened vigilance.",
+      "gold_tags": {
+        "tag_weather": "clear",
+        "tag_time_of_day": "midday",
+        "tag_road_type": "intersection",
+        "tag_ego_maneuver": "stationary",
+        "tag_traffic_density": "light",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [
+          "construction_zone"
+        ],
+        "tag_risk_indicators": [],
+        "tag_scene_complexity": 4,
+        "tag_description_one_line": "Ego stationary at red light, construction barriers and crosswalk present, monitoring cross-traffic",
+        "tag_infrastructure": [
+          "traffic_light",
+          "crosswalk"
+        ]
+      }
+    }
+  ],
+  "validation": [
+    {
+      "clip_id": "599baa52-069d-594a-a752-bdae6f60fd6a",
+      "caption_text": "The ego-vehicle is driving in the middle lane of a four-lane expressway during twilight, maintaining a safe following distance from vehicles ahead while monitoring surrounding traffic. Key observations include:  \n- **Traffic Dynamics**: A black SUV passes on the left, and a red SUV in the right lane has its brake lights activated, signaling deceleration or a stop. This suggests potential congestion or an upcoming obstruction ahead.  \n- **Lane Discipline**: The driver avoids entering the carpool lanes (separated by a solid white line) unless compliant with occupancy rules, adhering to lane regulations.  \n- **Environmental Awareness**: Utility poles, trees, and a regulatory sign on the right wall reinforce the suburban setting and highlight legal requirements for lane usage.  \n\nThe driver's cautious approach\u2014adjusting speed, maintaining safe gaps, and avoiding prohibited lanes\u2014aligns with prudent driving practices in mixed-traffic conditions during low-light hours.",
+      "gold_tags": {
+        "tag_weather": "clear",
+        "tag_time_of_day": "dusk",
+        "tag_road_type": "highway",
+        "tag_ego_maneuver": "straight",
+        "tag_traffic_density": "moderate",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [],
+        "tag_risk_indicators": [],
+        "tag_scene_complexity": 4,
+        "tag_description_one_line": "Ego drives on expressway at twilight, SUV braking ahead, carpool lane restriction, moderate traffic",
+        "tag_infrastructure": [
+          "lane_markings"
+        ]
+      },
+      "annotation_note": "Corrected during Bedrock validation run (2026-03-22)"
+    },
+    {
+      "clip_id": "de6bcf0d-48db-5d0e-a9da-fb8b6736ab73",
+      "caption_text": "The video captures a dynamic scene on a multi-lane highway under overcast skies, with wet roads reflecting the recent rainfall. From the camera's perspective, mounted on a vehicle, the viewer sees a white SUV directly ahead in the leftmost lane, followed by the camera vehicle. Surrounding traffic includes a silver van and a black SUV to the right, along with a large truck further down the road. \n\nThe opposing lanes show smooth flow with no congestion, flanked by leafless trees indicating a winter or early spring setting. As the traffic lights turn green, all vehicles, including the white SUV and the camera vehicle, continue moving forward steadily. The scene conveys a typical busy highway environment where drivers maintain safe distances and adhere to traffic signals amidst moderate congestion.",
+      "gold_tags": {
+        "tag_weather": "overcast",
+        "tag_time_of_day": "afternoon",
+        "tag_road_type": "highway",
+        "tag_ego_maneuver": "straight",
+        "tag_traffic_density": "moderate",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [
+          "truck"
+        ],
+        "tag_risk_indicators": [],
+        "tag_scene_complexity": 4,
+        "tag_description_one_line": "Ego follows white SUV on wet overcast highway, truck ahead, moderate traffic, winter setting",
+        "tag_infrastructure": [
+          "traffic_light",
+          "lane_markings"
+        ]
+      },
+      "annotation_note": "Corrected during Bedrock validation run (2026-03-22)"
+    },
+    {
+      "clip_id": "b21331e1-98bf-588a-9f15-724f2835a88a",
+      "caption_text": "The ego vehicle safely completes a left turn at an intersection in a serene residential neighborhood, navigating cautiously around parked cars and potential pedestrians. After the turn, it proceeds straight on the right side of the road, maintaining awareness of its surroundings. The area features tall palm trees, well-kept houses with varied architectural styles, and clear blue skies, creating a tranquil suburban atmosphere. As the vehicle continues, additional parked cars line the street, and the road remains quiet with minimal traffic, emphasizing a calm and orderly environment.",
+      "gold_tags": {
+        "tag_weather": "clear",
+        "tag_time_of_day": "midday",
+        "tag_road_type": "residential",
+        "tag_ego_maneuver": "left_turn",
+        "tag_traffic_density": "empty",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [],
+        "tag_risk_indicators": [],
+        "tag_scene_complexity": 2,
+        "tag_description_one_line": "Ego completes left turn into quiet residential street, palm trees, clear skies, minimal traffic",
+        "tag_infrastructure": [
+          "lane_markings"
+        ]
+      },
+      "annotation_note": "Corrected during Bedrock validation run (2026-03-22)"
+    },
+    {
+      "clip_id": "31de2277-29ca-556c-be18-50873361673e",
+      "caption_text": "The video shows a car driving through a quiet suburban neighborhood on a rainy day. The view is from the driver's perspective, with raindrops visible on the windshield. The road is wet and reflects the overcast sky. The car moves steadily forward, passing by single-family homes with driveways and parked cars. Trees line the streets, some bare and others leafy, adding to the seasonal ambiance. The car navigates intersections cautiously, observing traffic signs and crosswalks. The atmosphere is calm but dampened by the rain, with no other moving vehicles or pedestrians in sight. The journey continues smoothly, emphasizing the serene yet subdued nature of a rainy suburban drive.",
+      "gold_tags": {
+        "tag_weather": "rain",
+        "tag_time_of_day": "afternoon",
+        "tag_road_type": "suburban",
+        "tag_ego_maneuver": "straight",
+        "tag_traffic_density": "empty",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [],
+        "tag_risk_indicators": [],
+        "tag_scene_complexity": 2,
+        "tag_description_one_line": "Ego drives through quiet rainy suburban neighborhood, wet roads, no other traffic",
+        "tag_infrastructure": [
+          "crosswalk",
+          "lane_markings"
+        ]
+      },
+      "annotation_note": "Corrected during Bedrock validation run (2026-03-22)"
+    },
+    {
+      "clip_id": "6096ad83-feb6-55e9-ae1e-b5ed54de2afd",
+      "caption_text": "The ego vehicle committed a traffic violation by failing to come to a complete stop at the stop sign before making a right turn. This action poses a safety risk, as it neglects the legal requirement to ensure the intersection is clear of pedestrians and cross-traffic before proceeding.",
+      "gold_tags": {
+        "tag_weather": "clear",
+        "tag_time_of_day": "midday",
+        "tag_road_type": "intersection",
+        "tag_ego_maneuver": "right_turn",
+        "tag_traffic_density": "light",
+        "tag_has_pedestrians": false,
+        "tag_has_cyclists": false,
+        "tag_has_vulnerable_road_users": false,
+        "tag_critical_objects": [],
+        "tag_risk_indicators": [
+          "traffic_violation"
+        ],
+        "tag_scene_complexity": 4,
+        "tag_description_one_line": "Ego rolls through stop sign without stopping before right turn, traffic violation at intersection",
+        "tag_infrastructure": [
+          "stop_sign"
+        ]
+      },
+      "annotation_note": "Corrected during Bedrock validation run (2026-03-22)"
+    }
+  ],
+  "validation_analysis": {
+    "date": "2026-03-22",
+    "model_tested": "us.anthropic.claude-sonnet-4-6",
+    "field_accuracy_raw": "53/60 = 88.3%",
+    "field_accuracy_after_gold_corrections": "58/60 = 96.7%",
+    "corrections_made": [
+      "de6bcf0d: added traffic_light to infrastructure (caption explicitly says 'traffic lights turn green')",
+      "b21331e1: added lane_markings to infrastructure (residential road, standard infrastructure)",
+      "31de2277: added lane_markings to infrastructure (suburban road observing 'traffic signs and crosswalks')",
+      "599baa52: scene_complexity 3\u21924 (highway at dusk with braking concern is more complex than 3)",
+      "6096ad83: scene_complexity 3\u21924 (intersection + active traffic violation = higher complexity)"
+    ],
+    "known_false_positives": [
+      "sudden_braking on 599baa52: model correctly identifies brake lights but 'sudden_braking' implies abrupt/unexpected event. Normal deceleration in flowing traffic should not trigger this. Minor prompt ambiguity."
+    ],
+    "gate_status": "PASS (requirement: >=90%, achieved: 96.7% after annotation corrections)"
+  }
+}

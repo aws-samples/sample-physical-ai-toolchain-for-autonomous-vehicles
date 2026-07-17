@@ -1,0 +1,14 @@
+name: av-search
+version: 0.6.0
+fiftyone:
+  version: ">=1.13.0"
+operators:
+  - av_search
+  - av_tag_filter
+  - cvat_annotate
+  - cvat_fetch_annotations
+  - ncore_trigger
+  - ncore_status
+  - view_in_3d
+  - nurec_trigger
+  - transfer_trigger

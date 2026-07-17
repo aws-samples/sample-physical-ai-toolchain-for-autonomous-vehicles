@@ -1,0 +1,14 @@
+{
+  "name": "snow",
+  "prompt": "Dashcam video driving through urban road during heavy snowfall, large snowflakes falling, snow-covered roads and sidewalks, tire tracks in snow, cold winter atmosphere, overcast sky, reduced visibility, photorealistic cinematic",
+  "negative_prompt": "The video captures a game playing, with bad crappy graphics and cartoonish frames. Unrealistic lighting, fake textures, primitive geometries, pixelated, poor CG quality. Vehicles buried in snow. Vehicles disappearing. Vehicle shapes deformed.",
+  "guidance": 5,
+  "num_steps": 4,
+  "edge": {
+    "control_weight": 1.0
+  ,
+  "seed": 42
+}
+,
+  "seed": 42
+}

@@ -1,0 +1,127 @@
+[
+  {
+    "clip_id": "599baa52-069d-594a-a752-bdae6f60fd6a",
+    "predicted": {
+      "tag_weather": "clear",
+      "tag_time_of_day": "dusk",
+      "tag_road_type": "highway",
+      "tag_ego_maneuver": "straight",
+      "tag_traffic_density": "moderate",
+      "tag_has_pedestrians": false,
+      "tag_has_cyclists": false,
+      "tag_has_vulnerable_road_users": false,
+      "tag_critical_objects": [],
+      "tag_risk_indicators": [
+        "sudden_braking"
+      ],
+      "tag_scene_complexity": 5,
+      "tag_description_one_line": "Ego drives middle lane of expressway at twilight, red SUV braking ahead, black SUV passing on left",
+      "tag_infrastructure": [
+        "lane_markings"
+      ]
+    },
+    "mismatches": [
+      "  tag_risk_indicators: gold=[] vs pred=['sudden_braking']",
+      "  tag_scene_complexity: gold=3 vs pred=5"
+    ]
+  },
+  {
+    "clip_id": "de6bcf0d-48db-5d0e-a9da-fb8b6736ab73",
+    "predicted": {
+      "tag_weather": "overcast",
+      "tag_time_of_day": "afternoon",
+      "tag_road_type": "highway",
+      "tag_ego_maneuver": "straight",
+      "tag_traffic_density": "moderate",
+      "tag_has_pedestrians": false,
+      "tag_has_cyclists": false,
+      "tag_has_vulnerable_road_users": false,
+      "tag_critical_objects": [
+        "truck"
+      ],
+      "tag_risk_indicators": [],
+      "tag_scene_complexity": 4,
+      "tag_description_one_line": "Ego drives on wet multi-lane highway under overcast skies, moderate traffic with SUV, van, and truck nearby",
+      "tag_infrastructure": [
+        "traffic_light",
+        "lane_markings"
+      ]
+    },
+    "mismatches": [
+      "  tag_scene_complexity: gold=3 vs pred=4",
+      "  tag_infrastructure: gold=['lane_markings'] vs pred=['traffic_light', 'lane_markings']"
+    ]
+  },
+  {
+    "clip_id": "b21331e1-98bf-588a-9f15-724f2835a88a",
+    "predicted": {
+      "tag_weather": "clear",
+      "tag_time_of_day": "midday",
+      "tag_road_type": "residential",
+      "tag_ego_maneuver": "left_turn",
+      "tag_traffic_density": "empty",
+      "tag_has_pedestrians": false,
+      "tag_has_cyclists": false,
+      "tag_has_vulnerable_road_users": false,
+      "tag_critical_objects": [],
+      "tag_risk_indicators": [],
+      "tag_scene_complexity": 2,
+      "tag_description_one_line": "Ego completes left turn in quiet residential neighborhood, palm trees and parked cars, clear skies",
+      "tag_infrastructure": [
+        "lane_markings"
+      ]
+    },
+    "mismatches": [
+      "  tag_infrastructure: gold=[] vs pred=['lane_markings']"
+    ]
+  },
+  {
+    "clip_id": "31de2277-29ca-556c-be18-50873361673e",
+    "predicted": {
+      "tag_weather": "rain",
+      "tag_time_of_day": "afternoon",
+      "tag_road_type": "suburban",
+      "tag_ego_maneuver": "straight",
+      "tag_traffic_density": "empty",
+      "tag_has_pedestrians": false,
+      "tag_has_cyclists": false,
+      "tag_has_vulnerable_road_users": false,
+      "tag_critical_objects": [],
+      "tag_risk_indicators": [],
+      "tag_scene_complexity": 2,
+      "tag_description_one_line": "Ego drives steadily through quiet rainy suburban neighborhood, wet roads, no other vehicles or pedestrians",
+      "tag_infrastructure": [
+        "crosswalk",
+        "lane_markings"
+      ]
+    },
+    "mismatches": [
+      "  tag_infrastructure: gold=['crosswalk'] vs pred=['crosswalk', 'lane_markings']"
+    ]
+  },
+  {
+    "clip_id": "6096ad83-feb6-55e9-ae1e-b5ed54de2afd",
+    "predicted": {
+      "tag_weather": "clear",
+      "tag_time_of_day": "midday",
+      "tag_road_type": "intersection",
+      "tag_ego_maneuver": "right_turn",
+      "tag_traffic_density": "light",
+      "tag_has_pedestrians": false,
+      "tag_has_cyclists": false,
+      "tag_has_vulnerable_road_users": false,
+      "tag_critical_objects": [],
+      "tag_risk_indicators": [
+        "traffic_violation"
+      ],
+      "tag_scene_complexity": 4,
+      "tag_description_one_line": "Ego fails to stop at stop sign before right turn, committing a traffic violation at intersection",
+      "tag_infrastructure": [
+        "stop_sign"
+      ]
+    },
+    "mismatches": [
+      "  tag_scene_complexity: gold=3 vs pred=4"
+    ]
+  }
+]

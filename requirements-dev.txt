@@ -1,0 +1,5 @@
+pytest>=7.0
+pytest-cov>=4.0
+aws-cdk-lib>=2.170.0
+constructs>=10.0.0
+-e shared/idp_constructs

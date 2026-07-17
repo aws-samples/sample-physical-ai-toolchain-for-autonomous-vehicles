@@ -1,0 +1,14 @@
+{
+  "name": "fog",
+  "prompt": "Dashcam video driving through urban road in dense fog, low visibility, headlights diffusing through thick mist, objects fading with distance, white-gray haze, wet road surface, photorealistic cinematic",
+  "negative_prompt": "The video captures a game playing, with bad crappy graphics and cartoonish frames. Unrealistic lighting, fake textures, primitive geometries, pixelated, poor CG quality. Vehicles buried in snow. Vehicles disappearing. Vehicle shapes deformed.",
+  "guidance": 5,
+  "num_steps": 4,
+  "edge": {
+    "control_weight": 1.0
+  ,
+  "seed": 42
+}
+,
+  "seed": 42
+}
