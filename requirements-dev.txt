@@ -1,7 +1,7 @@
 # Development / test dependencies (not needed to deploy). pip install -r requirements-dev.txt
 -r requirements.txt
 pytest>=8.0,<10
-pytest-xdist==3.8.0  # make test and pai dev test run the suite in parallel, one test file on one worker (-n 0: one process)
+pytest-xdist==3.9.0  # make test and pai dev test run the suite in parallel, one test file on one worker (-n 0: one process)
 filelock==4.2.10     # tests/cfn.py: the synth cache that the workers of a run share
 pre-commit==4.7.0    # the hooks of .pre-commit-config.yaml (pre-commit install; the lint workflow)
 click==8.5.1         # pipeline_cli/ (the operator CLI; pyproject.toml pins the same version)
