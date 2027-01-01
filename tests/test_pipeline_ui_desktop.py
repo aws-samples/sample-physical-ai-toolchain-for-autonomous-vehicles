@@ -414,7 +414,7 @@ ${part(fly, "const gradedWords", "// A gate's verdict lamp")}
 ${part(fly, "const decideTitle", "// The decision's plans")}
 const lakeRegion = () => (CONFIG.src_region !== CONFIG.region ? \` --src-region \${CONFIG.src_region}\` : "");
 ${part(run, "// A Batch job page's commands", "async function viewJob")}
-return {deskPlanOf, deskBilled, deskStopText, deskPassedOver, deskUntil, deskRunWord, deskRowAction, deskRowWhy, DESK_LIMITS,
+return {deskPlanOf, deskBilled, deskStopText, deskPassedOver, deskUntil, splitJobs, deskRunWord, deskRowAction, deskRowWhy, DESK_LIMITS,
   stopWords, keepsBilling, worstText, billing, loopMin, decideTitle, jobCmds};`)(
   dom, (w) => `pai ${w}`, CONFIG);
 const [cases, iid, iid2] = JSON.parse(fs.readFileSync(0, "utf8"));
@@ -455,7 +455,8 @@ console.log(JSON.stringify({plans, billed: [t.deskBilled(plans.spot, 8, null), t
   billing: ["", "batch"].map((b) => t.billing({max_wait_min: 690, batch_wait_min: 360}, b)),
   title: [t.decideTitle("approve", {component: "simulator", version: "c".repeat(64), verdict: "GO",
     warnings: ["indicative: 8 scenarios"], checks: ["wrong_lane has too few pairs"]}), t.decideTitle("reject", {component: "policy", version: "d".repeat(64), verdict: "NO-GO"})],
-  jobs: [t.jobCmds(job, "drive-a"), t.jobCmds("a b", null), t.jobCmds(`${job}:3`, "a;b")]}));
+  jobs: [t.jobCmds(job, "drive-a"), t.jobCmds("a b", null), t.jobCmds(`${job}:3`, "a;b")],
+  split: [{split_incomplete: ["rear"]}, {split_incomplete: ["rear"], clips_index: "clips.json"}, {}].map(t.splitJobs)}));
 """
 
 
@@ -639,6 +640,8 @@ def test_the_workbench_check_and_the_billing_words_read_the_launcher_s_plan(tmp_
         f"pai runs job {job} --src-region eu-west-1",
         "pai data status --drive drive-a --src-region eu-west-1",
     ]
+    # the jobs of every queue: with anonymisation on, an incomplete split can wait for the blurred copy
+    assert got["split"][0][1] == "pai runs jobs --src-region eu-west-1" and got["split"][1:] == [None, None]
     assert got["jobs"][1] == [] and [c for _, c in got["jobs"][2]] == [f"pai runs job {job}:3 --src-region eu-west-1"]
 
 

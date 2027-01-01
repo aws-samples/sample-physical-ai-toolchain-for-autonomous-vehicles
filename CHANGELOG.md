@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pai ui`: an AlpaSim run with no other road user in its scored window gives its collisions as **Not scored: no road
   users**, not as 0 collisions passed. The result of a run without road users or without a map names them and has no
   pass mark.
+- `pai ui` and `pai data status`: a drive with an incomplete split says that the split waits, runs or failed, and gives
+  the command that lists the Batch jobs.
 - `pai desktop app`: the local proxy joins a response header over two lines into one.
 - A split, quality check or probe job runs again after a Fargate Spot reclaim, up to four attempts in all, also when a
   reclaim ends an attempt during its start. An exit code of the job itself is final. Deploy `PhysicalAiAutoIngest`.

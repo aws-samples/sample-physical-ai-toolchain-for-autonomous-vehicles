@@ -3139,6 +3139,7 @@ async function viewDrive(name) {
       : holds,
     // without the lines of How to fix
     commandsSection([["Everything that came from this drive (read only)", cli(`data find ${name}${lakeRegion()}`)],
+      splitJobs(d),
       // a replaced drive's copy is not needed; the erase is a plan line
       by ? ["Erase this replaced drive (an erase cannot be undone)", cli(`data erase ${name}${lakeRegion()}`)] : null],
     {skip: fixCmds(row, fixOpts).map(([, c]) => c)}));
@@ -3162,7 +3163,9 @@ async function viewDrive(name) {
     ["Cameras", cameras ? `${cameras} from the recording job` : null],
     // clips.json once split cut every camera; until then the passed cameras without a done record
     ["Clips", d.clips_index ? viewButton(pl.clips[0], d.clips_index, "text", {label: "clips.json", aria: `Clip index of drive ${name}`})
-      : (d.split_incomplete || []).length ? `Split incomplete: ${d.split_incomplete.map(mask).join(", ")}` : null],
+      : (d.split_incomplete || []).length ? h("span", {}, `Split incomplete: ${d.split_incomplete.map(mask).join(", ")}. `,
+        "It waits for an earlier job, still runs, or failed: ", h("button", {type: "button", class: "quiet inline-link", onclick: () => jumpTo("page-cmds")}, "Commands"),
+        " has the line that lists the jobs.") : null],
     ["Decoded", v ? extracted() : null]]),
   // after a failed recording check the later steps write nothing
   checkFailed ? null : factsPanel("Where things go", [["Passed QC", held1("validated", passed, "None")],
@@ -3232,6 +3235,9 @@ const jobCmds = (id, drive) => [
     cli(`runs job ${id}${lakeRegion()}`)] : null,
   /^[A-Za-z0-9._-]{1,128}$/.test(drive || "") ? ["The drive's state: the recording verdict and each file's stages",
     cli(`data status --drive ${drive}${lakeRegion()}`)] : null].filter(Boolean);
+// A split that is not complete. Every queue: with anonymisation on, the split waits for the blurred copy
+const splitJobs = (d) => ((d.split_incomplete || []).length && !d.clips_index
+  ? ["The Batch jobs of the last 7 days: what the split waits for, or whether it runs or failed", cli(`runs jobs${lakeRegion()}`)] : null);
 
 async function viewJob(id) {
   const j = await api("/api/job", {id});

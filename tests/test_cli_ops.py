@@ -800,7 +800,7 @@ def test_a_restricted_drive_shows_its_files_its_newest_and_its_current_extractio
     assert r.exit_code == 0, r.output
     assert f"recording {did}: FAIL (extraction run {new})" in r.output, r.output
     assert f"current: {old} (the newest PASS extraction)" in r.output, r.output
-    assert "split incomplete: rear" in r.output and "runs jobs --queue ingest" in r.output, r.output
+    assert "split incomplete: rear" in r.output and "runs jobs" in r.output and "--queue" not in r.output, r.output
 
 
 def test_data_status_of_an_imported_scene_names_its_clips_not_the_upload_steps(fake):

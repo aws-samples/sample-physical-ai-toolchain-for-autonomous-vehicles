@@ -210,7 +210,8 @@ def _drive_lines(r: dict) -> list[str]:
     if r["split_incomplete"]:
         lines.append(
             f"  split incomplete: {', '.join(r['split_incomplete'])} (no done/<camera>.json; clips.json waits): "
-            f"still running, or failed: {hints.cmd('runs jobs --queue ingest')}"
+            # every queue: with anonymisation on, the split waits for the blurred copy
+            f"it waits for an earlier job, still runs, or failed: {hints.cmd('runs jobs')}"
         )
     elif r["clips_index"]:
         lines.append("  clips: every camera cut (clips.json)")
