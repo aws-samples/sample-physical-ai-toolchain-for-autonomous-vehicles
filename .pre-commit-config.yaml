@@ -124,7 +124,7 @@ repos:
         always_run: true
   - repo: https://github.com/semgrep/pre-commit
     # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
-    rev: a68c2d451e989be0cfbe8234b6b1a9ea17424a0d  # frozen: v1.186.0
+    rev: 1e97a62fff340ff14be12be6322297723a4662f0  # frozen: v1.190.0
     hooks:
       - id: semgrep
         args: [--config, .semgrep-rules/python/lang/security, --severity, ERROR, --error, --strict, --timeout, "0",
