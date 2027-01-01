@@ -1,0 +1,505 @@
+#!/bin/bash
+# =============================================================================
+# pai-install: install a large tool at its first use. Run it as ubuntu. Each tool has its own venv in ~/venvs/<tool>.
+#
+#   pai-install isaacsim      Isaac Sim (Python 3.12; the torch CUDA 12.8 wheel goes in first; about 15 GB)
+#   pai-install fiftyone      FiftyOne (with MongoDB; the data is in ~/.fiftyone on the local EBS, not on S3 Files)
+#   pai-install fiftyone-review  fiftyone + ncore (for pai-fiftyone; the plugin @pai-auto/review)
+#   pai-install rerun         rerun-sdk (the viewer uses Vulkan / wgpu)
+#   pai-install mcap          mcap and the Foxglove protobuf schemas (Python libraries for pai-mcap)
+#   pai-install lichtblick    Lichtblick (the open-source fork of Foxglove Studio, .deb; views MCAP / ROS bags)
+#   pai-install ncore         nvidia-ncore + tools/ncore_vis of NVIDIA/ncore at the pinned commit (viser browser viewer)
+#   pai-install usd           usd-core (OpenUSD pxr, for pai-usdz info / tree / check / cat)
+#   pai-install alpasim-scene-edit  the scene-edit AlpaSim in ~/alpasim-scene-edit: a git worktree at the commit of
+#                             ~/alpasim, with the scripts/patches/ patch and setup_local_env.sh (for SCENE_EDIT=1)
+#   pai-install kiro-cli      Kiro CLI (https://cli.kiro.dev/install, stable channel; the installer runs only with its
+#                             pinned sha256, and it checks the sha256 of the package)
+#   pai-install claude-code   Claude Code @anthropic-ai/claude-code (pinned, npm prefix ~/.local), set up for Amazon
+#                             Bedrock (env in ~/.claude/settings.json). Needs [tools.desktop] bedrock = true
+#                             (allowed model ARNs: SSM contract desktop/bedrock-models). Default permission mode
+#   pai-install cds           Cosmos Dataset Search in Docker Compose (NVIDIA's blueprint at the pinned commit, built
+#                             here; a licence check the first time; start: pai-cds up; docs/search-tools.md)
+#   pai-install cvat          CVAT in Docker Compose (cvat-ai/cvat at the pinned commit, images by digest; no analytics
+#                             services; start: pai-cvat up; docs/desktop.md "Labelling with CVAT")
+#   pai-install sim-auto      FlashDreams + Cosmos3-Nano-Sim-Auto and the cosmos-framework guardrails for
+#                             sim-auto-drive (a GPU with 80 GB or more: g7e; about 60 GB; generative-simulation.md D17)
+#   pai-install --python <t>  print the path of that venv's python
+#   pai-install list          what is installed
+# Versions: PIN_* in /opt/pins.env, generated from pins/ (an env var overrides each *_VERSION / *_COMMIT below). cds
+# and cvat: /opt/desktop/compose_pins.json (also generated; PAI_COMPOSE_PINS for another file). The pip cache is
+# /mnt/cache/pip on S3 Files if it is writable (the next desktops are fast). uv commits its cache with hard links, so
+# uv cannot keep it on S3 Files (see cache.sh): uv makes the venvs, pip installs the packages.
+# =============================================================================
+set -uo pipefail
+export PATH="$HOME/.local/bin:$PATH"
+# shellcheck disable=SC1091
+. "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}" && desktop_pins_load || exit 1
+V="$HOME/venvs"
+ISAACSIM_VERSION="${ISAACSIM_VERSION:-$PIN_ISAACSIM_VERSION}"
+TORCH_VERSION="${TORCH_VERSION:-$PIN_ISAACSIM_TORCH_VERSION}"
+FIFTYONE_VERSION="${FIFTYONE_VERSION:-$PIN_FIFTYONE_VERSION}"
+# FiftyOne's dependencies. The fiftyone-db build downloads the MongoDB server (SSPL-1.0), and the fiftyone-db version
+# sets its version. When FIFTYONE_VERSION changes, change both to match its requirements (THIRD_PARTY_LICENSES.md §4).
+FIFTYONE_BRAIN_VERSION="${FIFTYONE_BRAIN_VERSION:-$PIN_FIFTYONE_BRAIN_VERSION}"
+FIFTYONE_DB_VERSION="${FIFTYONE_DB_VERSION:-$PIN_FIFTYONE_DB_VERSION}"
+RERUN_VERSION="${RERUN_VERSION:-$PIN_RERUN_VERSION}"
+MCAP_VERSION="${MCAP_VERSION:-$PIN_MCAP_VERSION}"
+# pai-mcap export: protobuf is the runtime of the Foxglove schemas.
+FOXGLOVE_SCHEMAS_PROTOBUF_VERSION="${FOXGLOVE_SCHEMAS_PROTOBUF_VERSION:-$PIN_FOXGLOVE_SCHEMAS_PROTOBUF_VERSION}"
+PROTOBUF_VERSION="${PROTOBUF_VERSION:-$PIN_PROTOBUF_VERSION}"
+LICHTBLICK_VERSION="${LICHTBLICK_VERSION:-$PIN_LICHTBLICK_VERSION}"
+NCORE_VERSION="${NCORE_VERSION:-$PIN_NCORE_VERSION}"
+USD_VERSION="${USD_VERSION:-$PIN_USD_VERSION}"
+CLAUDE_CODE_VERSION="${CLAUDE_CODE_VERSION:-$PIN_CLAUDE_CODE_VERSION}"   # npm @anthropic-ai/claude-code
+# The Kiro CLI installer has no versioned URL.
+KIRO_CLI_INSTALLER_SHA256="${KIRO_CLI_INSTALLER_SHA256:-$PIN_KIRO_CLI_INSTALLER_SHA256}"
+NCORE_COMMIT="${NCORE_COMMIT:-$PIN_NCORE_COMMIT}"
+NCORE_SRC="$HOME/src/ncore"
+
+if [ -d /mnt/cache/pip ] && touch /mnt/cache/pip/.w.$$ 2>/dev/null; then
+  rm -f /mnt/cache/pip/.w.$$; export PIP_CACHE_DIR=/mnt/cache/pip
+fi
+
+py_of() { echo "$V/$1/bin/python"; }
+# Look for the module without import: the first import of isaacsim asks for the EULA.
+has() { local p; p=$(py_of "$1"); [ -x "$p" ] && "$p" -c "import importlib.util as u, sys; sys.exit(u.find_spec('$2') is None)" 2>/dev/null; }
+# Empty if not installed. A moved pin installs again.
+dist_version() { "$(py_of "$1")" -c "import importlib.metadata as m, sys; print(m.version(sys.argv[1]))" "$2" 2>/dev/null; }
+# Python 3.12: the pinned tools are checked on 3.12 only. A venv whose Python does not start is made again.
+venv() {   # <tool> <python-version>
+  mkdir -p "$V"
+  "$V/$1/bin/python" -c '' 2>/dev/null \
+    || uv venv -q --clear --seed --python "$2" "$V/$1" || { echo "uv venv failed for $1"; return 1; }
+}
+pip_in() { local t=$1; shift; "$V/$t/bin/python" -m pip install -q --disable-pip-version-check "$@"; }
+
+install_isaacsim() {
+  has isaacsim isaacsim && return 0
+  echo "installing Isaac Sim $ISAACSIM_VERSION (first time only, ~15 GB) …"
+  venv isaacsim 3.12 || return 1
+  # As the Isaac Sim docs say: torch from the CUDA 12.8 wheels first.
+  pip_in isaacsim "torch==$TORCH_VERSION" --index-url "$PIN_ISAACSIM_TORCH_INDEX_URL" || return 1
+  pip_in isaacsim "isaacsim[all,extscache]==$ISAACSIM_VERSION" --extra-index-url "$PIN_ISAACSIM_EXTRA_INDEX_URL" || return 1
+}
+install_fiftyone() {
+  has fiftyone fiftyone && return 0
+  echo "installing FiftyOne $FIFTYONE_VERSION …"
+  venv fiftyone 3.12 && pip_in fiftyone "fiftyone==$FIFTYONE_VERSION" "fiftyone-brain==$FIFTYONE_BRAIN_VERSION" \
+    "fiftyone-db==$FIFTYONE_DB_VERSION"
+}
+install_rerun() {
+  local out
+  if ! has rerun rerun; then
+    echo "installing rerun-sdk $RERUN_VERSION …"
+    venv rerun 3.12 && pip_in rerun "rerun-sdk==$RERUN_VERSION" || return 1
+  fi
+  # Turn off the usage analytics every time: the setting is per user, and other rerun installs read it too.
+  out=$("$V/rerun/bin/rerun" analytics disable 2>&1) || { echo "$out"; echo "cannot turn off rerun's usage analytics"; return 1; }
+}
+install_mcap() {
+  has mcap foxglove_schemas_protobuf && return 0
+  echo "installing mcap $MCAP_VERSION + foxglove-schemas-protobuf $FOXGLOVE_SCHEMAS_PROTOBUF_VERSION …"
+  venv mcap 3.12 && pip_in mcap "mcap==$MCAP_VERSION" "foxglove-schemas-protobuf==$FOXGLOVE_SCHEMAS_PROTOBUF_VERSION" \
+    "protobuf==$PROTOBUF_VERSION"
+}
+install_lichtblick() {
+  command -v lichtblick >/dev/null && return 0
+  echo "installing Lichtblick v$LICHTBLICK_VERSION (.deb from GitHub releases) …"
+  local api asset url digest tmp
+  api=$(curl -fsSL "https://api.github.com/repos/lichtblick-suite/lichtblick/releases/tags/v$LICHTBLICK_VERSION") \
+    || { echo "cannot read the Lichtblick release v$LICHTBLICK_VERSION"; return 1; }
+  asset=$(jq -c '[.assets[] | select(.name | test("(amd64|x86_64).*\\.deb$"))][0] // empty' <<<"$api")
+  [ -n "$asset" ] || { echo "no amd64 .deb in Lichtblick v$LICHTBLICK_VERSION"; return 1; }
+  url=$(jq -r .browser_download_url <<<"$asset"); digest=$(jq -r '.digest // empty' <<<"$asset")
+  tmp=$(mktemp -d); curl -fsSL "$url" -o "$tmp/lichtblick.deb" || { rm -rf "$tmp"; return 1; }
+  if [ -n "$digest" ]; then
+    echo "${digest#sha256:}  $tmp/lichtblick.deb" | sha256sum -c --quiet - || { echo "checksum mismatch"; rm -rf "$tmp"; return 1; }
+  fi
+  sudo apt-get -o DPkg::Lock::Timeout=600 install -y -q "$tmp/lichtblick.deb" >/dev/null; local rc=$?
+  rm -rf "$tmp"; return $rc
+}
+install_ncore() {
+  local all d deps=()
+  if ! has ncore ncore || [ "$(dist_version ncore nvidia-ncore)" != "$NCORE_VERSION" ]; then
+    echo "installing nvidia-ncore $NCORE_VERSION + ncore_vis deps …"
+    venv ncore 3.12 || return 1
+    # nvidia-ncore comes from NCORE_VERSION, which an env var can override.
+    read -ra all <<< "$PIN_PAI_INSTALL_NCORE_PIP"
+    for d in "${all[@]}"; do [[ "$d" == nvidia-ncore==* ]] || deps+=("$d"); done
+    pip_in ncore "nvidia-ncore==$NCORE_VERSION" "${deps[@]}" || return 1
+  fi
+  if [ ! -d "$NCORE_SRC/.git" ]; then
+    mkdir -p "$(dirname "$NCORE_SRC")"
+    git clone -q https://github.com/NVIDIA/ncore.git "$NCORE_SRC" || return 1
+  fi
+  [ "$(git -C "$NCORE_SRC" rev-parse HEAD)" = "$NCORE_COMMIT" ] \
+    || { git -C "$NCORE_SRC" fetch -q origin && git -C "$NCORE_SRC" checkout -q "$NCORE_COMMIT"; } || return 1
+}
+
+install_usd() {
+  has usd pxr && return 0
+  echo "installing usd-core $USD_VERSION (OpenUSD pxr) …"
+  venv usd 3.12 && pip_in usd "usd-core==$USD_VERSION"
+}
+
+# AlpaSim scene edit in a separate worktree: ~/alpasim does not change (docs/alpasim-scene-edit.md).
+SE_DIR="$HOME/alpasim-scene-edit"
+SE_CACHE="$HOME/.cache/pai-scene-edit"
+SE_ENV_MARKER=.pai-scene-edit-env   # the patch that setup_local_env.sh ran for
+install_alpasim_scene_edit() {
+  local b want
+  b="${BUCKET:-$(cat /etc/desktop-bucket 2>/dev/null)}"
+  [ -n "$b" ] && [ -d "$HOME/alpasim/.git" ] || { echo "needs the desktop bucket and ~/alpasim (desktop_setup.sh)"; return 1; }
+  mkdir -p "$SE_CACHE"
+  aws s3 cp "s3://$b/code/scripts/scene_edit.sh" "$SE_CACHE/scene_edit.sh" --quiet \
+    && aws s3 cp "s3://$b/code/scripts/scene_edit_usdz.py" "$SE_CACHE/scene_edit_usdz.py" --quiet \
+    || { echo "cannot download the scene-edit helpers from s3://$b/code/scripts/ (pai infra deploy PhysicalAiAutoBase)"; return 1; }
+  # shellcheck disable=SC1091
+  . "$SE_CACHE/scene_edit.sh"
+  aws s3 cp "s3://$b/code/scripts/patches/$SCENE_EDIT_PATCH_NAME" "$SE_CACHE/$SCENE_EDIT_PATCH_NAME" --quiet \
+    || { echo "cannot download s3://$b/code/scripts/patches/$SCENE_EDIT_PATCH_NAME"; return 1; }
+  # The worktree also gets the patches of ~/alpasim (docs/alpasim-patches.md).
+  local p fixes=()
+  [ -r /opt/alpasim_patches.sh ] \
+    || { echo "no /opt/alpasim_patches.sh (the AlpaSim patches): pai infra deploy PhysicalAiAutoBase, then start a new desktop"; return 1; }
+  # shellcheck disable=SC1091
+  . /opt/alpasim_patches.sh
+  if [ "$(git -C "$HOME/alpasim" rev-parse HEAD 2>/dev/null)" = "$ALPASIM_PATCHES_BASE" ]; then
+    for p in "${ALPASIM_PATCHES[@]}"; do fixes+=("/opt/alpasim-patches/$p"); done
+  fi
+  scene_edit_tree "$HOME/alpasim" "$SE_DIR" "$SE_CACHE/$SCENE_EDIT_PATCH_NAME" ${fixes[@]+"${fixes[@]}"} || return 1
+  want=$(cat "$SE_DIR/$SCENE_EDIT_MARKER")
+  [ "$(cat "$SE_DIR/$SE_ENV_MARKER" 2>/dev/null)" = "$want" ] && return 0
+  echo "setting up the patched AlpaSim in $SE_DIR (once per patch, about 10-25 min; log $SE_CACHE/setup.log) …"
+  # Without HF_TOKEN, setup_local_env.sh can wait for input. The token goes only in the subshell's environment.
+  # shellcheck disable=SC1091
+  ( . /opt/hf_token.sh && hf_token_export || echo "WARNING: no Hugging Face token (see above); continuing without"
+    cd "$SE_DIR" || exit 1
+    # shellcheck disable=SC1091
+    source "$HOME/.cargo/env" 2>/dev/null; export PATH="$HOME/.local/bin:$PATH"
+    timeout 25m bash -c 'source setup_local_env.sh' </dev/null >"$SE_CACHE/setup.log" 2>&1 ) \
+    || { tail -20 "$SE_CACHE/setup.log"; return 1; }
+  echo "$want" > "$SE_DIR/$SE_ENV_MARKER"
+}
+
+# The downloads go into HF caches under SA_HOME, where refs/main points to the pins, not the shared cache. The pin
+# stamp makes a second run a no-op (docs/design/generative-simulation.md D17, D18).
+SA_HOME="$HOME/.cache/pai-sim-auto"
+FD_SRC="$HOME/src/flashdreams"
+CF_SRC="$HOME/src/cosmos-framework"
+SA_MIN_MIB=80000
+TAEHV_SHA256="${TAEHV_SHA256:-$PIN_TAEHV_SHA256}"
+# The install prints the licence of NVIDIA's scenes before its first download (THIRD_PARTY_LICENSES.md)
+SA_NOTICE="sim-auto-drive uses NVIDIA's prepared scenes, nvidia/omni-dreams-scenes at $PIN_OMNI_DREAMS_SCENES_REV.
+They are under the NVIDIA Autonomous Vehicle Dataset License Agreement:
+  https://huggingface.co/datasets/nvidia/omni-dreams-scenes/blob/$PIN_OMNI_DREAMS_SCENES_REV/LICENSE
+Use the scenes only if you accept all its terms. Some of them:
+  - Use them only for your internal development of autonomous vehicles and automated driving assisted systems with
+    NVIDIA technology (section 1).
+  - Keep track of every copy and where it is stored (4.8): ~/.cache/pai-sim-auto on this desktop's volume
+    (\`desktop image\` removes it before it makes an AMI).
+  - The agreement expires 12 months after the first download; on termination, destroy every copy (8).
+The Cosmos3-Nano-Sim-Auto weights are under OpenMDW-1.1."
+sa_stamp() {
+  echo "$PIN_FLASHDREAMS_REF $PIN_COSMOS_FRAMEWORK_REF $PIN_SIM_AUTO_HF_REV $PIN_OMNI_DREAMS_SCENES_REV" \
+       "$PIN_GUARDRAIL1_REV $PIN_QWEN3GUARD_REV $PIN_QWEN3_VL_REV $PIN_WAN_VAE_REV $PIN_TAEHV_SHA256"
+}
+git_at() {   # <url> <dir> <commit>: a checkout at exactly that commit
+  [ -d "$2/.git" ] || { mkdir -p "$(dirname "$2")" && git clone -q "$1" "$2"; } || return 1
+  [ "$(git -C "$2" rev-parse HEAD)" = "$3" ] \
+    || { git -C "$2" fetch -q origin "$3" && git -C "$2" checkout -q "$3"; } || return 1
+  [ "$(git -C "$2" rev-parse HEAD)" = "$3" ]
+}
+install_sim_auto() {
+  local mib url d
+  [ "$(cat "$SA_HOME/.installed" 2>/dev/null)" = "$(sa_stamp)" ] && return 0
+  mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' ')
+  [[ "$mib" =~ ^[0-9]+$ ]] && [ "$mib" -ge "$SA_MIN_MIB" ] \
+    || { echo "Cosmos 3 (Nano Sim-Auto) needs a GPU with 80 GB or more (this one: ${mib:-none} MiB): start the desktop as g7e.4xlarge (desktop launch --types g7e.4xlarge)"; return 1; }
+  echo "$SA_NOTICE"
+  echo "installing FlashDreams@${PIN_FLASHDREAMS_REF:0:12} with Cosmos 3 (Nano Sim-Auto) and the cosmos-framework guardrails (about 60 GB, 20-40 min) …"
+  mkdir -p "$SA_HOME" && chmod 700 "$SA_HOME" || return 1
+  git_at https://github.com/NVIDIA/flashdreams.git "$FD_SRC" "$PIN_FLASHDREAMS_REF" \
+    || { echo "cannot check out FlashDreams at $PIN_FLASHDREAMS_REF"; return 1; }
+  # The install of FlashDreams' Sim-Auto README
+  ( cd "$FD_SRC" && timeout 40m uv sync -q --frozen --inexact --python 3.12 \
+      --package flashdreams-cosmos3-nano-sim-auto --extra interactive-drive --package flashdreams --group cuda13 ) \
+    || { echo "uv sync --frozen of FlashDreams failed (above)"; return 1; }
+  git_at https://github.com/NVIDIA/cosmos-framework.git "$CF_SRC" "$PIN_COSMOS_FRAMEWORK_REF" \
+    || { echo "cannot check out cosmos-framework at $PIN_COSMOS_FRAMEWORK_REF"; return 1; }
+  ( cd "$CF_SRC" && COSMOS_TRAINING=0 COSMOS_INTERNAL=0 timeout 40m \
+      uv sync -q --locked --python 3.13 --group cu130-train --extra train --extra guardrail ) \
+    || { echo "uv sync --locked of cosmos-framework failed (above)"; return 1; }
+  ( cd "$CF_SRC" && UV_PROJECT_ENVIRONMENT="$SA_HOME/hf-cli-env" timeout 10m \
+      uv sync -q --locked --no-default-groups --python 3.13 --project cosmos_framework/utils/hf_cli ) \
+    || { echo "uv sync --locked of the framework's hf CLI failed (above)"; return 1; }
+  # Only this step gets the token, in its environment: Cosmos-Guardrail1 is gated.
+  # shellcheck disable=SC1091
+  ( . /opt/hf_token.sh && hf_token_export || { echo "no Hugging Face token: nvidia/Cosmos-Guardrail1 is gated"; exit 1; }
+    HF_HUB_DISABLE_TELEMETRY=1 "$FD_SRC/.venv/bin/python" -I /usr/local/lib/pai/sim_auto_fetch.py \
+      --hf-home "$SA_HOME/hf" --guard-hf-home "$SA_HOME/guard-hf" ) \
+    || { echo "the pinned downloads failed (above)"; return 1; }
+  # FlashDreams reads the TAEHV decoder from this cache path (_url_checkpoint_cache_path), so it never downloads it.
+  url="https://raw.githubusercontent.com/madebyollin/taehv/$PIN_TAEHV_REF/safetensors/taew2_2_super.safetensors"
+  d="$SA_HOME/flashdreams/cosmos_interactive/url_checkpoints"
+  d="$d/$(printf %s "$url" | sha256sum | cut -c1-16)_taew2_2_super.safetensors"
+  mkdir -p "$(dirname "$d")" || return 1
+  # shellcheck disable=SC1091
+  { . "${PAI_FETCH_VERIFIED:-/opt/fetch_verified.sh}" \
+      && fetch_verified "https://raw.githubusercontent.com/madebyollin/taehv/$PIN_TAEHV_REF/safetensors/taew2_2_super.safetensors" "$TAEHV_SHA256" "$d"; } \
+    || { echo "cannot download the TAEHV decoder, or it is not the pinned one (TAEHV_SHA256)"; return 1; }
+  sa_stamp > "$SA_HOME/.installed"
+}
+
+KIRO_NOTICE="Kiro CLI sends your prompts and every file it reads to the Kiro service under your own Kiro login, outside
+this AWS account (not Bedrock, not the desktop role). Do not run it over PhysicalAI-AV-derived data (~/pai-fiftyone,
+~/pai-mcap, /mnt/runs, runs/autolabel, runs/annotation, captions): those are NVIDIA confidential. Prefer an IAM Identity Center
+(organisation) profile with content collection opted out; for work on the pipeline data use pai-install claude-code."
+install_kiro_cli() {
+  echo "$KIRO_NOTICE"
+  { command -v kiro-cli >/dev/null || [ -x "$HOME/.local/bin/kiro-cli" ]; } && return 0
+  echo "installing Kiro CLI (https://cli.kiro.dev/install, stable channel) …"
+  local tmp rc
+  tmp=$(mktemp -d)
+  # Run only the pinned installer, not what the URL serves.
+  # shellcheck disable=SC1091
+  { . "${PAI_FETCH_VERIFIED:-/opt/fetch_verified.sh}" \
+      && fetch_verified https://cli.kiro.dev/install "$KIRO_CLI_INSTALLER_SHA256" "$tmp/install.sh"; } \
+    || { rm -rf "$tmp"; echo "cannot download the Kiro CLI installer, or it is not the pinned one (KIRO_CLI_INSTALLER_SHA256 in pins/pins.toml)"; return 1; }
+  bash "$tmp/install.sh" </dev/null; rc=$?
+  rm -rf "$tmp"; return $rc
+}
+
+# IAM allows only the model ARNs of the SSM contract, so both models come from that list. Inference profiles come
+# first: Claude 4 and later are called through them. With no Haiku profile, the small model is the main model: the
+# default Haiku is not in the list and gets AccessDenied.
+install_claude_code() {
+  local models model small region settings
+  models=$(aws ssm get-parameter --name /pai-auto/desktop/bedrock-models --query Parameter.Value \
+    --output text 2>/dev/null) || models=""
+  [ -n "$models" ] && [ "$models" != None ] || {
+    echo "Claude Code on Bedrock needs PhysicalAiAutoDesktop deployed with [tools.desktop] bedrock = true and bedrock_models = [\"<ARN>\", …] in pai.toml (operator)"
+    return 1; }
+  local first_profile main_profile
+  first_profile=$(tr ',' '\n' <<<"$models" | grep -m1 -E ':(application-)?inference-profile/') || first_profile=""
+  main_profile=$(tr ',' '\n' <<<"$models" | grep -E ':(application-)?inference-profile/' | grep -vi -m1 haiku) || main_profile=""
+  model="${CLAUDE_MODEL:-${main_profile:-${first_profile:-${models%%,*}}}}"
+  case ",$models," in *",$model,"*) ;; *) echo "CLAUDE_MODEL=$model is not in the allowed list: $models"; return 1 ;; esac
+  small="${CLAUDE_SMALL_MODEL:-$(tr ',' '\n' <<<"$models" | grep -i haiku | grep -m1 -E ':(application-)?inference-profile/')}"
+  small="${small:-$model}"
+  case ",$models," in *",$small,"*) ;; *) echo "CLAUDE_SMALL_MODEL=$small is not in the allowed list: $models"; return 1 ;; esac
+  region="${AWS_REGION:-${AWS_DEFAULT_REGION:-$(aws configure get region 2>/dev/null)}}"
+  command -v npm >/dev/null || { echo "npm not found (tools.sh installs Node.js)"; return 1; }
+  if ! "$HOME/.local/bin/claude" --version 2>/dev/null | grep -q "^$CLAUDE_CODE_VERSION"; then
+    echo "installing Claude Code $CLAUDE_CODE_VERSION (npm, prefix ~/.local) …"
+    npm install -g --prefix "$HOME/.local" --no-fund --no-audit "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" >/dev/null \
+      || { echo "npm install @anthropic-ai/claude-code failed"; return 1; }
+  fi
+  # Merge only env. No permissions: the default prompts stay.
+  mkdir -p "$HOME/.claude"; settings="$HOME/.claude/settings.json"
+  [ -s "$settings" ] || echo '{}' > "$settings"
+  jq --arg r "$region" --arg m "$model" --arg s "$small" \
+     '.env = ((.env // {}) + {CLAUDE_CODE_USE_BEDROCK: "1", AWS_REGION: $r, ANTHROPIC_MODEL: $m,
+                             ANTHROPIC_DEFAULT_HAIKU_MODEL: $s, ANTHROPIC_SMALL_FAST_MODEL: $s})' \
+     "$settings" > "$settings.tmp" && mv "$settings.tmp" "$settings" || { echo "cannot update $settings"; return 1; }
+  echo "Claude Code: Bedrock in $region, model $model, background model $small (allowed: $models). Start it with: claude"
+  [ "$small" != "$model" ] || echo "  note: no Haiku inference profile in the allowed list — background tasks use the main model (add one to [tools.desktop] bedrock_models to save cost)"
+  case "$model" in *[Hh]aiku*) [ -n "${CLAUDE_MODEL:-}" ] || echo "  note: the only inference profiles in the allowed list are Haiku — the main model is Haiku (add a Sonnet / Opus profile to [tools.desktop] bedrock_models, or set CLAUDE_MODEL=<ARN>)" ;; esac
+}
+
+# The CDS images are built here, never pushed and never in an AMI. pai-cds up uses only the compose.json that
+# compose_guard.py writes (docs/design/desktop-search-and-labels.md D3).
+PAI_DESKTOP_DIR="${PAI_DESKTOP_DIR:-/opt/desktop}"
+PAI_LIB="${PAI_LIB:-/usr/local/lib/pai}"
+COMPOSE_PINS="${PAI_COMPOSE_PINS:-$PAI_DESKTOP_DIR/compose_pins.json}"
+CDS_SRC="$HOME/src/cosmos-dataset-search"
+CDS_HOME="$HOME/pai-cds"
+CDS_ACK="$HOME/.config/pai/cds-licence-accepted"
+CDS_BUILD_RULE=(DOCKER-USER -i docker0 -d 169.254.169.254/32 -m comment --comment pai-cds-build -j DROP)
+CDS_NOTICE="Cosmos Dataset Search (CDS) on this desktop: NVIDIA's blueprint (Apache-2.0) at the pinned commit, built here.
+  - Your legal team reviews the licences of the CDS images and of Cosmos-Embed1-224p, its embedding model: the
+    NVIDIA Open Model License of its model card and the NVIDIA Community Model License that the CDS NGC page names
+    (THIRD_PARTY_LICENSES.md). Confirm the terms that apply to your use with your legal team or NVIDIA.
+  - CDS is for evaluation only: use it beyond that only when your legal team confirms that the terms allow it
+    (THIRD_PARTY_LICENSES.md).
+  - The CDS images are built here on the NVIDIA Ubuntu base image (nvcr.io/nvidia/base/ubuntu: its NGC page names no
+    licence and links the sources of its packages). They are never pushed, and \`desktop image\` removes them.
+  - LocalStack 4.7, the S3 emulator: the pinned community image (Apache-2.0). This release gets no further security
+    updates.
+  - The index and the clip copies stay on this desktop (~/pai-cds and Docker volumes). Clips from PhysicalAI-AV are
+    NVIDIA confidential and your own drives are personal data: do not export the index or the copies."
+cds_pin() {   # <key>: the cds value in compose_pins.json
+  python3 -I "$PAI_LIB/compose_guard.py" get --stack cds --pins "$COMPOSE_PINS" "$1"
+}
+cds_licence() {
+  echo "$CDS_NOTICE"
+  [ -f "$CDS_ACK" ] && return 0
+  if [ "${PAI_CDS_ACCEPT:-0}" = 1 ]; then :
+  elif [ -n "${DISPLAY:-}" ] && command -v zenity >/dev/null; then
+    zenity --question --width=620 --title="Cosmos Dataset Search: licences" --text="$CDS_NOTICE
+
+Continue?" 2>/dev/null || { echo "not accepted"; return 1; }
+  elif [ -t 0 ]; then
+    printf 'Continue? [y/N] '; read -r a; [[ "$a" =~ ^[Yy] ]] || { echo "not accepted"; return 1; }
+  else
+    echo "not accepted yet: run pai-install cds in a terminal or on the desktop (or with PAI_CDS_ACCEPT=1)"; return 1
+  fi
+  mkdir -p "$(dirname "$CDS_ACK")" && date -u +%FT%TZ > "$CDS_ACK"
+}
+cds_build_cleanup() {   # also from the EXIT trap
+  docker logout nvcr.io >/dev/null 2>&1
+  sudo iptables -D "${CDS_BUILD_RULE[@]}" 2>/dev/null
+  return 0
+}
+cds_build() {   # <commit> <images output> <log>: only if the commit changed or an image is missing
+  local commit="$1" pins="$2" log="$3" img ok=1 secret kind ref digest
+  for img in $(cds_pin local_images); do docker image inspect "$img" >/dev/null 2>&1 || ok=0; done
+  [ "$ok" = 1 ] && [ "$(cat "$CDS_HOME/.built" 2>/dev/null)" = "$commit" ] && return 0
+  secret=$(cat /etc/desktop-ngc-secret 2>/dev/null)
+  [ -n "$secret" ] || { echo "no NGC secret (/etc/desktop-ngc-secret): the CDS images build on an NGC base"; return 1; }
+  echo "building the CDS images (make build-docker; log $log) …"
+  # Upstream's RUN steps run on the default bridge: block IMDS from it during the build (D2).
+  trap cds_build_cleanup EXIT
+  sudo iptables -C "${CDS_BUILD_RULE[@]}" 2>/dev/null || sudo iptables -I "${CDS_BUILD_RULE[@]}" \
+    || { echo "cannot block IMDS for the build (iptables DOCKER-USER)"; return 1; }
+  # The NGC key goes only on stdin (never in .env or on argv).
+  aws secretsmanager get-secret-value --secret-id "$secret" --query SecretString --output text \
+    | docker login nvcr.io -u '$oauthtoken' --password-stdin >/dev/null 2>&1 \
+    || { cds_build_cleanup; echo "docker login to NGC failed (the key in $secret)"; return 1; }
+  # A moved NGC tag needs a pin change. desktop image finds the pulled bases with its NGC layer rule.
+  while read -r kind ref digest; do
+    [ "$kind" = ngc ] || continue
+    docker pull -q "$ref" >>"$log" 2>&1 || { cds_build_cleanup; echo "cannot pull $ref"; return 1; }
+    docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$ref" | grep -qxF "${ref%:*}@$digest" \
+      || { cds_build_cleanup; echo "$ref is not $digest (compose_pins.json ngc_base)"; return 1; }
+  done <<<"$pins"
+  ( cd "$CDS_SRC" && env -u HF_TOKEN -u HUGGING_FACE_HUB_TOKEN AWS_EC2_METADATA_DISABLED=true make build-docker ) \
+    >>"$log" 2>&1 || { cds_build_cleanup; tail -30 "$log"; echo "make build-docker failed (log $log)"; return 1; }
+  cds_build_cleanup
+  echo "$commit" > "$CDS_HOME/.built"
+}
+cds_render() {   # <compose file> <images output> <log>
+  local compose="$1" pins="$2" log="$3" refs
+  refs=$(awk '$1 == "pull" {print $2}' <<<"$pins")
+  docker compose -p pai-cds -f "$CDS_SRC/$compose" config --format json > "$CDS_HOME/compose.upstream.json" 2>>"$log" \
+    || { echo "docker compose config failed for $CDS_SRC/$compose (log $log)"; return 1; }
+  # shellcheck disable=SC2046,SC2086
+  docker image inspect $refs $(cds_pin local_images) > "$CDS_HOME/images.json" 2>>"$log" \
+    || { echo "cannot inspect the CDS images (log $log)"; return 1; }
+  python3 -I "$PAI_LIB/compose_guard.py" render --stack cds --pins "$COMPOSE_PINS" \
+      --config "$CDS_HOME/compose.upstream.json" --images "$CDS_HOME/images.json" \
+      --var "CHECKOUT=$CDS_SRC" --var "DATA_DIR=$CDS_HOME/data" --var "CE1_MODEL_DIR=$HOME/.cache/cosmos-embed1" \
+      --var "RULES=$PAI_DESKTOP_DIR/pai-cds-rules.yml" > "$CDS_HOME/compose.json.tmp" \
+    || { rm -f "$CDS_HOME/compose.json.tmp"; echo "the CDS compose config breaks the desktop rules (above): nothing starts"; return 1; }
+  mv "$CDS_HOME/compose.json.tmp" "$CDS_HOME/compose.json"
+}
+install_cds() {
+  local pins commit repo compose kind ref log="$CDS_HOME/logs/install.log" env example
+  # Check the GPU before the long build.
+  # shellcheck disable=SC1091
+  . "$PAI_DESKTOP_DIR/lib/compose_stack.sh" || { echo "cannot load $PAI_DESKTOP_DIR/lib/compose_stack.sh"; return 1; }
+  cds_gpu_check || return 1
+  cds_licence || return 1
+  { docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; } \
+    || { echo "docker and docker compose must work for ubuntu"; return 1; }
+  # A missing pin stops before the long steps.
+  pins=$(python3 -I "$PAI_LIB/compose_guard.py" images --stack cds --pins "$COMPOSE_PINS") || return 1
+  commit=$(cds_pin commit) && repo=$(cds_pin repo) && compose=$(cds_pin compose) || return 1
+  ( umask 077; mkdir -p "$CDS_HOME/data" "$CDS_HOME/logs" ) || return 1
+  if [ ! -d "$CDS_SRC/.git" ]; then
+    mkdir -p "$(dirname "$CDS_SRC")" && git clone -q "$repo" "$CDS_SRC" || return 1
+  fi
+  [ "$(git -C "$CDS_SRC" rev-parse HEAD)" = "$commit" ] \
+    || { git -C "$CDS_SRC" fetch -q origin && git -C "$CDS_SRC" checkout -q "$commit"; } || return 1
+  [ "$(git -C "$CDS_SRC" rev-parse HEAD)" = "$commit" ] || { echo "$CDS_SRC is not at $commit"; return 1; }
+  # NVIDIA_API_KEY stays empty: no NGC key in .env.
+  example="$CDS_SRC/deploy/standalone/.env.example"; env="$CDS_SRC/deploy/standalone/.env"
+  [ -f "$example" ] || { echo "no $example at $commit"; return 1; }
+  awk -v d="$CDS_HOME/data" '/^DATA_DIR=/ {print "DATA_DIR=" d; seen = 1; next}
+       /^NVIDIA_API_KEY=/ {print "NVIDIA_API_KEY="; next} {print} END {if (!seen) print "DATA_DIR=" d}' \
+    "$example" > "$env.tmp" && mv "$env.tmp" "$env" || return 1
+  echo "installing the cds CLI and the Cosmos Embed weights (make install, make download-ce1-model; log $log) …"
+  ( cd "$CDS_SRC" && env -u HF_TOKEN -u HUGGING_FACE_HUB_TOKEN AWS_EC2_METADATA_DISABLED=true make install \
+      && env -u HF_TOKEN -u HUGGING_FACE_HUB_TOKEN AWS_EC2_METADATA_DISABLED=true make download-ce1-model ) \
+    >>"$log" 2>&1 || { tail -20 "$log"; echo "make install / make download-ce1-model failed (log $log)"; return 1; }
+  cds_build "$commit" "$pins" "$log" || return 1
+  while read -r kind ref _; do
+    [ "$kind" = pull ] || continue
+    docker pull -q "$ref" >>"$log" 2>&1 || { echo "cannot pull $ref (log $log)"; return 1; }
+  done <<<"$pins"
+  # For the host's cds CLI: 127.0.0.1:4566 serves only Host(localstack).
+  grep -qE '^127\.0\.0\.1[[:space:]]+localstack([[:space:]]|$)' /etc/hosts \
+    || echo "127.0.0.1 localstack" | sudo tee -a /etc/hosts >/dev/null || return 1
+  cds_render "$compose" "$pins" "$log" || return 1
+  echo "CDS $commit is installed: pai-cds up (then point the cds CLI at http://localhost:8890 once, as its guide"
+  echo "  $CDS_SRC/docs/docs/cli-user-guide.md describes; docs/search-tools.md)"
+}
+
+# The analytics services are not pulled or started. Upstream's database uses trust, so this install makes a password
+# (docs/design/desktop-search-and-labels.md D9).
+CVAT_SRC="$HOME/src/cvat"
+CVAT_HOME="$HOME/pai-cvat"
+cvat_pin() {   # <key>: the cvat value in compose_pins.json
+  python3 -I "$PAI_LIB/compose_guard.py" get --stack cvat --pins "$COMPOSE_PINS" "$1"
+}
+install_cvat() {
+  local pins commit repo compose version refs kind ref log="$CVAT_HOME/logs/install.log"
+  { docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; } \
+    || { echo "docker and docker compose must work for ubuntu"; return 1; }
+  pins=$(python3 -I "$PAI_LIB/compose_guard.py" images --stack cvat --pins "$COMPOSE_PINS") || return 1
+  commit=$(cvat_pin commit) && repo=$(cvat_pin repo) && compose=$(cvat_pin compose) && version=$(cvat_pin version) \
+    || return 1
+  ( umask 077; mkdir -p "$CVAT_HOME/logs" "$CVAT_HOME/secrets" ) || return 1
+  if [ "$(git -C "$CVAT_SRC" rev-parse HEAD 2>/dev/null)" != "$commit" ]; then
+    mkdir -p "$CVAT_SRC" && git -C "$CVAT_SRC" init -q \
+      && { git -C "$CVAT_SRC" remote add origin "$repo" 2>/dev/null || git -C "$CVAT_SRC" remote set-url origin "$repo"; } \
+      && git -C "$CVAT_SRC" fetch -q --depth 1 origin "$commit" && git -C "$CVAT_SRC" checkout -q --detach FETCH_HEAD \
+      || { echo "cannot fetch $repo at $commit"; return 1; }
+  fi
+  [ "$(git -C "$CVAT_SRC" rev-parse HEAD)" = "$commit" ] || { echo "$CVAT_SRC is not at $commit"; return 1; }
+  # The first start sets up the database with it: make it once, never on argv or in a log.
+  if [ ! -s "$CVAT_HOME/secrets/db-password" ] || [ ! -s "$CVAT_HOME/secrets/db.env" ]; then
+    ( umask 077; python3 -I -c 'import secrets, sys
+pw = secrets.token_urlsafe(32)
+open(sys.argv[1], "w").write(pw)
+open(sys.argv[2], "w").write("CVAT_POSTGRES_PASSWORD=" + pw + "\n")' "$CVAT_HOME/secrets/db-password" "$CVAT_HOME/secrets/db.env" ) \
+      || { echo "cannot write the CVAT database password"; return 1; }
+  fi
+  while read -r kind ref _; do
+    [ "$kind" = pull ] || continue
+    docker pull -q "$ref" >>"$log" 2>&1 || { echo "cannot pull $ref (log $log)"; return 1; }
+  done <<<"$pins"
+  env CVAT_VERSION="$version" CVAT_HOST=localhost docker compose -p pai-cvat -f "$CVAT_SRC/$compose" config --format json \
+    > "$CVAT_HOME/compose.upstream.json" 2>>"$log" || { echo "docker compose config failed for $CVAT_SRC/$compose (log $log)"; return 1; }
+  refs=$(awk '$1 == "pull" {print $2}' <<<"$pins")
+  # shellcheck disable=SC2086
+  docker image inspect $refs > "$CVAT_HOME/images.json" 2>>"$log" || { echo "cannot inspect the CVAT images (log $log)"; return 1; }
+  python3 -I "$PAI_LIB/compose_guard.py" render --stack cvat --pins "$COMPOSE_PINS" \
+      --config "$CVAT_HOME/compose.upstream.json" --images "$CVAT_HOME/images.json" \
+      --var "RULES=$PAI_DESKTOP_DIR/pai-cvat-rules.yml" --var "SECRETS=$CVAT_HOME/secrets" > "$CVAT_HOME/compose.json.tmp" \
+    || { rm -f "$CVAT_HOME/compose.json.tmp"; echo "the CVAT compose config breaks the desktop rules (above): nothing starts"; return 1; }
+  mv "$CVAT_HOME/compose.json.tmp" "$CVAT_HOME/compose.json"
+  echo "CVAT $version ($commit) is installed: pai-cvat up"
+}
+
+case "${1:-}" in
+  --python) py_of "${2:?tool}" ;;
+  list)
+    for t in isaacsim:isaacsim fiftyone:fiftyone rerun:rerun mcap:mcap ncore:ncore usd:pxr; do
+      has "${t%%:*}" "${t#*:}" && echo "${t%%:*}: $(py_of "${t%%:*}")"
+    done
+    command -v lichtblick >/dev/null && echo "lichtblick: $(command -v lichtblick)"
+    [ -s "$SE_DIR/$SE_ENV_MARKER" ] && echo "alpasim-scene-edit: $SE_DIR"
+    [ -s "$CDS_HOME/compose.json" ] && echo "cds: $CDS_HOME/compose.json (pai-cds)"
+    [ -s "$CVAT_HOME/compose.json" ] && echo "cvat: $CVAT_HOME/compose.json (pai-cvat)"
+    [ "$(cat "$SA_HOME/.installed" 2>/dev/null)" = "$(sa_stamp)" ] && echo "sim-auto: $FD_SRC (sim-auto-drive)"; true ;;
+  cds) install_cds || { echo "pai-install $1 failed"; exit 1; } ;;
+  sim-auto) install_sim_auto || { echo "pai-install $1 failed"; exit 1; } ;;
+  cvat) install_cvat || { echo "pai-install $1 failed"; exit 1; } ;;
+  isaacsim|fiftyone|rerun|mcap|lichtblick|ncore|usd) "install_$1" || { echo "pai-install $1 failed"; exit 1; } ;;
+  kiro-cli) install_kiro_cli || { echo "pai-install $1 failed"; exit 1; } ;;
+  claude-code) install_claude_code || { echo "pai-install $1 failed"; exit 1; } ;;
+  fiftyone-review) { install_fiftyone && install_ncore; } || { echo "pai-install $1 failed"; exit 1; } ;;
+  alpasim-scene-edit) install_alpasim_scene_edit || { echo "pai-install $1 failed"; exit 1; } ;;
+  *) sed -n '4,31p' "$0"; exit 1 ;;
+esac

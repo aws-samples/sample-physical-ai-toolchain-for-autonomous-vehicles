@@ -1,0 +1,45 @@
+# scripts/openscenario_examples/cut_in.xosc as a spec. `pai scenario templates` lists every field
+# (docs/scenario-builder.md).
+scenario:
+  name: cut_in
+  description: A faster car in the left lane overtakes the ego, cuts in close ahead of it and slows a little
+  length_s: 14
+map:
+  template: straight_2lane
+ego:
+  lane: 1
+  start_m: 50
+  speed_mps: 15
+actors:
+  - name: Cutter
+    type: car
+    lane: left
+    ahead_m: -1.5
+    speed_rel_mps: 2
+events:
+  - name: CutterCutsIn
+    actor: Cutter
+    when: {time_s: 4}
+    do: lane_change
+    to: ego_lane
+    duration_s: 5
+  - name: CutterMatchesSpeed
+    actor: Cutter
+    when: {time_s: 4}
+    do: speed
+    speed_rel_mps: 0
+    duration_s: 5
+  - name: CutterSlows
+    actor: Cutter
+    when: {after: CutterCutsIn}
+    do: speed
+    speed_rel_mps: -2
+    duration_s: 1.5
+expect:
+  kind: cut_in
+look:
+  weather: clear
+  time_of_day: midday
+tags:
+  interactions: [cut_in]
+  road_type: highway

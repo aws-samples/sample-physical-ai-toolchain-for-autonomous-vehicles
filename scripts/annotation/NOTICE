@@ -1,0 +1,19 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- auto-label review overlays (scripts/annotation/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- NCore (https://github.com/NVIDIA/ncore)
+  PyPI nvidia-ncore 19.9.4, Apache License 2.0 -- pip-installed at run time (not
+  vendored); ncore_frames.py calls its public SequenceLoaderV4, camera-model and
+  CuboidTrackObservation APIs
+
+- FFmpeg (https://ffmpeg.org)
+  The static FFmpeg of the pinned imageio-ffmpeg wheel (a GPL-3.0-or-later build),
+  downloaded at run time on the runner with its sha256 (not vendored); Ubuntu's
+  ffmpeg package (LGPL / GPL components) from apt only if that download fails;
+  render_overlays.py calls the ffmpeg executable
+
+No model weights or dataset content are included. Overlays rendered from NVIDIA
+PhysicalAI-AV clips are derived from a gated dataset (NVIDIA Autonomous Vehicle
+Dataset License): keep them in the private artifacts bucket and on the desktop.

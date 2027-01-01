@@ -1,0 +1,31 @@
+diff --git a/src/eval/src/eval/scorers/offroad.py b/src/eval/src/eval/scorers/offroad.py
+index f75c444..aca9713 100644
+--- a/src/eval/src/eval/scorers/offroad.py
++++ b/src/eval/src/eval/scorers/offroad.py
+@@ -31,6 +31,15 @@ def _get_center_line_yaw_at_projection(
+     return np.arctan2(delta_xy[1], delta_xy[0])
+ 
+ 
++def _wrap_angle(angle: float) -> float:
++    """Wrap an angle in radians to (-pi, pi].
++
++    Modified by Amazon (sample-physical-ai-autonomous-vehicle-toolchain): the heading difference that
++    wrong_lane compares is wrapped to (-pi, pi].
++    """
++    return float(np.pi - np.mod(np.pi - angle, 2 * np.pi))
++
++
+ def _repair_polygonal_geometry(geom: BaseGeometry) -> BaseGeometry:
+     """Return valid polygonal geometry for map lanes.
+ 
+@@ -177,8 +186,9 @@ def _compute_off_lane(
+         for center_line in center_lines
+     ]
+ 
++    # Modified by Amazon (sample-physical-ai-autonomous-vehicle-toolchain): wrapped, see _wrap_angle.
+     rel_ego_yaw_to_center_line = [
+-        center_line_yaw - ego_yaw for center_line_yaw in center_line_yaws
++        _wrap_angle(center_line_yaw - ego_yaw) for center_line_yaw in center_line_yaws
+     ]
+ 
+     return {

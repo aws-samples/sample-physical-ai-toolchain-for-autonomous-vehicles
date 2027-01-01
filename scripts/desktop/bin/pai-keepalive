@@ -1,0 +1,19 @@
+#!/bin/bash
+# pai-keepalive [<minutes>|off]: no idle stop for this time, capped at the hard limit (pai-extend moves it).
+# session-watcher.sh reads /run/desktop/keep-until (epoch seconds).
+set -uo pipefail
+M="${1:-60}"
+[ "$M" = off ] || { [[ "$M" =~ ^[0-9]+$ ]] && [ "$M" -ge 1 ] && [ "$M" -le 1440 ]; } \
+  || { echo "usage: pai-keepalive <minutes 1-1440>|off"; exit 1; }
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$M"
+. "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}"
+desktop_env_ok || { echo "desktop not configured"; exit 1; }
+mkdir -p "$DESKTOP_RUN"
+if [ "$M" = off ]; then rm -f "$DESKTOP_RUN/keep-until"; echo "keep-alive off"; exit 0; fi
+until=$(( $(date +%s) + M * 60 ))
+if d=$(desktop_deadline) && [ "$until" -gt "$d" ]; then
+  until=$d; echo "capped at the hard limit $(date -d "@$d" '+%F %T %Z' 2>/dev/null || echo "$d") (extend it with pai-extend <minutes>)"
+fi
+echo "$until" > "$DESKTOP_RUN/keep-until"
+MSG="no idle stop until $(date -d "@$until" '+%F %T %Z' 2>/dev/null || echo "$until")"
+logger "desktop: keep-alive: $MSG" 2>/dev/null; echo "$MSG"

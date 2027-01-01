@@ -1,0 +1,22 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- lidar 3D cuboid auto-labelling (scripts/autolabel/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- OpenPCDet (https://github.com/open-mmlab/OpenPCDet)
+  Apache License 2.0 (at pinned commit 233f8498) -- CenterPoint model and training code,
+  cloned at that commit and built at run time (not vendored, not patched; the clone is
+  checked against the pinned commit). pcdet_compat.py modifies the behaviour of the
+  unmodified clone at run time (numpy aliases, a torch_scatter substitute, an argo2
+  import stub, the empty-label case of CustomDataset.get_label); it contains no OpenPCDet
+  source. train_finetune.py runs the pinned tools/train.py unmodified.
+  centerpoint_pai_finetune_v3.yaml and the training config train_finetune.py writes follow
+  its model-config format. OpenPCDet keeps its Apache-2.0 licence
+
+No model weights are included. The licence of the checkpoint you supply is unverified:
+check it per checkpoint (weights trained on nuScenes may carry the dataset's
+non-commercial terms).
+A fine-tuned checkpoint (`launch autolabel-train`) inherits the licence of the checkpoint it
+started from. Checkpoints, metrics and converted data derived from the NVIDIA
+PhysicalAI-AV datasets are confidential under the dataset licence: keep them in the
+private artifacts bucket and the desktop, and do not publish them.

@@ -1,0 +1,51 @@
+# The source and licence records of the Argoverse 2 Sensor Dataset, for `pai data catalog import`
+# (docs/design/datasets.md D1).
+#
+# Each operator reads and accepts the licence for their own use. The Argoverse Terms of Use
+# (https://www.argoverse.org/about.html#terms-of-use) give the data and its documentation under CC BY-NC-SA 4.0, for
+# non-commercial use only, with examples of uses that the terms allow and prohibit, and the copyright notice
+# "© 2021 Argo AI, LLC" for Argoverse 2. The licence record holds its name, its URL and the texts that the import
+# carries with the data (each clip's sidecar and the run records): the attribution with the statement of the changes,
+# the privacy statement of the terms and the citation. The repository decides nothing from it.
+#   1. Copy this file, and set allowed_regions.
+#   2. pai data catalog import <your copy>    (the plan; the operator adds --yes)
+#   3. pai data import argoverse2 --scenes <log ID>    (the plan; any log of the release index
+#      pins/datasets/argoverse2.json)
+# A record is written once. A changed text is a new licence record argoverse2-l002 with supersedes: argoverse2-l001.
+#
+# The provider blurs every face and licence plate (the Sensor Dataset page of the user guide, Privacy), so the source
+# is pii redacted: each log goes to clips/ of the data lake (D3). The terms prohibit the use of the data to identify a
+# person; keep the removal path (an erasure of the source's clips).
+sources:
+  - source: argoverse2
+    licence: CC-BY-NC-SA-4.0 (catalog/licences/ holds the record)
+    pii: redacted                    # the provider blurs faces and licence plates
+    private_places: false
+    drive_id_format: opaque          # an import takes its drive IDs from the log IDs (D2), not from this field
+    metadata_policy: month-only      # the logs' times give no date: the drive records hold none
+    allowed_regions: [us-east-1]     # the Regions of your data lake and of the artifacts buckets that get its maps
+
+licences:
+  - licence_record: argoverse2-l001  # <source>-l<NNN>: catalog/licences/argoverse2-l001.json
+    source: argoverse2
+    licence_id: CC-BY-NC-SA-4.0
+    url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+    expires_days: null               # the licence has no term
+    attribution: >-
+      Argoverse 2 Sensor Dataset, © 2021 Argo AI, LLC, https://www.argoverse.org/av2.html, licensed under CC BY-NC-SA
+      4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Changes: the camera JPEG frames are re-encoded to H.264
+      video and cut into 4 s clips; the lane segments of each log's vector map are converted to OpenDRIVE (map.xodr);
+      with --ncore, NVIDIA NCore's Argoverse 2 converter writes an NCore V4 sequence of each log (its cameras, its
+      lidar sweeps split into the two lidars, its poses and its cuboids).
+    # The privacy statement of the terms page
+    notice: >-
+      Argo takes steps to protect the privacy of individuals in Argoverse imagery by blurring faces and license plates
+      (i.e. anonymization). Using Argoverse to identify an individual, or combining Argoverse with another dataset to
+      re-identify any individual is prohibited. If you notice that your face or licence plate is still identifiable, or
+      if you have any privacy concerns pertaining to Argoverse, please refer to the "Data Subject Rights" provisions of
+      the Privacy Policy at https://www.argoverse.org/about.html.
+    citation: >-
+      B. Wilson, W. Qi, T. Agarwal, J. Lambert, J. Singh, S. Khandelwal, B. Pan, R. Kumar, A. Hartnett, J. K. Pontes,
+      D. Ramanan, P. Carr, J. Hays, "Argoverse 2: Next Generation Datasets for Self-driving Perception and
+      Forecasting", Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks (NeurIPS
+      Datasets and Benchmarks 2021), 2021.

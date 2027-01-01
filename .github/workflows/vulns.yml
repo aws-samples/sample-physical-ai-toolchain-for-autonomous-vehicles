@@ -1,0 +1,53 @@
+# The known vulnerabilities of the pins, with Trivy (tools/vuln_scan.py); the weekly run finds new advisories. The pins
+# job fails on a HIGH or CRITICAL finding with a fix in a gated pip file, unless .trivyignore.yaml holds it. The images
+# job only reports the public images: NGC images are never pulled outside the account. `fetch-trivy` checks
+# TRIVY_SHA256 (pins/ci.toml). Trivy then downloads its vulnerability database (data, not a
+# pin). No licence key, no secrets, read-only contents; the action is pinned by commit (Dependabot's github-actions
+# block moves it). On GitLab, .gitlab-ci.yml runs the same two jobs.
+name: vulns
+
+on:
+  pull_request:
+    paths:
+      - "pins/**"
+      - "requirements*.txt"
+      - "containers/search_runtime/requirements.txt"
+      - "scripts/**/*requirements*.txt"
+      - ".trivyignore.yaml"
+      - "tools/vuln_scan.py"
+      - ".github/workflows/vulns.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+      - name: trivy
+        run: |
+          python3 -I tools/vuln_scan.py fetch-trivy "$RUNNER_TEMP/trivy-bin"
+          python3 -I tools/vuln_scan.py pins --trivy "$RUNNER_TEMP/trivy-bin/trivy"
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+      - name: trivy
+        run: |
+          python3 -I tools/vuln_scan.py fetch-trivy "$RUNNER_TEMP/trivy-bin"
+          python3 -I tools/vuln_scan.py images --trivy "$RUNNER_TEMP/trivy-bin/trivy" >> "$GITHUB_STEP_SUMMARY"

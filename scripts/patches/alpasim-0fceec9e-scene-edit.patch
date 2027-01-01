@@ -1,0 +1,522 @@
+diff --git a/src/driver/src/alpasim_driver/models/alpamayo2_edge_model.py b/src/driver/src/alpasim_driver/models/alpamayo2_edge_model.py
+index 00c91c8..563b9b0 100644
+--- a/src/driver/src/alpasim_driver/models/alpamayo2_edge_model.py
++++ b/src/driver/src/alpasim_driver/models/alpamayo2_edge_model.py
+@@ -65,6 +65,10 @@ class Alpamayo2EdgeModel(BaseTrajectoryModel):
+             raise ValueError(f"Alpamayo 2 Edge requires cameras {cls.CAMERA_IDS}")
+         if model_cfg.cfg_guidance_weight is not None:
+             raise ValueError("Alpamayo 2 Edge does not support navigation CFG")
++        if model_cfg.nav_text:
++            # Scene edit (modified by Amazon): refuse an instruction this model
++            # would silently ignore; it reads the runtime's navigation text.
++            raise ValueError("Alpamayo 2 Edge takes no nav_text override")
+         if model_cfg.diffusion_expert_cuda_graph:
+             raise ValueError("This Edge adapter uses eager inference, not CUDA graphs")
+         if model_cfg.trajectory_candidate_microbatch_size is not None:
+diff --git a/src/driver/src/alpasim_driver/models/alpamayo2_model.py b/src/driver/src/alpasim_driver/models/alpamayo2_model.py
+index 7cc9001..f503bed 100644
+--- a/src/driver/src/alpasim_driver/models/alpamayo2_model.py
++++ b/src/driver/src/alpasim_driver/models/alpamayo2_model.py
+@@ -85,6 +85,13 @@ class Alpamayo2Model(BaseTrajectoryModel):
+                 "driver API. The upstream implementation requires explicit two-GPU "
+                 "VLM/expert placement and paired guided/unguided KV caches."
+             )
++        if model_cfg.nav_text:
++            # Scene edit (sample-physical-ai-autonomous-vehicle-toolchain; modified by Amazon): refuse
++            # an instruction this model would silently ignore.
++            raise ValueError(
++                "Alpamayo2Model reasons about navigation from context and takes no "
++                "nav_text override."
++            )
+         selection = model_cfg.trajectory_selection
+         return cls(
+             checkpoint_path=model_cfg.checkpoint_path,
+diff --git a/src/driver/src/alpasim_driver/models/alpamayo_base.py b/src/driver/src/alpasim_driver/models/alpamayo_base.py
+index 0e905a4..c9bb226 100644
+--- a/src/driver/src/alpasim_driver/models/alpamayo_base.py
++++ b/src/driver/src/alpasim_driver/models/alpamayo_base.py
+@@ -370,7 +370,7 @@ class AlpamayoBaseModel(BaseTrajectoryModel):
+             )
+ 
+         selection = model_cfg.trajectory_selection
+-        return cls(
++        model = cls(
+             checkpoint_path=model_cfg.checkpoint_path,
+             device=device,
+             camera_ids=camera_ids,
+@@ -382,6 +382,22 @@ class AlpamayoBaseModel(BaseTrajectoryModel):
+             skip_first_n_distance_points=selection.skip_first_n_distance_points,
+             **cls._variant_init_kwargs(model_cfg),
+         )
++        model.set_nav_text_override(model_cfg.nav_text)
++        return model
++
++    def set_nav_text_override(self, nav_text: str | None) -> None:
++        """Replace the route-derived navigation text with a fixed instruction.
++
++        Scene edit (modified by Amazon).
++        Empty or whitespace-only text clears the override.
++        """
++        text = (nav_text or "").strip()
++        self._nav_text_override = text or None
++        if self._nav_text_override is not None:
++            logger.info(
++                "Navigation text override: %r (replaces the route-derived text)",
++                self._nav_text_override,
++            )
+ 
+     @classmethod
+     def _variant_init_kwargs(cls, model_cfg: ModelConfig) -> dict[str, Any]:
+@@ -535,6 +551,9 @@ class AlpamayoBaseModel(BaseTrajectoryModel):
+             if prediction_input.navigation is not None
+             else None
+         )
++        override = getattr(self, "_nav_text_override", None)
++        if override is not None:
++            nav_text = override
+         logger.debug("nav_text=%r", nav_text)
+ 
+         # Preprocess images and create chat message (model-specific hook).
+diff --git a/src/driver/src/alpasim_driver/schema.py b/src/driver/src/alpasim_driver/schema.py
+index 3f801fa..4c52559 100644
+--- a/src/driver/src/alpasim_driver/schema.py
++++ b/src/driver/src/alpasim_driver/schema.py
+@@ -47,6 +47,11 @@ class ModelConfig:
+     # fields, which costs a second forward pass (~60 GB VRAM) and needs an
+     # instruction to blend towards.
+     cfg_guidance_weight: float | None = None
++    # Free-text navigation instruction (e.g. "Turn left in 40m") that replaces
++    # the one the runtime sends on every cycle (Alpamayo 1 / 1.5 family;
++    # Alpamayo 1 and the 1.5 SFT recipe do not read it).  Unset keeps the
++    # runtime's text (modified by Amazon).
++    nav_text: str | None = None
+     force_determinism: bool = False  # Alpamayo models only
+     num_trajectory_samples: int = 1  # Alpamayo models only
+     # Alpamayo models only. Exact expert graphs are captured lazily for observed
+diff --git a/src/driver/src/alpasim_driver/tests/test_nav_text_override.py b/src/driver/src/alpasim_driver/tests/test_nav_text_override.py
+new file mode 100644
+index 0000000..e827bbc
+--- /dev/null
++++ b/src/driver/src/alpasim_driver/tests/test_nav_text_override.py
+@@ -0,0 +1,48 @@
++# SPDX-License-Identifier: Apache-2.0
++# Free-text navigation override (nav_text).
++# Added by sample-physical-ai-autonomous-vehicle-toolchain; modified by Amazon.
++
++from __future__ import annotations
++
++from alpasim_grpc.v0.egodriver_pb2 import NavigationInstruction
++
++from .test_alpamayo_nav_conditioning import _prediction_input, _StubAlpamayo
++
++
++def _navigation(text: str = "Turn left in 16m") -> NavigationInstruction:
++    return NavigationInstruction(timestamp_us=2_000_000, instruction_text=text)
++
++
++def test_override_replaces_the_runtime_text() -> None:
++    model = _StubAlpamayo()
++    model.set_nav_text_override("Turn right in 40m")
++
++    model.predict(_prediction_input(2_000_000, None, _navigation()))
++
++    assert model.nav_text == "Turn right in 40m"
++
++
++def test_override_applies_without_navigation() -> None:
++    model = _StubAlpamayo()
++    model.set_nav_text_override("Continue straight")
++
++    model.predict(_prediction_input(2_000_000, route=None))
++
++    assert model.nav_text == "Continue straight"
++
++
++def test_blank_override_keeps_the_runtime_text() -> None:
++    model = _StubAlpamayo()
++    model.set_nav_text_override("   ")
++
++    model.predict(_prediction_input(2_000_000, None, _navigation()))
++
++    assert model.nav_text == "Turn left in 16m"
++
++
++def test_no_override_by_default() -> None:
++    model = _StubAlpamayo()
++
++    model.predict(_prediction_input(2_000_000, None, _navigation()))
++
++    assert model.nav_text == "Turn left in 16m"
+diff --git a/src/grpc/alpasim_grpc/v0/sensorsim.proto b/src/grpc/alpasim_grpc/v0/sensorsim.proto
+index a3f77ba..c6d9c4d 100644
+--- a/src/grpc/alpasim_grpc/v0/sensorsim.proto
++++ b/src/grpc/alpasim_grpc/v0/sensorsim.proto
+@@ -24,6 +24,9 @@ service SensorsimService {
+     rpc get_available_cameras (AvailableCamerasRequest) returns (AvailableCamerasReturn);
+     rpc get_available_trajectories (AvailableTrajectoriesRequest) returns (AvailableTrajectoriesReturn);
+     rpc get_available_ego_masks (common.Empty) returns (AvailableEgoMasksReturn);
++    // Scene editing (NRE --enable-editing-actors). Added for the asset-swap scene edit
++    // (sample-physical-ai-autonomous-vehicle-toolchain; modified by Amazon).
++    rpc edit_assets (EditAssetsRequest) returns (EditAssetsResponse);
+ }
+ 
+ message LoadedSceneEntry {
+@@ -315,3 +318,25 @@ message AggregatedRenderReturn
+   repeated LidarRenderReturn lidar_returns = 2;
+   bytes driver_data = 3; // optional, can be used to provide the driver arbitrary data produced by the renderer
+ }
++
++
++////////////////////////////////////////////////////////////////////////////////
++// Asset editing (NRE edit_assets API)
++// Message layout for the edit_assets API of nre-ga 26.02.
++////////////////////////////////////////////////////////////////////////////////
++
++message ReplaceAssetAction {
++    string original_id = 1;     // track ID of the object whose appearance is replaced
++    string replacement_id = 2;  // track ID of the external (harvested) asset to render instead
++    common.AABB object_size = 3; // optional; unset keeps the original cuboid
++}
++
++message EditAssetsRequest {
++    string scene_id = 1;
++    repeated ReplaceAssetAction replace = 2;
++}
++
++message EditAssetsResponse {
++    bool success = 1;
++    string message = 2;
++}
+diff --git a/src/runtime/alpasim_runtime/config.py b/src/runtime/alpasim_runtime/config.py
+index 1597d35..67893e4 100644
+--- a/src/runtime/alpasim_runtime/config.py
++++ b/src/runtime/alpasim_runtime/config.py
+@@ -377,6 +377,16 @@ class SimulationConfig:
+     # Which sensorsim bundled-render RPC to use (NONE = one render_rgb per camera).
+     render_bundling: RenderBundling = RenderBundling.NONE
+ 
++    # --- Scene edit (modified by Amazon) ---
++    # Traffic object track IDs to remove from the rollout: dropped from the
++    # traffic simulation and lowered below ground in the renders (same path as
++    # the actors filtered by min_traffic_duration_us).
++    excluded_object_ids: list[str] = field(default_factory=list)
++    # Asset swaps as "original_id:replacement_id" strings. Applied once per
++    # rollout through the renderer's edit_assets RPC before the first render.
++    # Needs the sensorsim renderer (NRE with --enable-editing-actors).
++    asset_replacements: list[str] = field(default_factory=list)
++
+ 
+ @dataclass
+ class ClipDataSourceConfig:
+diff --git a/src/runtime/alpasim_runtime/event_loop.py b/src/runtime/alpasim_runtime/event_loop.py
+index f1d3a51..4f3deee 100644
+--- a/src/runtime/alpasim_runtime/event_loop.py
++++ b/src/runtime/alpasim_runtime/event_loop.py
+@@ -588,6 +588,21 @@ class EventBasedRollout:
+                 )
+             )
+ 
++            # Scene edit (modified by Amazon):
++            # swap asset appearances once the renderer session holds the scene and
++            # before the first frame is rendered.
++            if self.unbound.asset_replacements:
++                edit_assets = getattr(self.renderer_service, "edit_assets", None)
++                if edit_assets is None:
++                    raise RuntimeError(
++                        "asset_replacements needs the sensorsim renderer "
++                        f"(active renderer: {type(self.renderer_service).__name__})"
++                    )
++                await edit_assets(
++                    self.unbound.scene.source.source_id,
++                    self.unbound.asset_replacements,
++                )
++
+             for service in [self.physics, self.controller]:
+                 await async_stack.enter_async_context(
+                     service.rollout_session(
+diff --git a/src/runtime/alpasim_runtime/runtime_context.py b/src/runtime/alpasim_runtime/runtime_context.py
+index 78856b7..6d44707 100644
+--- a/src/runtime/alpasim_runtime/runtime_context.py
++++ b/src/runtime/alpasim_runtime/runtime_context.py
+@@ -184,9 +184,13 @@ def validate_renderer_config(config: SimulatorConfig) -> None:
+     # during force-GT therefore do not depend on the trafficsim backend or its
+     # configuration, and remain safe to cache and replay across rollouts.
+ 
++    # render_bundling NONE (one render_rgb per camera) carries no renderer payload for
++    # driver.drive(renderer_data=...), so cache hits reproduce what the driver gets
++    # (sample-physical-ai-autonomous-vehicle-toolchain log replay on recorded frames; modified by Amazon).
+     if (
+         force_gt_frame_cache.enabled
+         and not config.user.simulation_config.skip_driver_during_force_gt
++        and config.user.simulation_config.render_bundling != RenderBundling.NONE
+     ):
+         raise ValueError(
+             "force_gt_frame_cache.enabled requires "
+diff --git a/src/runtime/alpasim_runtime/services/sensorsim_service.py b/src/runtime/alpasim_runtime/services/sensorsim_service.py
+index b56e9ed..dd0bcbe 100644
+--- a/src/runtime/alpasim_runtime/services/sensorsim_service.py
++++ b/src/runtime/alpasim_runtime/services/sensorsim_service.py
+@@ -23,9 +23,11 @@ from alpasim_grpc.v0.sensorsim_pb2 import (
+     BatchRGBRenderReturn,
+     BatchRGBRenderReturnItem,
+     DynamicObject,
++    EditAssetsRequest,
+     EgoMaskId,
+     ImageFormat,
+     PosePair,
++    ReplaceAssetAction,
+     RGBRenderRequest,
+     RGBRenderReturn,
+ )
+@@ -662,6 +664,43 @@ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+             camera_logical_id=camera.logical_id,
+         )
+ 
++    async def edit_assets(
++        self,
++        scene_id: str,
++        replacements: tuple[tuple[str, str], ...] | list[tuple[str, str]],
++    ) -> None:
++        """Replace dynamic object appearances through NRE's edit_assets RPC.
++
++        Scene edit (modified by Amazon):
++        a rejected edit raises instead of being logged, so a rollout never runs
++        on the unedited scene while its config says the assets were swapped.
++        """
++        if self.skip or not replacements:
++            return
++        request = EditAssetsRequest(
++            scene_id=scene_id,
++            replace=[
++                ReplaceAssetAction(original_id=str(o), replacement_id=str(r))
++                for o, r in replacements
++            ],
++        )
++        swaps = ", ".join(f"{o}->{r}" for o, r in replacements)
++        logger.info("edit_assets: %s in %s", swaps, scene_id)
++        response = await profiled_rpc_call(
++            "edit_assets",
++            "sensorsim",
++            self.stub.edit_assets,
++            request,
++            timeout=SENSORSIM_RPC_TIMEOUT_S,
++            wait_for_ready=True,
++        )
++        if not response.success:
++            raise RuntimeError(
++                f"edit_assets rejected by the renderer for {scene_id} ({swaps}): "
++                f"{response.message}"
++            )
++        logger.info("edit_assets: replaced %s", swaps)
++
+     # -- Renderer session lifecycle hooks --------------------------------------
+ 
+     async def _initialize_session(self, session_info: SessionInfo) -> None:
+diff --git a/src/runtime/alpasim_runtime/unbound_rollout.py b/src/runtime/alpasim_runtime/unbound_rollout.py
+index a34f44d..fa4fe95 100644
+--- a/src/runtime/alpasim_runtime/unbound_rollout.py
++++ b/src/runtime/alpasim_runtime/unbound_rollout.py
+@@ -263,6 +263,31 @@ def _prepare_fork_ego_history(
+     return history.interpolate(sample_timestamps_us)
+ 
+ 
++def parse_asset_replacements(pairs: list[str]) -> tuple[tuple[str, str], ...]:
++    """Parse ``"original_id:replacement_id"`` strings (scene edit asset swap).
++
++    Scene edit (modified by Amazon): malformed pairs
++    raise instead of being sent to the renderer.
++    """
++    out: list[tuple[str, str]] = []
++    for pair in pairs or []:
++        original, sep, replacement = str(pair).partition(":")
++        original, replacement = original.strip(), replacement.strip()
++        if not sep or not original or not replacement or ":" in replacement:
++            raise ValueError(
++                f"asset_replacements entry {pair!r}: expected 'original_id:replacement_id'"
++            )
++        if original == replacement:
++            raise ValueError(
++                f"asset_replacements entry {pair!r}: swaps a track with itself"
++            )
++        out.append((original, replacement))
++    originals = [o for o, _ in out]
++    if len(set(originals)) != len(originals):
++        raise ValueError("asset_replacements: an original_id appears more than once")
++    return tuple(out)
++
++
+ @dataclass
+ class UnboundRollout:
+     """Metadata for a single rollout on a scene.
+@@ -340,6 +365,11 @@ class UnboundRollout:
+     hidden_traffic_objs: TrafficObjects | None = None
+ 
+     render_bundling: RenderBundling = RenderBundling.NONE
++
++    # Scene edit (modified by Amazon):
++    # (original_id, replacement_id) pairs sent to the renderer's edit_assets.
++    asset_replacements: tuple[tuple[str, str], ...] = ()
++
+     # None preserves global bank behavior; a list is a validated per-clip selection.
+     ego_mask_camera_logical_ids: list[str] | None = None
+ 
+@@ -516,6 +546,24 @@ class UnboundRollout:
+             simulation_config.min_traffic_duration_us
+         )
+ 
++        # Scene edit: remove user-selected objects. They become hidden objects
++        # below, so the renderer draws them underground instead of in place.
++        excluded_ids = {str(x) for x in simulation_config.excluded_object_ids}
++        if excluded_ids:
++            unknown = excluded_ids - set(all_objs_in_window.keys())
++            if unknown:
++                logger.warning(
++                    "excluded_object_ids not in the rollout window of %s: %s",
++                    scene.source.source_id,
++                    sorted(unknown),
++                )
++            traffic_objects = TrafficObjects(
++                **{k: v for k, v in traffic_objects.items() if k not in excluded_ids}
++            )
++        asset_replacements = parse_asset_replacements(
++            simulation_config.asset_replacements
++        )
++
+         # Objects that were dropped from `traffic_objects` but still exist in
+         # the USDZ will re-appear in NRE 3DGUT renders. We override their pose by
+         # dropping them far below ground to prevent them from appearing in the renders.
+@@ -637,6 +685,7 @@ class UnboundRollout:
+             vector_map=vector_map,
+             hidden_traffic_objs=hidden_traffic_objs,
+             render_bundling=simulation_config.render_bundling,
++            asset_replacements=asset_replacements,
+             route_navigator=route_navigator,
+             geometry_navigation=(
+                 simulation_config.nav_instruction.source == "geometry"
+diff --git a/src/runtime/tests/test_scene_edit.py b/src/runtime/tests/test_scene_edit.py
+new file mode 100644
+index 0000000..8867543
+--- /dev/null
++++ b/src/runtime/tests/test_scene_edit.py
+@@ -0,0 +1,87 @@
++# SPDX-License-Identifier: Apache-2.0
++# Scene edit (asset swap / object exclusion).
++# Added by sample-physical-ai-autonomous-vehicle-toolchain; modified by Amazon.
++
++from __future__ import annotations
++
++import asyncio
++from types import SimpleNamespace
++
++import pytest
++from alpasim_grpc.v0.logging_pb2 import RolloutMetadata
++from alpasim_runtime.services.sensorsim_service import SensorsimService
++from alpasim_runtime.unbound_rollout import UnboundRollout, parse_asset_replacements
++
++from .test_unbound_rollout import (
++    _artifact,
++    _scene,
++    _sensorsim_renderer,
++    _simulation_config,
++)
++
++
++def _create(tmp_path, **overrides) -> UnboundRollout:
++    return UnboundRollout.create(
++        simulation_config=_simulation_config(**overrides),
++        scene=_scene(),
++        version_ids=RolloutMetadata.VersionIds(),
++        data_source=_artifact(),
++        rollouts_dir=str(tmp_path),
++        renderer_service=_sensorsim_renderer(),
++    )
++
++
++def test_parse_asset_replacements() -> None:
++    assert parse_asset_replacements(["4:12", " 0 : 7 "]) == (("4", "12"), ("0", "7"))
++    assert parse_asset_replacements([]) == ()
++
++
++@pytest.mark.parametrize(
++    "pairs", [["4"], ["4:"], [":12"], ["4:12:1"], ["4:4"], ["4:12", "4:7"]]
++)
++def test_parse_asset_replacements_rejects_malformed(pairs) -> None:
++    with pytest.raises(ValueError):
++        parse_asset_replacements(pairs)
++
++
++def test_default_config_edits_nothing(tmp_path) -> None:
++    rollout = _create(tmp_path)
++    assert rollout.asset_replacements == ()
++    assert "actor" in rollout.traffic_objs
++    assert rollout.hidden_traffic_objs is None
++
++
++def test_excluded_object_is_hidden_below_ground(tmp_path) -> None:
++    rollout = _create(tmp_path, excluded_object_ids=["actor"])
++    assert "actor" not in rollout.traffic_objs
++    hidden = rollout.hidden_traffic_objs["actor"]
++    original = _artifact().traffic_objects["actor"]
++    assert hidden.trajectory.positions[0][2] == pytest.approx(
++        original.trajectory.positions[0][2] - 100.0
++    )
++
++
++def test_asset_replacements_reach_the_rollout(tmp_path) -> None:
++    rollout = _create(tmp_path, asset_replacements=["actor:12"])
++    assert rollout.asset_replacements == (("actor", "12"),)
++
++
++class _RejectingStub:
++    async def edit_assets(self, request, **kwargs):
++        assert [(a.original_id, a.replacement_id) for a in request.replace] == [
++            ("actor", "12")
++        ]
++        return SimpleNamespace(success=False, message="no such asset")
++
++
++def test_edit_assets_raises_when_the_renderer_rejects_it() -> None:
++    service = SensorsimService(
++        address="localhost:0", skip=False, camera_catalog=SimpleNamespace()
++    )
++    service.stub = _RejectingStub()
++    with pytest.raises(RuntimeError, match="no such asset"):
++        asyncio.run(service.edit_assets("scene", (("actor", "12"),)))
++
++
++def test_edit_assets_is_a_no_op_in_skip_mode() -> None:
++    asyncio.run(_sensorsim_renderer().edit_assets("scene", (("actor", "12"),)))
+diff --git a/src/runtime/tests/test_validation.py b/src/runtime/tests/test_validation.py
+index a7823ac..5d63d4d 100644
+--- a/src/runtime/tests/test_validation.py
++++ b/src/runtime/tests/test_validation.py
+@@ -15,6 +15,7 @@ from alpasim_runtime.config import (
+     EndpointAddresses,
+     NetworkSimulatorConfig,
+     PhysicsUpdateMode,
++    RenderBundling,
+     RendererConfig,
+     RendererKind,
+     RuntimeCameraConfig,
+@@ -453,10 +454,21 @@ def test_force_gt_cache_rejects_caching_with_driver_query() -> None:
+     config = _force_gt_cache_config(
+         skip_rendering=True, trafficsim_skip=True, skip_driver=False
+     )
++    config.user.simulation_config.render_bundling = RenderBundling.BATCH_RENDER_RGB
+     with pytest.raises(ValueError, match="skip_driver_during_force_gt"):
+         validate_renderer_config(config)
+ 
+ 
++def test_force_gt_cache_allows_driver_query_with_per_camera_render() -> None:
++    # render_bundling NONE returns no renderer payload, so the cache can serve the
++    # driver during force-GT (sample-physical-ai-autonomous-vehicle-toolchain; modified by Amazon).
++    config = _force_gt_cache_config(
++        skip_rendering=True, trafficsim_skip=True, skip_driver=False
++    )
++    config.user.simulation_config.render_bundling = RenderBundling.NONE
++    validate_renderer_config(config)
++
++
+ def test_force_gt_cache_rejects_caching_without_cache_dir() -> None:
+     config = _force_gt_cache_config(
+         skip_rendering=True, trafficsim_skip=True, cache_dir=None

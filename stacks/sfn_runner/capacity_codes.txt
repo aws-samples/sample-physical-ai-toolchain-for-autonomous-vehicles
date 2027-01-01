@@ -1,0 +1,13 @@
+# The RunInstances error codes that move on to the next instance type, AZ or market (one code per line).
+# This is the one list. bin/lib/launch.sh (direct EC2) and handler.py (Step Functions, this Lambda asset) read it.
+# They compare the error code only, never the message text. A code that is not in the list stops the search.
+# VcpuLimitExceeded is not in the list: the On-Demand vCPU quota applies to the whole Region (per instance family),
+# so another AZ does not help. Both readers stop and show the quota runbook.
+InsufficientInstanceCapacity
+InsufficientCapacity
+InsufficientHostCapacity
+InsufficientReservedInstanceCapacity
+InstanceLimitExceeded
+Unsupported
+SpotMaxPriceTooLow
+MaxSpotInstanceCountExceeded

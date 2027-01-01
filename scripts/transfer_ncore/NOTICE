@@ -1,0 +1,20 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- NCore-sourced Cosmos Transfer inputs (scripts/transfer_ncore/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+The code in this directory is written by Amazon. gaussian_bilinear_splat() in
+ncore_lidar_render.py is an independent implementation, written from a description of
+its behaviour: each projected lidar point paints its depth into the pixels around it
+with Gaussian weights and a weight that favours near points.
+
+This component integrates or adapts code from the following projects:
+
+- NCore (https://github.com/NVIDIA/ncore)
+  Apache License 2.0 -- the nvidia-ncore SDK (PyPI, 19.9.4) is pip-installed at run
+  time and called through its public API; no NCore source is in this directory.
+  ncore_from_mp4.py writes Transfer outputs back into NCore sequences through
+  ../ncore_write.py with the same public API
+
+The NCore clips these scripts read (nvidia/PhysicalAI-Autonomous-Vehicles-NCore) are
+under the NVIDIA AV dataset licence: the videos and lidar renders derived from them
+are confidential under the gate agreement and stay in the private artifacts bucket and on
+the desktop. Cosmos-Transfer2.5 outputs carry "Built on NVIDIA Cosmos" (../../NOTICE).

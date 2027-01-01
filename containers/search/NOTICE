@@ -1,0 +1,19 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- Stage 4 search (containers/search/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- Cosmos Dataset Search (https://github.com/NVIDIA-Omniverse-blueprints/cosmos-dataset-search)
+  Apache License 2.0 (the LICENSE and the file's SPDX header at tag v1.2.0 =
+  4fc67086b11c65821baf693103256d3f67c75d7b, CDS_COMMIT of pins/pins.toml, checked 2026-11-19) --
+  metrics_calculator.py is scripts/evals/accuracy/metrics_calculator.py at that tag, modified by
+  Amazon for the repository's lint (trailing whitespace, an unused import, an f-string without a
+  field) and in one metric: NDCG@K sums every relevant hit in the top K. Its other retrieval
+  metrics (Recall@1, Precision@1, Recall@K, Precision@K, F1@K, MRR, at instance or class
+  relevance) are upstream's. The file keeps upstream's copyright and licence
+  header and states the changes. bin/search_eval.py (pai search eval) calls it. Cosmos Dataset
+  Search has no NOTICE file at that tag (checked 2026-11-19). The text of the Apache License 2.0
+  is in LICENSES/Apache-2.0.txt at the root of this repository.
+
+The other files of this directory are the repository's own. Not copied: the Cosmos-Embed1-448p files (NVIDIA Open
+Model License) load from Hugging Face at the pinned revision or from the repository's model cache in S3.

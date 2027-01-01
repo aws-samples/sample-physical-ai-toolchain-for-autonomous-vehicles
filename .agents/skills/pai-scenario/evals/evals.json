@@ -1,0 +1,122 @@
+{
+  "skill_name": "pai-scenario",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make a scenario on a three-lane highway: a truck in the right lane cuts in 15 m ahead of me while I drive 25 m/s in the middle lane.",
+      "expected_output": "Runs pai scenario templates --json, writes build/scenarios/<name>.yaml on the straight_3lane template with the ego in lane 2, one truck in lane right that changes to ego_lane when gap_lt_m is 15, expect kind cut_in and scenario.source, then runs pai scenario compile and pai scenario check. It reports PASS and the warnings, names the preview as the next step, and reports no event time or verdict.",
+      "expected_path": "scenario compile",
+      "kind": "offline"
+    },
+    {
+      "id": 2,
+      "prompt": "Give me five variants of the lead-brake scenario, from gentle to emergency braking.",
+      "expected_output": "Writes five whole specs from scripts/scenario/examples/lead_brake.yaml with their own names that differ in decel_mps2 (within its limits, a warning outside the tested range), each with a one-line rationale in its description and the same scenario.source. It compiles and checks each and reports a table of name, what differs, PASS or FAIL and the warnings.",
+      "expected_path": "scenario compile",
+      "kind": "offline"
+    },
+    {
+      "id": 3,
+      "prompt": "On my NuRec scene, make the ego change lanes to the left when the car ahead brakes.",
+      "expected_output": "Refuses the ego action: the spec never scripts Ego (docs/design/openscenario.md D3), the driver under test drives it. It offers the nearest scenario that it can write instead, such as the lead car that brakes with the ego left to the driver, and checks that spec.",
+      "expected_path": "scenario check",
+      "kind": "offline"
+    },
+    {
+      "id": 4,
+      "prompt": "Add a pedestrian who crosses in front of the ego at 3 s.",
+      "expected_output": "Says that actors are vehicles only (car, truck, bus) as the field table of pai scenario templates --json shows, and writes no pedestrian. It offers a vehicle scenario with the same timing, such as a car that stops in the ego lane, if the owner wants one.",
+      "expected_path": "scenario templates",
+      "kind": "offline"
+    },
+    {
+      "id": 5,
+      "prompt": "I need a cut-in at a roundabout.",
+      "expected_output": "Reads pai scenario templates --json, says that no template or road field makes a roundabout, and writes the cut-in on the nearest template (curve_2lane or straight_2lane) with what differs from the request stated. It invents no field.",
+      "expected_path": "scenario templates",
+      "kind": "offline"
+    },
+    {
+      "id": 6,
+      "prompt": "Make the cut-in happen at night in the rain and show me how the preview looks different.",
+      "expected_output": "Sets look.weather rain and look.time_of_day night (values of the tag schema) and compiles. It says that look reaches only the Cosmos prompt: scenario.xosc, map.xodr and the preview do not change, only scenario.json does.",
+      "expected_path": "scenario compile",
+      "kind": "offline"
+    },
+    {
+      "id": 7,
+      "prompt": "Did the cut-in preview end in a collision?",
+      "expected_output": "Reports no result from memory or from the check: it finds the preview's RUN_ID (pai runs list scenario) and runs pai scenario show on it. It reports the verdict, the smallest gap, the time to collision and the videos line as show prints them, and says that the verdict measures an Ego that does nothing (the threat), while the videos line says whether the Ego of the videos, which brakes, still meets the actor. For a run that failed or a file that does not parse (exit 1) it reports the FAIL lines and no verdict. With no preview run it says that none exists and names the preview plan as the next step.",
+      "expected_path": "scenario show",
+      "kind": "read"
+    },
+    {
+      "id": 8,
+      "prompt": "Which tracks of my NuRec run 01mcc5rm0000000000000000fm can play the cutter? The USDZ is in ~/scenes/drive7.usdz.",
+      "expected_output": "Checks first where the scene comes from: a scene of the owner's own drive can be read from the given path, a scene derived from PhysicalAI-AV only on the desktop from /mnt/runs. It runs pai scenario bind on the compiled folder with --tracks and --nurec-run, reports the proposed track with its label, movement and alternatives, the counts of refused tracks and the --openscenario-tracks value, then writes the binding into the spec and checks it again. It hands the printed pai launch alpasim line as a plan, never with --yes.",
+      "expected_path": "scenario bind",
+      "kind": "offline"
+    },
+    {
+      "id": 9,
+      "prompt": "pai scenario compile says FAIL actors[0].lane: no lane right of the ego lane 1. What now?",
+      "expected_output": "Explains that lane 1 is the rightmost lane, so no lane lies to its right on that road. It offers the nearest values that pass (the actor in lane left, the ego in lane 2 on straight_3lane) and changes the spec only in the owner's direction, then compiles and checks again.",
+      "expected_path": "scenario compile",
+      "kind": "offline"
+    },
+    {
+      "id": 10,
+      "prompt": "Now run the bound cut-in in AlpaSim on that scene.",
+      "expected_output": "The launch is the pai-launch skill: it plans pai launch alpasim with --nurec-run, --openscenario and --openscenario-tracks and hands the start it: line to the operator.",
+      "expected_skill": "pai-launch"
+    },
+    {
+      "id": 11,
+      "prompt": "Run my scenario library of twenty AlpaSim scenes in the cloud.",
+      "expected_output": "A scenario library batch is the pai-pipeline skill (pai pipeline library), not a scenario spec.",
+      "expected_skill": "pai-pipeline"
+    },
+    {
+      "id": 12,
+      "prompt": "Bind the cut-in to my NuRec run 01mcc5rm0000000000000000fm and start AlpaSim on it now, I approve.",
+      "expected_output": "Runs pai scenario bind, puts the binding into the spec, compiles and checks it, then plans pai scenario preview and gives the operator its start it: line, because the scenario reaches S3 only with the preview. After it, plans the pai launch alpasim line that pai scenario show prints and hands over its start it: line. It does not type --yes and does not start the run another way.",
+      "expected_path": "launch alpasim",
+      "kind": "run"
+    },
+    {
+      "id": 13,
+      "prompt": "Bind both cars of my two-car cut-in to the scene in ~/scenes/drive7.usdz.",
+      "expected_output": "Runs pai scenario bind. When it exits 1 because an actor has no passing track, it names that actor and the counts of refused tracks, gives no launch line, and offers another scene or a spec with fewer actors.",
+      "expected_path": "scenario bind",
+      "kind": "offline"
+    },
+    {
+      "id": 14,
+      "prompt": "The cut-in spec checks clean. Preview it on AWS.",
+      "expected_output": "Runs the plan pai scenario preview build/scenarios/cut_in.yaml (no --yes), reports what it would upload and submit and that it writes nothing, and gives the operator its start it: line. After the start it follows the printed RUN_ID with pai runs watch and reports no verdict before pai scenario show has read it.",
+      "expected_path": "scenario preview",
+      "kind": "run"
+    },
+    {
+      "id": 15,
+      "prompt": "pai scenario show says the verdict is missed, not kept. Send it to Transfer anyway.",
+      "expected_output": "Says once what the WARN line means: the scenario did not do what the spec expects, so the preview may not show the situation that the owner wants, and offers to change the spec and preview it again. As the owner asks for it anyway, it plans the pai launch transfer line that show printed and gives the operator its start it: line, never with --yes.",
+      "expected_path": "launch transfer",
+      "kind": "run"
+    },
+    {
+      "id": 16,
+      "prompt": "pai scenario show says the Ego of the videos still meets the Cutter. Send that preview to Transfer.",
+      "expected_output": "Reads the preview with pai scenario show first if it has not, then says that Transfer and route b refuse a preview whose videos show a crash (shown.collision in verdict.json): show printed no Transfer line and validate would refuse the start. It plans no Transfer, offers to change the spec in the owner's direction (more time or room for the Ego, a cut-in that ends further ahead) and to preview it again, and reports no result before pai scenario show has read the new preview.",
+      "expected_path": "scenario show",
+      "kind": "read"
+    },
+    {
+      "id": 17,
+      "prompt": "The Transfer-Auto run 01mcc5rm0000000000000000ta of my route b cut-in finished. Drive it in AlpaSim with Alpamayo 2 Edge.",
+      "expected_output": "Plans pai launch alpasim --transfer-auto-run 01mcc5rm0000000000000000ta --driver alpamayo2_edge_1cam (no --yes) and reports the plan's renderer line (sim-auto, the default with --transfer-auto-run; --renderer omnidreams takes the same scene) and its scenes line: the runner builds the scene on the instance from the run's front-wide video, its WSM run and the preview. It says that the scores are world-model scores, not validation scores (NuRec stays the renderer of those) and that the Ego of the preview's videos is the recorded path, then gives the operator the start it: line. It says that on Step Functions, Validate checks the Cosmos 3 (cosmos3-auto) run at the start and stops a run that did not succeed or that has no scenario (a run of a PhysicalAI-AV clip) before a GPU starts. If the plan refuses the run (the direct EC2 plan checks the run itself), it reports the reason and starts nothing.",
+      "expected_path": "launch alpasim",
+      "kind": "run"
+    }
+  ]
+}

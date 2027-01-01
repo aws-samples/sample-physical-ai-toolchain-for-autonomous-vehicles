@@ -1,0 +1,22 @@
+# pai-cds-rules.yml: the traefik (pai-proxy) rules of the desktop's CDS. The file provider keeps the Docker socket out
+# of traefik. Another Host gives 404. The Host header goes through as it is, so presigned URLs work
+# (docs/design/desktop-search-and-labels.md D4).
+http:
+  routers:
+    cds-api:
+      entryPoints: [api]
+      rule: "Host(`localhost`)"
+      service: cds-api
+    cds-s3:
+      entryPoints: [s3]
+      rule: "Host(`localstack`)"
+      service: cds-s3
+  services:
+    cds-api:
+      loadBalancer:
+        servers:
+          - url: "http://visual-search:8888"
+    cds-s3:
+      loadBalancer:
+        servers:
+          - url: "http://localstack:4566"

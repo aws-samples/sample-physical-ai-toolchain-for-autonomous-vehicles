@@ -1,0 +1,359 @@
+# Dependabot version updates for the files under pins/ that it can read (docs/pinned-dependencies.md, "Dependabot").
+# Every pins/ directory in Dependabot's format, except pins/images/ngc, is in exactly one block of its ecosystem
+# (`pai pins check`, tests/test_dependabot.py). Weekly, a 7-day cooldown (no release younger than a week), at most 5
+# open pull requests per block. The file uses no secret. GitHub runs this file as is. A GitLab mirror can run
+# dependabot-gitlab with SETTINGS__CONFIG_FILENAME=.github/dependabot.yml; the file keeps to the keys that it reads (no
+# multi-ecosystem-groups, no cron schedule). The NGC images (pins/images/ngc), git commits, Hugging Face revisions,
+# tools with a sha256, apt versions and the hash locks are not Dependabot's: `pai pins outdated` reports them and
+# `pai pins show NAME` gives the steps.
+version: 2
+
+registries:
+  # The torch wheels of each set's --index-url (the only index of that set)
+  pytorch-cu124:
+    type: python-index
+    url: https://download.pytorch.org/whl/cu124
+    replaces-base: true
+  pytorch-cu126:
+    type: python-index
+    url: https://download.pytorch.org/whl/cu126
+    replaces-base: true
+  pytorch-cu128:
+    type: python-index
+    url: https://download.pytorch.org/whl/cu128
+    replaces-base: true
+  pytorch-cpu:
+    type: python-index
+    url: https://download.pytorch.org/whl/cpu
+    replaces-base: true
+  # Isaac Sim's --extra-index-url (PyPI stays the base index)
+  nvidia-pypi:
+    type: python-index
+    url: https://pypi.nvidia.com
+
+updates:
+  # --- images (pins/images/public/Dockerfile, never built) ---------------------------------------------------------
+  # A digest refresh for the same tag, never a minor or major move: a new line (3.12 → 3.13, 22.04 → 24.04,
+  # 26.04 → 26.10) is a deliberate change. The images of the CDS and CVAT compose files (pins/compose.json) keep even
+  # their patch tag: the upstream compose file at CDS_COMMIT / CVAT_VERSION names that tag, and the desktop's compose
+  # guard pins only the image that it names. Dependabot names an image without its registry host
+  - package-ecosystem: "docker"
+    directory: "/pins/images/public"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "docker/library/python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "ubuntu/ubuntu"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "pytorch/pytorch"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "moby/buildkit"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # the tag is the release of NUREC_SRC_REF (pins/pins.toml): they move together
+      - dependency-name: "nvidia/nurec/nurec_dev_deps"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "milvusdb/milvus"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "coreos/etcd"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "localstack/localstack"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "traefik"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "cvat/server"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "cvat/ui"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "redis"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "apache/kvrocks"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "openpolicyagent/opa"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+
+  # --- pip (pins/pip/<set>/requirements.txt, and the repository's own files at "/") ---------------------------------
+  # One pull request per package across the directories of a block (group-by: dependency-name). A package in sets of
+  # several blocks (boto3, nvidia-ncore) gets one pull request per block: merge them together
+  - package-ecosystem: "pip"
+    directories:
+      # requirements.txt, requirements-dev.txt, pyproject.toml (boto3 with ingest-qc's: tests/test_pipeline_ui.py) and
+      # requirements-dev-lock.txt, the hash lock of the CI workflows (each line with its hashes)
+      - "/"
+      - "/pins/pip/ingest-qc"
+      - "/pins/pip/ingest-split"
+      - "/pins/pip/ingest-caption"
+      - "/pins/pip/lineage"
+      - "/pins/pip/tracking"
+      - "/pins/pip/tracking-nodeps"
+      - "/pins/pip/hf-cli"
+      - "/pins/pip/map-tools"
+      - "/pins/pip/colmap"
+      - "/pins/pip/curator-render"
+      - "/pins/pip/alpamayo2super-bench"
+      - "/pins/pip/alpamayo2super-sft"
+      - "/pins/pip/asset-harvester"
+      - "/pins/pip/asset-harvester-nodeps"
+      - "/pins/pip/pai-install-fiftyone"
+      - "/pins/pip/pai-install-mcap"
+      - "/pins/pip/pai-install-rerun"
+      - "/pins/pip/pai-install-usd"
+    # "/" reads its immediate subdirectories too: not the runners' locks, the tests or pins/ (each set is listed)
+    exclude-paths: ["app.py", "bin/**", "containers/**", "docs/**", "pins/**", "scripts/**", "stacks/**", "tests/**",
+                    "tools/**"]
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      fiftyone:   # fiftyone-db pins the MongoDB server fiftyone needs: the three move together
+        patterns: ["fiftyone", "fiftyone-brain", "fiftyone-db"]
+      same-package:
+        patterns: ["*"]
+        group-by: dependency-name
+  # numpy 1.26: opencv-python-headless 4.12 and pyarrow 26 need numpy 2; egoblur 2.0.1 fixes anon's torch / torchvision.
+  # scenario has the numpy and pillow of ingest-ncore (a move of its set needs the hash lock compiled again: pai pins
+  # show SCENARIO_LOCK)
+  - package-ecosystem: "pip"
+    directories:
+      - "/pins/pip/anon"
+      - "/pins/pip/anon-nodeps"
+      - "/pins/pip/ingest-recording"
+      - "/pins/pip/ingest-ncore"
+      - "/pins/pip/dataset-import"
+      - "/pins/pip/ncore-venv"
+      - "/pins/pip/scenario"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "numpy"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "opencv-python-headless"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "pyarrow"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "torch"
+      - dependency-name: "torchvision"
+    groups:
+      same-package:
+        patterns: ["*"]
+        group-by: dependency-name
+  # Held: PyYAML 6.0.2 in the OpenPCDet venv and the driver-plugin wizard venv (not ingest-recording's 6.0.3); pcdet
+  # has the numpy / opencv pair of the block above
+  - package-ecosystem: "pip"
+    directories:
+      - "/pins/pip/pcdet"
+      - "/pins/pip/driver-plugin"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "pyyaml"
+      - dependency-name: "numpy"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "opencv-python-headless"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      same-package:
+        patterns: ["*"]
+        group-by: dependency-name
+  # Held: the set of NCore's nuScenes converter moves with NCORE_NUSCENES_REF (NCore's own lock at that commit pins
+  # the devkit and pyquaternion that the converter imports)
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/ncore-nuscenes"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "nuscenes-devkit"
+      - dependency-name: "pyquaternion"
+  # The set of NCore's Argoverse 2 converter (the versions of NCore's own lock at NCORE_AV2_REF)
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/ncore-av2"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  # The set of NCore's PhysicalAI-AV converter (the versions of NCore's own lock at NCORE_PAI_REF)
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/ncore-pai"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  # The client example of the NuRec render service: grpcio-tools pairs with its grpcio and a protobuf range, so the
+  # three move in one pull request. Its hash lock (scripts/nurec_serve/requirements.txt) has these versions
+  # (tests/test_nurec_serve.py): compile it again in that pull request (pai pins show NUREC_SERVE_CLIENT_LOCK)
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/nurec-serve-client"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      grpc:
+        patterns: ["grpcio", "grpcio-tools", "protobuf"]
+  # The wire code of the Sim-Auto renderer image: the same three packages as the AlpaSim Dockerfile that it follows, so
+  # they move in one pull request, which also needs the check of that Dockerfile (tests/test_sim_auto_renderer.py)
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/sim-auto-wire"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      grpc:
+        patterns: ["grpcio", "grpcio-tools", "protobuf"]
+  # Held: av 17.1.0 for captioning (qwen-vl-utils reads video through torchvision 0.21; av 19 with it is unchecked),
+  # huggingface_hub below 1.0 and transformers 4.x (transformers 4's requirement)
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/caption"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "av"
+      - dependency-name: "huggingface_hub"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "transformers"
+        update-types: ["version-update:semver-major"]
+  # Held: the packages of the search runtime's hash lock (containers/search_runtime/requirements.txt) in the embed,
+  # s3vectors and torch sets. tests/test_search_runtime.py makes sure that the lock has their versions, and only the
+  # hand-run `python3 containers/search_runtime/pin.py lock` makes the lock again, so a pull request of one would fail.
+  # Move them by hand with the lock (docs/pinned-dependencies.md "Hash locks"). embed's av is not in the lock.
+  # transformers stays 4.x (the major version of the embed hash lock)
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/embed"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "transformers"
+      - dependency-name: "einops"
+      - dependency-name: "pillow"
+  # boto3 moves in the sets of the first pip block; this one moves with the lock
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/s3vectors"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "boto3"
+  # The torch sets, each from its own index. torch 2.6.0 is the last cu124 release; ncore-torch and pcdet-torch hold
+  # 2.6 (nvidia-ncore, OpenPCDet's CUDA extensions); Isaac Sim's documentation names its torch
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/torch"
+    registries: ["pytorch-cu124"]
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:   # the search runtime's hash lock (the embed block)
+      - dependency-name: "torch"
+      - dependency-name: "torchvision"
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/ncore-torch"
+    registries: ["pytorch-cpu"]
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "torch"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/pcdet-torch"
+    registries: ["pytorch-cu126"]
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "torch"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "torchvision"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/pai-install-isaacsim-torch"
+    registries: ["pytorch-cu128"]
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "torch"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/pai-install-isaacsim"
+    registries: ["nvidia-pypi"]
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  # Held: the versions of NVIDIA/ncore's own lock at NCORE_COMMIT; they move with that commit, by hand
+  - package-ecosystem: "pip"
+    directory: "/pins/pip/pai-install-ncore"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+
+  # --- npm (pins/npm/package.json: the desktop's CDK CLI and Claude Code) ------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/pins/npm"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+
+  # --- the actions of .github/workflows/*.yml (pinned by commit, the version as a comment) -------------------------
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+
+  # --- the hooks of .pre-commit-config.yaml (each rev a commit, with its tag as `# frozen: <tag>`) -----------------
+  # Dependabot moves the rev to the commit of the newest tag and updates the comment. Without the comment it would move
+  # the rev to the head of the default branch
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5

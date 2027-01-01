@@ -1,0 +1,83 @@
+# Fails a pull request that changes the agent guard, its hook files, the code that the git hooks run, the gitleaks
+# allowlists or the workflows (.github/CODEOWNERS names their owners), or that adds a file at the top level. The hooks
+# of the agents and of pre-commit run checkout code with the rights of the person who works there, and no agent runtime
+# asks for trust again when the guard changes. So review such a pull request in a disposable clone with no agent trust
+# and no agent session open (CONTRIBUTING.md). A pull request can change this file too: the list of changed files is
+# the check, not a pass.
+name: guard-files
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The whole history, for the merge base of the diff
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          # .kiro/settings: its cli.json can select chat.agentEngine "v2", and that engine does not run .kiro/hooks/.
+          # A .codex folder at any depth: the Codex hook runs the adapter of the nearest one above its directory.
+          # tools/agent_autonomy.py: the guard runs it from the checkout in the modes ask and auto.
+          # tools/commit_identity.py: the git hooks run it from the checkout.
+          # tools/gitleaks_staged.py: the git hooks of .pre-commit-config.yaml run it from the checkout.
+          # tools/semgrep_rules.py: the git hooks of .pre-commit-config.yaml run it from the checkout.
+          # pipeline_cli/__init__, lib/__init__ and lib/pins (any suffix, or a pins/ folder: Python can import one in
+          # place of the .py), pipeline_cli/core, stacks/pins.py: the pins-check git hook imports them.
+          # stacks/constants.py, stacks/layout.py: pipeline_cli/core loads them at import.
+          # .gitleaks.toml, .gitleaksignore: the allowlists of the gitleaks git hook and of the secrets workflow.
+          # pins/ci.toml: the semgrep-rules git hook fetches its commit, and the CI scans download their tools by it.
+          # .trivyignore.yaml: the ignores of the vulnerability scan. .semgrep-rules: the folder of the semgrep hook.
+          paths=(tools/agent_guard.py tools/agent_autonomy.py tools/kiro_guard.py .codex ':(glob)**/.codex/**'
+                 .kiro/hooks .kiro/settings .claude/settings.json .claude/settings.local.json .pre-commit-config.yaml
+                 tools/commit_identity.py tools/gitleaks_staged.py tools/semgrep_rules.py
+                 ':(glob)pipeline_cli/__init__.*' ':(glob)pipeline_cli/lib/__init__.*' ':(glob)pipeline_cli/lib/pins.*'
+                 pipeline_cli/lib/pins pipeline_cli/core stacks/pins.py stacks/constants.py stacks/layout.py
+                 .gitleaks.toml .gitleaksignore pins/ci.toml .trivyignore.yaml ':(glob).semgrep-rules*/**')
+          # Any case: the file systems of macOS and Windows ignore case.
+          for i in "${!paths[@]}"; do
+            case "${paths[$i]}" in
+              ':(glob)'*) paths[i]=":(glob,icase)${paths[$i]#:(glob)}" ;;
+              *) paths[i]=":(icase)${paths[$i]}" ;;
+            esac
+          done
+          # A new file at the top level, or a new __init__ one folder down. The git hooks run in the top folder, and
+          # `python3 -c` of the pins-check hook imports from it first: a json.py or a click/__init__.py there takes the
+          # place of the module that pins imports. A tool of the hooks can also read its settings there (.checkov.yaml).
+          top=(':(glob)*' ':(glob)*/__init__.*')
+          # A Dependabot workflow change passes only when every changed line is a pinned uses: and only the commits
+          # move. The author alone is not proof: anyone with write access can push to its branch.
+          pin='^[+-][[:space:]]*(- )?uses: [^[:space:]]+@[0-9a-f]{40}([[:space:]]+#.*)?$'
+          lines=$(git diff --no-renames -U0 "$BASE_SHA...$HEAD_SHA" -- .github/workflows \
+                  | grep -E '^[+-]' | grep -Ev '^(\+\+\+|---) ' || true)
+          other=$(grep -Ev "$pin" <<<"$lines" || true)
+          acts() { grep -E "^[$1]" <<<"$lines" | cut -c2- | sed -E 's/@[0-9a-f]{40}.*$//' | sort; }
+          [ "$(acts -)" = "$(acts +)" ] || other+="a uses: line names another action, or is added or removed"
+          if [ "$AUTHOR" != "dependabot[bot]" ] || [ -n "$other" ]; then paths+=(.github/workflows); fi
+          changed=$({ git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA" -- "${paths[@]}"
+                      git diff --no-renames --diff-filter=A --name-only "$BASE_SHA...$HEAD_SHA" -- "${top[@]}"
+                    } | sort -u)
+          if [ -z "$changed" ]; then
+            echo "No change to the agent guard, the code and files of the hooks, the allowlists or the workflows"
+            exit 0
+          fi
+          while IFS= read -r f; do
+            echo "::error file=$f::This pull request changes $f. The agent and git hooks run code from the checkout with the reviewer's rights: review it in a disposable clone with no agent trust and no agent session open (CONTRIBUTING.md)"
+          done <<<"$changed"
+          exit 1

@@ -1,0 +1,4 @@
+# The venv of track log (.venv-tracking/ on the operator's machine; bin/track.sh makes it; the dependency versions
+# resolve at install time)
+mlflow-skinny==3.18.0
+boto3==1.43.114

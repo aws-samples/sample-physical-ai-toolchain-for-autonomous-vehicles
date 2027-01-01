@@ -1,0 +1,3 @@
+# scripts/alpamayo2super_sft.sh, over the uv.lock of recipes/alpamayo2_sft: its tqdm 4.70.0 fails on the generator that
+# snapshot_download of its huggingface-hub 0.36.2 gives it, so the download of the PhysicalAI-AV chunks stops.
+tqdm==4.70.2

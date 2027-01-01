@@ -1,0 +1,76 @@
+# The redaction checkbox is required because issues are public (CONTRIBUTING.md).
+name: Feature request
+description: Ask for a change or an addition to a stage, a gate, a pai command or a doc.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the existing issues first, and open one issue for each request.
+        **A security issue goes to AWS Security as SECURITY.md tells you, never to an issue.**
+
+        Issues are public. Before you paste anything, replace these with placeholders such as `<account-id>`,
+        `<run-id>` or `<instance-id>`: secrets, tokens, passwords, AWS account IDs, account ARNs, internal hostnames,
+        run IDs, instance IDs and the names of your own recordings. Do not paste outputs derived from the
+        PhysicalAI-AV datasets (metric values, reasoning text, frames): they are NVIDIA Confidential Information.
+
+        This repository is a sample for a single operator in one AWS account. For the needs of an organisation (many
+        operators, legal sign-off, production hardening), read docs/organisation-rollout.md first.
+  - type: checkboxes
+    id: redaction
+    attributes:
+      label: Redaction
+      options:
+        - label: >-
+            I replaced every secret, token, password, account ID, account ARN, internal hostname, run ID, instance ID
+            and the names of my recordings with a placeholder, and I attached no output derived from PhysicalAI-AV.
+          required: true
+        - label: I searched the existing issues, and this is not a security issue.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens now (actual result)
+      description: What the pipeline does now, and why that is a problem for you.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you want (expected result)
+      description: What you want it to do. Name the stage, the command or the doc.
+    validations:
+      required: true
+  - type: input
+    id: stack
+    attributes:
+      label: Stack and gate
+      description: The stack and the pai.toml settings that the change is in, or "new stack".
+      placeholder: PhysicalAiAutoAlpaSim (default set)
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: The pai command
+      description: The command that the change is about, if there is one, with placeholders for the IDs.
+      placeholder: pai launch transfer --preset <preset> --clips-prefix clips/source=<source>/drive_id=<drive-id>/window=4s/
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan or read output (redacted)
+      description: >-
+        If it helps, the output of the command without --yes (its plan), or of a read command such as pai status.
+        Replace the IDs with placeholders.
+      render: text
+  - type: input
+    id: region
+    attributes:
+      label: Regions
+      description: The regions where you need it, if that matters (GPU capacity and services differ by region).
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways to get the same result that you looked at.

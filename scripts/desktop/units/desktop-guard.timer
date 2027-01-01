@@ -1,0 +1,8 @@
+[Unit]
+Description=Physical AI desktop: check the hard limit every minute
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=15s
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,109 @@
+#!/bin/bash
+# =============================================================================
+# pai-cvat: the CVAT of this desktop (the Docker Compose stack of pai-install cvat). Run it as ubuntu.
+#   pai-cvat up                 start. It publishes only 127.0.0.1:8080 and first checks that no container reaches IMDS.
+#                               It waits for the API and sets the admin pai-admin's password to this launch's password
+#   pai-cvat down               stop (the volumes with the database, uploaded point clouds and labels stay)
+#   pai-cvat status             the containers, published ports and volume sizes
+#   pai-cvat password [--show]  copy the pai-admin password to the clipboard (pai-password cvat)
+#   pai-cvat purge CONFIRM=1    delete the volumes (database, point clouds, labels)
+# UI: http://localhost:8080 in the desktop's Firefox (another Host gives 404, user sign-up gives 403). CVAT keeps its
+# own login. PhysicalAI-AV point clouds and labels are confidential: use them in the desktop's browser, not on your PC.
+# Design: docs/design/desktop-search-and-labels.md D9, D10
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+DESKTOP_DIR="${PAI_DESKTOP_DIR:-/opt/desktop}"
+LIB="${PAI_LIB:-/usr/local/lib/pai}"
+DESKTOP_LIB="${PAI_DESKTOP_LIB:-$DESKTOP_DIR/lib.sh}"
+RUN_DIR="${DESKTOP_RUN:-/run/desktop}"   # tmpfs with the password copies (lib.sh)
+PWF="$RUN_DIR/cvat-password"
+CVAT_HOME="$HOME/pai-cvat"
+F="$CVAT_HOME/compose.json"
+P=pai-cvat
+CVAT_PORT=8080                    # must match the publish of compose_pins.json
+CVAT_UP_WAIT_MIN="${CVAT_UP_WAIT_MIN:-10}"
+die() { echo "ERROR: $*" >&2; exit 1; }
+# shellcheck disable=SC1091
+. "$DESKTOP_DIR/lib/compose_stack.sh" || die "cannot load $DESKTOP_DIR/lib/compose_stack.sh"
+
+CMD="${1:-}"
+[ $# -gt 0 ] && shift
+for a in "$@"; do
+  case "$a" in CONFIRM=*) CONFIRM="${a#*=}" ;; esac
+done
+
+dc() { docker compose -p "$P" -f "$F" "$@"; }
+running() { docker ps -q --filter "label=com.docker.compose.project=$P"; }
+stop_fail() { compose_stack_fail "$P" "$F" "$1"; exit 1; }
+
+api_ready() {
+  [ "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H 'Host: localhost' \
+        "http://127.0.0.1:$CVAT_PORT/api/server/about")" = 200 ]
+}
+
+cmd_up() {
+  local probe fresh=0 rc i
+  [ -f "$F" ] || die "no $F: run pai-install cvat first"
+  if [ -z "$(running)" ] && [ -n "$(ss -ltnH "sport = :$CVAT_PORT")" ]; then
+    die "port $CVAT_PORT is already in use on this desktop (sudo ss -ltnp 'sport = :$CVAT_PORT')"
+  fi
+  # The IMDS probe uses the cvat_server image: pinned, pulled and with python3.
+  probe=$(python3 -I -c 'import json, sys
+print(json.load(open(sys.argv[1]))["services"]["cvat_server"]["image"])' "$F") || die "no cvat_server in $F (pai-install cvat)"
+  compose_stack_up "$P" "$F" "$probe" || exit 1
+  echo "waiting for the CVAT API (up to $CVAT_UP_WAIT_MIN min) …"
+  for i in $(seq 1 $((CVAT_UP_WAIT_MIN * 12))); do
+    api_ready && break
+    [ "$i" = $((CVAT_UP_WAIT_MIN * 12)) ] && { dc ps; dc logs --tail 20 cvat_server; stop_fail "the CVAT API is not ready after $CVAT_UP_WAIT_MIN min"; }
+    sleep 5
+  done
+  # Root makes this launch's password once (SSM and an ubuntu-only copy). A new one also removes the previous
+  # launch's tokens and sessions.
+  [ -e "$PWF" ] || fresh=1
+  sudo env DESKTOP_RUN="$RUN_DIR" bash -c '. "$1" && desktop_env_ok && desktop_issue_cvat_password' _ "$DESKTOP_LIB"
+  rc=$?
+  case "$rc" in
+    0) ;;
+    2) echo "WARNING: the CVAT password is not in SSM (\`desktop password --cvat\` cannot read it); pai-cvat password works" >&2 ;;
+    *) stop_fail "cannot make this launch's CVAT password" ;;
+  esac
+  [ -r "$PWF" ] || stop_fail "cannot read $PWF"
+  # The password goes only on stdin, never on argv.
+  dc exec -T -e PAI_CVAT_FRESH="$fresh" cvat_server sh -c 'exec python3 "$HOME/manage.py" shell -c "$1"' pai-cvat \
+      "$(cat "$LIB/cvat_admin.py")" < "$PWF" \
+    || stop_fail "could not set the CVAT admin password (cvat_admin.py)"
+  echo "CVAT: http://localhost:$CVAT_PORT in the desktop's browser (127.0.0.1 only), user pai-admin;"
+  echo "  password: pai-cvat password (clipboard) or \`desktop password --cvat\` on your computer. Stop: pai-cvat down"
+}
+
+cmd_down() {
+  [ -f "$F" ] || die "no $F: CVAT is not installed (pai-install cvat)"
+  compose_stack_down "$P" "$F" || die "docker compose down failed"
+  echo "CVAT stopped (its volumes stay; pai-cvat up starts it again)"
+}
+
+cmd_status() {
+  [ -f "$F" ] || die "no $F: CVAT is not installed (pai-install cvat)"
+  dc ps
+  echo; echo "volumes:"
+  docker system df -v 2>/dev/null | awk -v p="${P}_" 'index($1, p) == 1 {print "  " $1, $NF}'
+}
+
+cmd_purge() {
+  [ "${CONFIRM:-0}" = 1 ] || die "pai-cvat purge deletes CVAT's database, uploaded point clouds and labels (Docker volumes): run it with CONFIRM=1"
+  [ -f "$F" ] && { dc down -v --remove-orphans || die "docker compose down failed"; }
+  docker volume ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker volume rm -f >/dev/null
+  [ -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$P")" ] || die "a $P volume is still present"
+  echo "CVAT volumes deleted"
+}
+
+case "$CMD" in
+  up) cmd_up ;;
+  down) cmd_down ;;
+  status) cmd_status ;;
+  password) exec pai-password cvat "$@" ;;
+  purge) cmd_purge ;;
+  *) sed -n '3,12p' "$0"; exit 1 ;;
+esac

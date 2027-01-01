@@ -1,0 +1,246 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This repository is licensed under the Apache License, Version 2.0 (Apache-2.0, see LICENSE). The repository does not
+redistribute third-party models, datasets or container images: your own infrastructure
+downloads them at run time (THIRD_PARTY_LICENSES.md lists each one with its licence and
+the URL where the licence was found, checked on or after 2026-10-16). One file is not under
+the Apache-2.0 licence: docs/images/pipeline.gif shows frames of the NVIDIA PhysicalAI-AV dataset and
+outputs made from them (Copyright NVIDIA, used with permission; do not copy or reuse it).
+The notices below
+are the attributions and restrictions that apply to products, services and results built
+with this pipeline.
+
+
+Built on NVIDIA Cosmos
+======================
+
+This pipeline uses NVIDIA Cosmos models, and trains and evaluates on their outputs.
+Under section 3.2 of the NVIDIA Open Model License, products and services that contain or
+use a Cosmos model, or use one or its outputs to create, train, fine-tune or improve an AI
+model, must show "Built on NVIDIA Cosmos". The run.json of the stages that use them
+carries "attribution": "Built on NVIDIA Cosmos".
+
+NVIDIA Open Model License:
+https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/
+
+Models under the NVIDIA Open Model License used here (source: each model card at the
+listed revision):
+- nvidia/Cosmos-Transfer2.5-2B (Stage 5 Transfer)
+  https://huggingface.co/nvidia/Cosmos-Transfer2.5-2B/blob/b67b64abda3801a9aceddbff2bdb86126c06db74/README.md
+- nvidia/Cosmos-Predict2.5-2B (Stage 5 VAE)
+  https://huggingface.co/nvidia/Cosmos-Predict2.5-2B/blob/f176dc95b4a70f53ce01c4b302851595e7322b00/README.md
+- nvidia/Cosmos-Guardrail1 (Stage 5 guardrail; the text guardrail of the rollout judge's
+  notes; the card also lists the Llama 2 Community License Agreement for its Aegis
+  component)
+  https://huggingface.co/nvidia/Cosmos-Guardrail1/blob/d6d4bfa899a71454a700907664f3e88f503950cf/README.md
+- nvidia/Cosmos-Reason1-7B (Stage 3b captioning; Stage 5 text encoder)
+  https://huggingface.co/nvidia/Cosmos-Reason1-7B/blob/375e24000b24baed78f4618d3dd779e47cd96323/README.md
+- nvidia/Cosmos-Reason2-8B (Alpamayo 1.5 driver, Curator captioning, the rollout judge)
+  https://huggingface.co/nvidia/Cosmos-Reason2-8B/blob/a9fae2cf89dc64db96b12860417f0eb403013bb9/README.md
+- nvidia/Cosmos-Embed1-448p (Stage 4 search), -224p and -336p (Curator, Cosmos Dataset Search)
+  https://huggingface.co/nvidia/Cosmos-Embed1-448p/blob/f60ec73636eb7c9cc25267367713b7b1b0cffaf3/README.md
+  https://huggingface.co/nvidia/Cosmos-Embed1-224p/blob/787e0b996f5260a71ad474a283c90539a2e12986/README.md
+  Cosmos-Embed1-224p: evaluate the licence of its model card (above) and the licence that the
+  Cosmos Dataset Search NGC page names, and confirm with your legal team or NVIDIA the terms
+  that apply to your use:
+  https://catalog.ngc.nvidia.com/orgs/nvidia/teams/blueprint/containers/cosmos-dataset-search
+  https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-community-models-license/
+- nvidia/instant-nurec, nvidia/asset-harvester and nvidia/C-RADIO (NuRec options), nvidia/Harmonizer
+  (AlpaSim option, pai launch nurec-render; built on Cosmos Predict2)
+  https://huggingface.co/nvidia/instant-nurec/blob/73536a971c00ff9d505c93815c90ef31414c21da/README.md
+  https://huggingface.co/nvidia/asset-harvester/blob/dc341ceb0b9d7201ebbd9e1a989f072f28e8418e/README.md
+  https://huggingface.co/nvidia/Harmonizer/blob/20ca33d4612b1e98e0526b3a7ee604af5b289f58/README.md
+  https://huggingface.co/nvidia/C-RADIO/blob/c3ab05bfe0a70819f9af060dfb0424d12eaf03a4/README.md
+- nvidia/Cosmos-Predict2-0.6B-Text2Image (pai launch nurec-render, the Harmonizer's base)
+  https://huggingface.co/nvidia/Cosmos-Predict2-0.6B-Text2Image/blob/dd55b6858b22ad569976bff207880b8fea839da7/README.md
+- nvidia/omni-dreams-models (the OmniDreams renderer of AlpaSim, pai launch alpasim --renderer
+  omnidreams; gated; built on Cosmos-Predict2.5). Its card: "intended for simulation purposes
+  and is not intended for deployment in a vehicle"
+  https://huggingface.co/nvidia/omni-dreams-models/tree/253701787e2f99efec31aaab665d0d9e0cc1eb4a
+
+If you redistribute any of these models, section 3.1 also requires a copy of the licence
+and this notice: "Licensed by NVIDIA Corporation under the NVIDIA Open Model License".
+Section 2.1: bypassing a model's guardrails without a substantially similar substitute
+terminates the licence. This repository never disables the Cosmos guardrails and uses
+them as NVIDIA provides them. The Harmonizer of pai launch nurec-render runs as NVIDIA
+provides it, and this repository adds the Cosmos video guardrail on every harmonized
+frame (THIRD_PARTY_LICENSES.md#licence-notes-for-operators).
+
+
+VaVAM (AlpaSim default driver): research-only
+=============================================
+
+AlpaSim's default driver is VaVAM-B from valeoai/VideoActionModel v1.0.0, downloaded by
+AlpaSim's data/download_vavam_assets.sh. Its weights are licensed under the
+"VideoActionModel RESEARCH-ONLY RAIL-M" licence: academic or research purposes only, with
+use-based restrictions; the upstream README states it "is not intended for deployment nor
+commercial use". Its code is MIT. nuScenes-derived data in the same release is
+CC-BY-NC-SA-4.0 (not downloaded by this pipeline). Do not use VaVAM results in a product.
+- https://github.com/valeoai/VideoActionModel/blob/v1.0.0/LICENSE_MODEL
+- https://github.com/valeoai/VideoActionModel/blob/v1.0.0/LICENSE
+- https://github.com/valeoai/VideoActionModel/blob/v1.0.0/LICENSE_DATA
+- https://github.com/valeoai/VideoActionModel/blob/v1.0.0/README.md
+
+
+Alpamayo (AlpaSim / AlpaGym drivers)
+====================================
+
+nvidia/Alpamayo-R1-10B (rev 3300d8ff) and nvidia/Alpamayo-1.5-10B (rev b12f9671): weights
+under OpenMDW-1.1, code under Apache-2.0. Both model cards state: "Model weights: The model
+weights are released under the OpenMDW-1.1 license." Neither card carries a non-commercial
+note. Check with your legal team that your use fits the licence and the model card
+(THIRD_PARTY_LICENSES.md).
+nvidia/Alpamayo2-Super (rev 00554695): weights under OpenMDW-1.1, code under Apache-2.0;
+its card carries no non-commercial note. The Alpamayo models are built on Cosmos-Reason,
+Cosmos-Reason2 and Cosmos 3 Super respectively, so runs that use them also carry the
+"Built on NVIDIA Cosmos" attribution.
+nvidia/Alpamayo2-Edge (rev b92b6aa3; the open-loop bench, its SFT and the AlpaSim driver alpamayo2_edge): weights under
+OpenMDW-1.1, code (NVlabs/alpamayo2-edge) under Apache-2.0; its card carries no non-commercial note. It is
+built on Cosmos 3 Edge (OpenMDW-1.1).
+The LICENSE file of each of these models at its revision is the OpenMDW-1.1 text, which says:
+"This agreement does not impose any restrictions or obligations with respect to any use,
+modification, or sharing of any outputs generated by using the Model Materials." and "If you
+distribute any portion of the Model Materials, you shall retain in your distribution (1) a copy
+of this agreement, and (2) all copyright notices and other notices of origin included in the
+Model Materials that are applicable to your distribution."
+A run that makes a model from these weights (AlpaGym, the 2 Edge SFT on your drives, the
+Alpamayo export) puts LICENSE.OpenMDW-1.1 and a NOTICE next to the model
+(scripts/lineage/model_licence.py). Keep both files with the model when you copy it.
+- https://huggingface.co/nvidia/Alpamayo-R1-10B/blob/3300d8ff0d06f688dd15cf1a10bf1da821f2b190/README.md
+- https://huggingface.co/nvidia/Alpamayo-1.5-10B/blob/b12f967150b28ca76775aadc89a6dcc3140041bc/README.md
+- https://huggingface.co/nvidia/Alpamayo2-Super/blob/00554695e729a6ff0b6281fd2c81b18d06e33dbe/README.md
+- https://huggingface.co/nvidia/Alpamayo2-Edge/blob/b92b6aa326bd3e2235db28f248ad5a30b5890e64/LICENSE
+- https://github.com/NVlabs/alpamayo2-edge/blob/02f55a7aeabc1a2b9f7a80445c08e40bddc89f5e/LICENSE
+- OpenMDW-1.1: https://openmdw.ai/license/1-1/
+
+nvidia/Alpamayo2-Edge-Robotics (rev fbd9aa15a8c6) is not under OpenMDW-1.1. The AlpaSim
+driver a2e_robotics_1cam (opt-in) fetches it at run time for research or evaluation only.
+Its code (NVlabs/alpamayo2-edge-robotics, rev 45f828be2a14) is under Apache-2.0. Its
+weights are under the NVIDIA OneWay Noncommercial License, section 3.3: "The Work and any
+derivative works thereof only may be used or intended for use non-commercially." and "As used
+herein, 'non-commercially' means for research or evaluation purposes only." The model card
+says: "This model is intended for non-commercial, academic research purposes only." It is
+built on Cosmos 3 Edge (nvidia/Cosmos3-Edge, the card's base_model). This repository bundles
+and redistributes no part of the model or its code. The outputs of the driver's runs are
+for research or evaluation use only (non-commercial); the outputs from PhysicalAI-AV scenes
+also stay under that dataset's terms (THIRD_PARTY_LICENSES.md).
+- https://huggingface.co/nvidia/Alpamayo2-Edge-Robotics/blob/fbd9aa15a8c6a7cc26623f29e8e915d5143a02d6/README.md
+- https://github.com/NVlabs/alpamayo2-edge-robotics/blob/45f828be2a14b8f4a756d6268799d8a7eeae5463/LICENSE
+- https://developer.download.nvidia.com/licenses/NVIDIA-OneWay-Noncommercial-License-22Mar2022.pdf
+
+
+NVIDIA PhysicalAI-AV datasets and NGC containers
+================================================
+
+The PhysicalAI-Autonomous-Vehicles datasets (NuRec, NCore and the base dataset) are gated
+under the NVIDIA Autonomous Vehicle Dataset License: internal AV / ADAS development only,
+no derivative works, redistribution or hosting, every copy tracked, expiring twelve months
+after the first download. The agreement treats the dataset "including its ... output" as
+NVIDIA Confidential Information: reconstructions, simulation videos and metrics made from
+these datasets must not be published or shown outside your authorised users without
+NVIDIA's permission. The NuRec container nvcr.io/nvidia/nre/nre-ga, which AlpaGym's AlpaSim
+pulls, is under the NVIDIA Software License Agreement and NVIDIA's product-specific terms;
+it is pulled at run time and never redistributed.
+
+The NuRec images of pai cache fill --fill nurec are built from NuRec's Apache-2.0 source
+(github.com/NVIDIA/NuRec, NOTICES) on NuRec's own run base, the NVIDIA Ubuntu base image.
+They hold the third-party parts that NuRec's deps/docker/THIRD-PARTY.txt and
+THIRD_PARTY_NOTICES.md list (/licenses/ in each image) and stay in the account's private
+ECR. Reconstructions and renders of PhysicalAI-AV data stay confidential (above).
+
+pai launch autolabel-train fine-tunes a customer-supplied CenterPoint checkpoint on PhysicalAI-AV
+NCore clips by default: the resulting checkpoints, metrics and converted data are
+confidential under that licence. They stay in the private artifacts bucket
+(runs/autolabel-train/) and on the desktop, and must not be published or shared outside
+the licensee; check that your use is within the licence's internal-development scope.
+- https://huggingface.co/api/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NCore/revision/5f2fd45b413f685799a6c087072c3de0a4f8db3f
+  (the agreement text is the cardData.extra_gated_prompt field)
+- https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NuRec
+- https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NCore
+- https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nre/containers/nre-ga
+- https://github.com/NVIDIA/NuRec/blob/release/26.10/deps/docker/THIRD-PARTY.txt
+
+
+Public datasets (opt-in imports)
+================================
+
+pai data import brings scenes of these datasets into your account only when you run it (ZOD:
+from the copy that you download and stage). Each stays under its own licence: read and
+accept it before you import. Their THIRD_PARTY_LICENSES.md section 2 rows give the
+attribution, the citation and the terms, and each clip's sidecar carries the values of the
+source's licence record.
+- Boreas and Boreas Road Trip (University of Toronto): CC BY 4.0
+- TartanDrive 2.0 (Carnegie Mellon University, AirLab): CC BY 4.0
+- nuScenes, the mini split (Motional): CC BY-NC-SA 4.0 with the nuScenes Terms of Use,
+  non-commercial use only
+- Argoverse 2 Sensor Dataset (Argo AI): CC BY-NC-SA 4.0, non-commercial use only
+- MAN TruckScenes, the mini split (MAN Truck & Bus SE): CC BY-NC-SA 4.0, non-commercial
+  use only
+- Zenseact Open Dataset (ZOD) Sequences: CC BY-SA 4.0
+
+
+Values from the TartanDrive 2.0 toolkit
+=======================================
+
+containers/dataset_import/adapter_tartan.py holds the recording index and the camera
+calibration values of assets/files.yaml and calibration/ of castacks/tartan_drive_2.0
+(https://github.com/castacks/tartan_drive_2.0), under this licence:
+
+  MIT License
+
+  Copyright (c) 2023 matthewjsiv
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+
+Code adapted from other projects
+================================
+
+The directories below contain code ported or adapted from other projects (the AlpaSim
+patches, the map check, the map georeference and the default prompts of the world-model
+renderers from the Apache-2.0 NVlabs/alpasim and NVlabs/trajdata; the step rule of the
+a2e_robotics_1cam driver from the Apache-2.0 NVlabs/alpamayo2-edge-robotics; the camera profile
+of the Alpamayo 2 Edge rig from the Apache-2.0 NVlabs/alpamayo2-edge; the Cosmos3-Nano-Sim-Auto
+renderer image from the Dockerfile of the Apache-2.0 NVlabs/alpasim; the negative prompt of the
+Transfer presets from the Apache-2.0 nvidia-cosmos/cosmos-transfer2.5; the desktop console
+session from the MIT-0 aws-samples/sample-remote-aws-development-station; the Alpamayo action
+loop from the Apache-2.0 NVIDIA/TensorRT-Edge-LLM; the OmniDreams
+renderer image from the Dockerfiles of the Apache-2.0 NVIDIA/flashdreams; the retrieval
+metrics from the Apache-2.0 NVIDIA-Omniverse-blueprints/cosmos-dataset-search; the local console
+bundles Chart.js, Cytoscape.js and cytoscape-dagre, and the libraries bundled in them
+(@kurkle/color, dagre, graphlib; bin/pipeline-ui/NOTICE), under MIT, the IBM Plex and Open Sans
+fonts under the SIL Open Font License 1.1, and values derived from the Cloudscape design tokens under
+Apache-2.0), or name the upstream projects that their code uses. The text of the Apache License 2.0, which covers
+the Apache-2.0 files in them, is in LICENSES/Apache-2.0.txt. Each has its own NOTICE file:
+- scripts/NOTICE
+- scripts/autolabel/NOTICE
+- scripts/annotation/NOTICE
+- scripts/desktop/NOTICE
+- scripts/desktop/fiftyone/NOTICE
+- scripts/patches/NOTICE
+- scripts/sim_auto_renderer/NOTICE
+- scripts/transfer_ncore/NOTICE
+- scripts/alpamayo_export/NOTICE
+- scripts/omnidreams_renderer/NOTICE
+- scripts/alpasim_prompts/NOTICE
+- scripts/transfer_presets/NOTICE
+- containers/search/NOTICE
+- containers/search_runtime/NOTICE
+- bin/pipeline-ui/NOTICE

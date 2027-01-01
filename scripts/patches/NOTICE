@@ -1,0 +1,53 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- patches to upstream code (scripts/patches/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- AlpaSim (https://github.com/NVlabs/alpasim)
+  Apache License 2.0 (at pinned commit 0fceec9ebc91, LICENSE checked 2026-12-08) --
+  alpasim-0fceec9e-scene-edit.patch is a diff against AlpaSim 0fceec9ebc917a7f910811b677739ddebbabba51,
+  modified by Amazon: it changes the AlpaSim files sensorsim.proto, runtime config.py,
+  unbound_rollout.py, event_loop.py, runtime_context.py, services/sensorsim_service.py, driver
+  schema.py, models/alpamayo_base.py, models/alpamayo2_model.py, models/alpamayo2_edge_model.py and
+  runtime tests/test_validation.py,
+  and adds tests/test_scene_edit.py and tests/test_nav_text_override.py. The patched files remain
+  under the Apache License 2.0; the modified and added parts carry a "modified by Amazon" comment.
+  AlpaSim itself is not vendored: it is cloned at run time and the patch is applied only with
+  SCENE_EDIT=1, RENDERER=recorded or the logged-history patch below (scripts/scene_edit.sh,
+  scripts/log_replay.sh).
+  alpasim-0fceec9e-logged-history.patch is a diff against AlpaSim 0fceec9ebc917a7f910811b677739ddebbabba51
+  with the scene-edit patch applied, modified by Amazon: it changes the AlpaSim files
+  src/runtime/alpasim_runtime/config.py, unbound_rollout.py and event_loop.py (a SimulationConfig
+  field ego_history_us seeds the rollout's ego history with the recorded poses before the rollout
+  start). The patched files remain under the Apache License 2.0; the modified parts carry a
+  "Modified by Amazon" comment. It is applied at run time only with EGO=logged and an Alpamayo 1,
+  1.5 or 2 driver, in the scene-edit worktree (scripts/log_replay.sh, scripts/run_alpasim.sh).
+  alpasim-0fceec9e-wrong-lane.patch is a diff against AlpaSim 0fceec9ebc917a7f910811b677739ddebbabba51,
+  modified by Amazon: it
+  changes the AlpaSim file src/eval/src/eval/scorers/offroad.py (the heading difference that
+  wrong_lane compares is wrapped to (-pi, pi]). The patched file remains under the Apache License
+  2.0; the modified parts carry a "Modified by Amazon" comment. It is applied at run time to every
+  AlpaSim checkout at that commit (scripts/alpasim_patches.sh; docs/alpasim-patches.md).
+  alpasim-0fceec9e-ftheta-rectify.patch is a diff against the same commit as the wrong-lane patch,
+  modified by Amazon: it
+  changes the AlpaSim file src/driver/src/alpasim_driver/rectification.py (a camera that gives only
+  pixeldist_to_angle_poly projects through a table of that polynomial). The patched file remains
+  under the Apache License 2.0; the modified parts carry a "Modified by Amazon" comment. It is
+  applied at run time to every AlpaSim checkout at that commit, as the wrong-lane patch is.
+  alpasim-0fceec9e-video-model-cameras.patch is a diff against the same commit as the wrong-lane
+  patch, modified by Amazon: it changes the AlpaSim file
+  src/runtime/alpasim_runtime/services/video_model_service.py (a video-model session logs the
+  calibration of each rendered camera, as the sensorsim service does). The patched file remains
+  under the Apache License 2.0; the modified parts carry a "Modified by Amazon" comment. It is
+  applied at run time only with RENDERER=omnidreams or RENDERER=sim-auto, after the wrong-lane
+  and ftheta-rectify patches (scripts/alpasim_patches.sh, scripts/run_alpasim.sh).
+  alpasim-0fceec9e-harmonizer.patch is a diff against the same commit as the wrong-lane patch,
+  modified by Amazon: it changes the AlpaSim files src/grpc/alpasim_grpc/v0/sensorsim.proto,
+  src/runtime/alpasim_runtime/config.py, src/runtime/alpasim_runtime/services/sensorsim_service.py
+  and src/runtime/alpasim_runtime/worker/main.py (each render request asks the NuRec renderer for
+  its Harmonizer, field apply_harmonizer). The patched files remain under the Apache License 2.0;
+  the modified parts carry a "Modified by Amazon" comment. It is applied at run time only with
+  HARMONIZER=1, after the wrong-lane and ftheta-rectify patches (scripts/alpasim_patches.sh,
+  scripts/run_alpasim.sh).
+  AlpaSim has no NOTICE file at 0fceec9e. The text of the Apache License 2.0 is in
+  ../../LICENSES/Apache-2.0.txt

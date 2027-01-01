@@ -1,0 +1,240 @@
+#!/bin/bash
+# =============================================================================
+# pai-cds: the Cosmos Dataset Search of this desktop (the Docker Compose stack of pai-install cds). Run it as ubuntu.
+#   pai-cds up                    start. It publishes only on 127.0.0.1 and first checks that no container reaches
+#                                 IMDS. It waits for the API and logs GPU memory to ~/pai-cds/logs/gpu-memory.log.
+#                                 It refuses a GPU that CDS cannot use; a failed start: ~/pai-cds/logs/up-failed.log
+#   pai-cds down                  stop (the index volumes stay; the LocalStack volume is removed)
+#   pai-cds status                the containers, published ports, volume sizes and GPU memory
+#   pai-cds sync PREFIX=clips/source=<s>/drive_id=<id>/ [COLLECTION=<id>]
+#                                 copy the clips (*.mp4) to the host as the desktop role (the data lake with
+#                                 [storage] data_lake_read = true, else the same key in the artifacts bucket), stage them in
+#                                 LocalStack, ingest (upstream cds CLI), unstage. Containers get no AWS keys. COLLECTION: first sync
+#   pai-cds search "<text>" [K=10] [RECONSTRUCT=1]  text search (POST /v1/collections/<id>/search; prints the JSON
+#                                 result. RECONSTRUCT=1 adds each hit's embedding, for FiftyOne's pai-cds-clips)
+#   pai-cds purge CONFIRM=1       delete the index (volumes) and the clip copies on the host
+# API: http://localhost:8890 (Swagger on /v1/docs), on 127.0.0.1 only. Run pai-cds down when you are done. Design:
+# docs/design/desktop-search-and-labels.md D1–D6
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+export PATH="$HOME/.local/bin:$PATH"
+DESKTOP_DIR="${PAI_DESKTOP_DIR:-/opt/desktop}"
+LIB="${PAI_LIB:-/usr/local/lib/pai}"
+PINS="${PAI_COMPOSE_PINS:-$DESKTOP_DIR/compose_pins.json}"
+CDS_HOME="$HOME/pai-cds"
+CDS_SRC="$HOME/src/cosmos-dataset-search"
+CDS_CLI="$CDS_SRC/.venv/bin/cds"   # the venv of upstream's make install
+F="$CDS_HOME/compose.json"
+P=pai-cds
+CDS_PORT=8890                      # must match the publish of compose_pins.json
+CDS_S3_BUCKET=cosmos-test-bucket   # upstream's localstack/init/create-bucket.sh
+CDS_MIN_FREE_GB="${CDS_MIN_FREE_GB:-20}"   # left free on / after a sync
+CDS_UP_WAIT_MIN="${CDS_UP_WAIT_MIN:-15}"
+BUCKET="${BUCKET:-$(cat /etc/desktop-bucket 2>/dev/null)}"
+die() { echo "ERROR: $*" >&2; exit 1; }
+# shellcheck disable=SC1091
+. "$DESKTOP_DIR/lib/compose_stack.sh" || die "cannot load $DESKTOP_DIR/lib/compose_stack.sh"
+
+CMD="${1:-}"
+[ $# -gt 0 ] && shift
+TEXT=""
+for a in "$@"; do   # KEY=VALUE arguments, as for make
+  case "$a" in
+    PREFIX=*|COLLECTION=*|K=*|CONFIRM=*|RECONSTRUCT=*) printf -v "${a%%=*}" '%s' "${a#*=}" ;;
+    *) TEXT="$a" ;;
+  esac
+done
+
+dc() { docker compose -p "$P" -f "$F" "$@"; }
+running() { docker ps -q --filter "label=com.docker.compose.project=$P" ${1:+--filter "label=com.docker.compose.service=$1"}; }
+
+state_get() {   # <key> of ~/pai-cds/state.json
+  python3 -I -c 'import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get(sys.argv[2]) or "")
+except (OSError, ValueError):
+    print("")' "$CDS_HOME/state.json" "$1"
+}
+state_set() {   # <key> <value> (an empty value removes the key)
+  python3 -I -c 'import json, os, sys
+p, k, v = sys.argv[1:4]
+try:
+    s = json.load(open(p))
+except (OSError, ValueError):
+    s = {}
+s.pop(k, None)
+if v:
+    s[k] = int(v) if k == "port" else v
+open(p + ".tmp", "w").write(json.dumps(s, sort_keys=True) + "\n")
+os.replace(p + ".tmp", p)' "$CDS_HOME/state.json" "$1" "$2"
+}
+
+# GPU memory of each stack container and of the whole GPU (D6).
+gpu_log() {   # <phase>
+  local out="$CDS_HOME/logs/gpu-memory.log" now apps c name pid
+  command -v nvidia-smi >/dev/null || return 0
+  now=$(date -u +%FT%TZ)
+  apps=$(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader,nounits 2>/dev/null)
+  for c in $(running); do
+    name=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$c" 2>/dev/null)
+    for pid in $(docker top "$c" -eo pid 2>/dev/null | awk 'NR > 1 {print $1}'); do
+      awk -F', *' -v p="$pid" -v n="$name" -v t="$now" -v ph="$1" '$1 == p {print t, ph, n, "pid=" p, "used_mib=" $2}' <<<"$apps"
+    done
+  done >> "$out"
+  nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null \
+    | awk -F', *' -v t="$now" -v ph="$1" '{print t, ph, "gpu", "used_mib=" $1, "total_mib=" $2}' >> "$out"
+}
+
+api_ready() {
+  local code c h
+  code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H 'Host: localhost' "http://127.0.0.1:$CDS_PORT/health")
+  [ "$code" = 200 ] || return 1
+  c=$(running cosmos-embed)
+  [ -n "$c" ] || return 1
+  h=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$c" 2>/dev/null)
+  [ "$h" = healthy ] || [ "$h" = none ]
+}
+
+cmd_up() {
+  local port probe i
+  cds_gpu_check || exit 1
+  [ -f "$F" ] || die "no $F: run pai-install cds first"
+  [ -n "$(ls -A "$HOME/.cache/cosmos-embed1" 2>/dev/null)" ] || die "no Cosmos Embed weights in ~/.cache/cosmos-embed1: run pai-install cds"
+  [ -d "$CDS_HOME/data" ] || die "no $CDS_HOME/data: run pai-install cds"
+  # In place of upstream's validate-env, which compose_guard.py drops.
+  if [ -z "$(running)" ]; then
+    for port in $CDS_PORT 4566; do
+      [ -z "$(ss -ltnH "sport = :$port")" ] || die "port $port is already in use on this desktop (sudo ss -ltnp 'sport = :$port')"
+    done
+  fi
+  probe=$(python3 -I "$LIB/compose_guard.py" get --stack cds --pins "$PINS" probe_image) || exit 1
+  compose_stack_up "$P" "$F" "$probe" || exit 1
+  echo "waiting for the CDS API and Cosmos Embed (up to $CDS_UP_WAIT_MIN min) …"
+  for i in $(seq 1 $((CDS_UP_WAIT_MIN * 12))); do
+    api_ready && break
+    [ "$i" = $((CDS_UP_WAIT_MIN * 12)) ] && { dc ps; dc logs --tail 20; die "CDS is not ready after $CDS_UP_WAIT_MIN min (it keeps running: pai-cds down stops it)"; }
+    sleep 5
+  done
+  state_set port "$CDS_PORT"
+  gpu_log up
+  echo "CDS: http://localhost:$CDS_PORT/v1/docs (Swagger; 127.0.0.1 only)"
+  echo "  clips in: pai-cds sync PREFIX=clips/source=<s>/drive_id=<id>/ [COLLECTION=<id>]; search: pai-cds search \"<text>\"; stop: pai-cds down"
+}
+
+cmd_down() {
+  [ -f "$F" ] || die "no $F: CDS is not installed (pai-install cds)"
+  dc down || die "docker compose down failed"
+  # LocalStack holds clips only during a sync. The index volumes stay.
+  docker volume rm -f "${P}_localstack_data" >/dev/null 2>&1
+  echo "CDS stopped (the index stays; pai-cds up starts it again)"
+}
+
+cmd_status() {
+  [ -f "$F" ] || die "no $F: CDS is not installed (pai-install cds)"
+  dc ps
+  echo; echo "volumes:"
+  docker system df -v 2>/dev/null | awk -v p="${P}_" 'index($1, p) == 1 {print "  " $1, $NF}'
+  echo "state: $(cat "$CDS_HOME/state.json" 2>/dev/null || echo none)"
+  [ -n "$(running)" ] && gpu_log status
+  echo "GPU memory (~/pai-cds/logs/gpu-memory.log, last lines):"
+  tail -n 12 "$CDS_HOME/logs/gpu-memory.log" 2>/dev/null | sed 's/^/  /'
+}
+
+cds_unstage() {
+  dc exec -T localstack awslocal s3 rm --recursive "s3://$CDS_S3_BUCKET/" --only-show-errors >/dev/null 2>&1 \
+    || echo "WARNING: could not empty s3://$CDS_S3_BUCKET/ in LocalStack (pai-cds down removes it)" >&2
+}
+
+cmd_sync() {
+  local prefix="${PREFIX:-}" col="${COLLECTION:-}" lake bucket listing rc size n free need
+  [[ "$prefix" =~ ^clips/([A-Za-z0-9._=-]+/)+$ ]] && [[ "/$prefix" != */../* ]] && [[ "/$prefix" != */./* ]] \
+    || die "PREFIX must be clips/<segment>/… and end with /, for example clips/source=<s>/drive_id=<id>/ ([A-Za-z0-9._=-] segments, no . or ..)"
+  [ -n "$col" ] || col=$(state_get collection)
+  [[ "$col" =~ ^[A-Za-z0-9_-]{1,128}$ ]] \
+    || die "no collection: create one at http://localhost:$CDS_PORT/v1/docs (POST /v1/collections), then pai-cds sync COLLECTION=<id> PREFIX=$prefix"
+  [ -f "$F" ] && [ -n "$(running localstack)" ] || die "CDS is not running: pai-cds up"
+  [ -x "$CDS_CLI" ] || die "no cds CLI at $CDS_CLI (pai-install cds)"
+  exec 9>"$CDS_HOME/sync.lock"
+  flock -n 9 || die "another pai-cds sync is running"
+  # The bucket of the clips (docs/search-tools.md).
+  lake=$(aws ssm get-parameter --name /pai-auto/base/data-lake-clips-bucket --query Parameter.Value \
+    --output text 2>/dev/null) || lake=""
+  bucket="${lake:-$BUCKET}"
+  [ -n "$bucket" ] || die "no artifacts bucket (/etc/desktop-bucket)"
+  # aws s3 ls returns 1 with no output for an empty prefix too.
+  listing=$(aws s3 ls --recursive "s3://$bucket/$prefix" 2>&1); rc=$?
+  if [ "$rc" != 0 ] && [ -n "$listing" ]; then
+    case "$listing" in
+      *AccessDenied*) [ -n "$lake" ] && die "AccessDenied on s3://$bucket/$prefix: deploy PhysicalAiAutoDesktop with [storage] data_lake_read = true" ;;
+    esac
+    die "cannot list s3://$bucket/$prefix: $listing"
+  fi
+  read -r size n <<<"$(awk '$4 ~ /\.mp4$/ {s += $3; n++} END {printf "%.0f %d\n", s, n}' <<<"$listing")"
+  [ "${n:-0}" -gt 0 ] || die "no .mp4 under s3://$bucket/$prefix"
+  # The host copy and the LocalStack copy are both on the root volume.
+  free=$(df -B1 --output=avail / | tail -1)
+  need=$(( 2 * size + CDS_MIN_FREE_GB * 1024 * 1024 * 1024 ))
+  [ "$free" -ge "$need" ] || die "$n clips ($((size / 1024 / 1024)) MiB) need $((need / 1024 / 1024 / 1024)) GiB free on /, $((free / 1024 / 1024 / 1024)) GiB left"
+  echo "copying $n clips ($((size / 1024 / 1024)) MiB) from s3://$bucket/$prefix …"
+  aws s3 sync "s3://$bucket/$prefix" "$CDS_HOME/data/$prefix" --exclude '*' --include '*.mp4' --only-show-errors \
+    || die "aws s3 sync failed"
+  # The LocalStack bucket holds only this sync's clips. Ingest from its root, so metadata.filename is the full key.
+  trap cds_unstage EXIT
+  cds_unstage
+  dc exec -T localstack awslocal s3 sync "/data/$prefix" "s3://$CDS_S3_BUCKET/$prefix" --only-show-errors \
+    || die "cannot stage the clips in LocalStack"
+  gpu_log ingest-start
+  # The CLI gets LocalStack's test keys and must not use the desktop role's credentials.
+  env -u AWS_PROFILE -u AWS_SESSION_TOKEN AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+      AWS_EC2_METADATA_DISABLED=true AWS_ENDPOINT_URL=http://localstack:4566 \
+      "$CDS_CLI" ingest files "s3://$CDS_S3_BUCKET/" --collection-id "$col" --extensions .mp4 \
+    || die "cds ingest failed (is the cds CLI pointed at http://localhost:$CDS_PORT? docs/search-tools.md)"
+  gpu_log ingest
+  state_set collection "$col"
+  echo "ingested $n clips from s3://$bucket/$prefix into collection $col (host copy: $CDS_HOME/data/$prefix)"
+}
+
+cmd_search() {
+  local k="${K:-10}" rec="${RECONSTRUCT:-0}" col
+  [ -n "$TEXT" ] || die 'usage: pai-cds search "<text>" [K=10] [RECONSTRUCT=1]'
+  [[ "$k" =~ ^[0-9]+$ ]] && [ "$k" -ge 1 ] && [ "$k" -le 100 ] || die "K must be 1-100"
+  case "$rec" in 0|1) ;; *) die "RECONSTRUCT must be 0 or 1" ;; esac
+  col=$(state_get collection)
+  [ -n "$col" ] || die "no collection yet: pai-cds sync COLLECTION=<id> PREFIX=clips/source=<s>/drive_id=<id>/"
+  python3 -I -c 'import json, sys, urllib.error, urllib.request
+port, col, text, k, rec = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5] == "1"
+body = json.dumps({"query": [{"text": text}], "top_k": k, **({"reconstruct": True} if rec else {})}).encode()
+req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/collections/{col}/search", data=body, method="POST",
+                             headers={"Host": "localhost", "Content-Type": "application/json"})
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+try:
+    with opener.open(req, timeout=120) as r:
+        print(json.dumps(json.load(r), indent=1))
+except urllib.error.HTTPError as e:
+    body = e.read()[:500].decode(errors="replace")
+    sys.exit(f"CDS answered {e.code}: {body}")
+except OSError as e:
+    sys.exit(f"CDS is not reachable on 127.0.0.1:{port} ({e}): pai-cds up")' "$CDS_PORT" "$col" "$TEXT" "$k" "$rec"
+}
+
+cmd_purge() {
+  [ "${CONFIRM:-0}" = 1 ] || die "pai-cds purge deletes the index (Docker volumes) and the clip copies in $CDS_HOME/data: run it with CONFIRM=1"
+  [ -f "$F" ] && { dc down -v --remove-orphans || die "docker compose down failed"; }
+  docker volume ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker volume rm -f >/dev/null
+  [ -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$P")" ] || die "a $P volume is still present"
+  rm -rf "$CDS_HOME/data" && ( umask 077; mkdir -p "$CDS_HOME/data" ) || die "cannot empty $CDS_HOME/data"
+  state_set collection ""
+  echo "CDS index and clip copies deleted"
+}
+
+case "$CMD" in
+  up) cmd_up ;;
+  down) cmd_down ;;
+  status) cmd_status ;;
+  sync) cmd_sync ;;
+  search) cmd_search ;;
+  purge) cmd_purge ;;
+  *) sed -n '3,17p' "$0"; exit 1 ;;
+esac

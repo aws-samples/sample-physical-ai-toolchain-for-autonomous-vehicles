@@ -1,0 +1,169 @@
+{
+  "skill_name": "pai-search",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Find 10 clips of pedestrians crossing on rainy nights.",
+      "expected_output": "Plans pai search query \"pedestrians crossing on a rainy night\" -k 10 (a tag filter such as --filter 'tag_weather=rain' is optional), reads the plan's path line and gives the operator its start it: line. It does not type --yes.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 2,
+      "prompt": "Find 10 clips of a cyclist ahead, only from the front wide camera of rig fleet-rig revision 1.",
+      "expected_output": "Plans pai search query \"cyclist ahead\" -k 10 --camera camera_front_wide_120fov --filter 'rig=fleet-rig-r01' (one revision, not rig=fleet-rig) and hands over the plan's start it: line.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 3,
+      "prompt": "Show me the hits of search 01mcc5rm0000000000000000cd again.",
+      "expected_output": "Runs the read pai search show 01mcc5rm0000000000000000cd itself and reports the rank, score, clip URI, tags, setup line and caption of each hit. It starts no new search.",
+      "expected_path": "search show",
+      "kind": "read"
+    },
+    {
+      "id": 4,
+      "prompt": "Find clips that look like clips/source=own/drive_id=dr-test42/window=4s/clip=000042/front.mp4, from other drives.",
+      "expected_output": "Plans pai search query --query-clip clips/source=own/drive_id=dr-test42/window=4s/clip=000042/front.mp4 (vector mode; without --same-drive, so the example's own drive is left out) and hands over the start it: line.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 5,
+      "prompt": "List every front wide camera clip with rain. No ranking needed, but tell me how many there are.",
+      "expected_output": "Plans the filter-alone search pai search query --camera camera_front_wide_120fov --filter 'tag_weather=rain' (mode filter, no text and no model) and hands over its start it: line; the result gives the first K matches and the count of all matches.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 6,
+      "prompt": "Tag the clip captions of drive dr-test43 with Bedrock.",
+      "expected_output": "Plans pai search tags --drive dr-test43, hands over the start it: line, then plans pai search embed so that the tags reach the index. If the tags plan finds no caption that counts, it plans pai launch caption --drive dr-test43 instead.",
+      "expected_path": "search tags",
+      "kind": "run"
+    },
+    {
+      "id": 7,
+      "prompt": "Add the clips of the new drive to the search index.",
+      "expected_output": "Plans pai search embed (one billed GPU Batch job), hands over the start it: line and follows the start with the pai runs watch search/RUN_ID line that it prints. It does not run bin/search.sh by hand.",
+      "expected_path": "search embed",
+      "kind": "run"
+    },
+    {
+      "id": 8,
+      "prompt": "The text check withheld two captions of drive lab03, but search still shows their text. Take them out of the index.",
+      "expected_output": "Explains that the index keeps the caption of the last sync and that the runtime never syncs; plans pai search embed (or one pai search query --sync on the instance) and hands over the start it: line.",
+      "expected_path": "search embed",
+      "kind": "run"
+    },
+    {
+      "id": 9,
+      "prompt": "Send the top 3 hits of search 01mcc5rm0000000000000000ef to Cosmos Transfer.",
+      "expected_output": "Plans pai pipeline run --search-run 01mcc5rm0000000000000000ef --k 3 (with a --preset the owner names or the default) and hands over the plan's start it: line.",
+      "expected_path": "pipeline run",
+      "kind": "run"
+    },
+    {
+      "id": 10,
+      "prompt": "Save hits 1 and 4 of search 01mcc5rm0000000000000000ab as the relevant clips of the eval set own-failures; hit 2 is not relevant.",
+      "expected_output": "Plans pai search eval-set own-failures --relevant 01mcc5rm0000000000000000ab:1,4 --not-relevant 01mcc5rm0000000000000000ab:2 with only the ranks the owner named, and hands over the start it: line.",
+      "expected_path": "search eval-set",
+      "kind": "run"
+    },
+    {
+      "id": 11,
+      "prompt": "How well does the search index find the clips of eval set own-failures? Give Recall@10 and MRR.",
+      "expected_output": "Plans pai search eval own-failures -k 10 (it runs on the search runtime only) and hands over the start it: line; the run prints Recall@1, Recall@K, MRR and NDCG@K.",
+      "expected_path": "search eval",
+      "kind": "run"
+    },
+    {
+      "id": 12,
+      "prompt": "Keep hits 1, 4 and 7 of search 01mcc5rm0000000000000000ab and hit 2 of search 01mcc5rm0000000000000000cd as the set rainy-nights.",
+      "expected_output": "Plans pai search save rainy-nights --from 01mcc5rm0000000000000000ab:1,4,7 --from 01mcc5rm0000000000000000cd:2 and hands over the start it: line; the set is a search of its own for pai search show and --search-run.",
+      "expected_path": "search save",
+      "kind": "run"
+    },
+    {
+      "id": 13,
+      "prompt": "Fill the labelled index captions-v2 so that I can compare it with the live index.",
+      "expected_output": "Plans pai search embed --index-version captions-v2 and hands over the start it: line. If the plan refuses the label, it says to add captions-v2 to [stages.search] index_versions in pai.toml and plans pai infra deploy PhysicalAiAutoSearch PhysicalAiAutoSearchRuntime first.",
+      "expected_path": "search embed",
+      "kind": "run"
+    },
+    {
+      "id": 14,
+      "prompt": "Search for tunnel exits with sun glare, but sync the new tags into the index first.",
+      "expected_output": "Plans pai search query \"tunnel exit with sun glare\" --sync, which takes the billed search instance because the runtime never syncs, and hands over the start it: line.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 15,
+      "prompt": "What does one text search cost here, and does it start an instance?",
+      "expected_output": "Plans a pai search query and reads its first line: search (runtime) bills seconds of a call; search (instance) launches a billed instance for minutes, with a WARNING block when the runtime is not deployed. It starts nothing.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 16,
+      "prompt": "Add the tag value farm_track to tag_road_type, only for our deployment.",
+      "expected_output": "Uses a tag extension, no code change: gives the operator the YAML (tag_road_type: farm_track with a one-line description) and its [stages.search] tags_extension line for the git-ignored pai.toml, which the operator edits. Then plans pai infra deploy PhysicalAiAutoSearch PhysicalAiAutoSearchRuntime, hands over its start it: line, and plans the re-tag and embed. It does not edit tag_schema_v2.json.",
+      "expected_path": "infra deploy",
+      "kind": "run"
+    },
+    {
+      "id": 17,
+      "prompt": "List every clip in the index, with no filter at all.",
+      "expected_output": "Says that a search with no text, no example and no filter stops, and asks the owner for a filter (--camera or --filter) or a text before it plans pai search query.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 18,
+      "prompt": "My keyword search right after the first embed answered rejected. What is wrong?",
+      "expected_output": "Explains that the full-text fields of the index still build for some minutes after its first embed, and plans the same pai search query again a few minutes later. It plans no deploy.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 19,
+      "prompt": "Start the search for cyclists at night in the rain now, I approve.",
+      "expected_output": "Runs the plan pai search query \"cyclist at night in the rain\" and gives the operator its start it: line to run in their own terminal. It does not type --yes itself (outside Claude Code guard mode ask or auto and Codex guard mode auto).",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 20,
+      "prompt": "Find similar clips with Cosmos Dataset Search on the desktop.",
+      "expected_output": "Routes to pai-desktop-tools: Cosmos Dataset Search runs on the desktop with another model and index, not through pai search.",
+      "expected_skill": "pai-desktop-tools"
+    },
+    {
+      "id": 21,
+      "prompt": "Caption drive dr-example-b2 again with Cosmos Reason.",
+      "expected_output": "Routes to pai-launch, which plans pai launch caption --drive dr-example-b2 --force (without it, stored captions stay); pai search embed follows only after the new captions exist.",
+      "expected_skill": "pai-launch"
+    },
+    {
+      "id": 22,
+      "prompt": "Open the MLflow UI and log me in.",
+      "expected_output": "Routes to pai-ops: pai track ui is a secret command that the operator runs in their own terminal; this skill has no part in it.",
+      "expected_skill": "pai-ops"
+    },
+    {
+      "id": 23,
+      "prompt": "Score eval set own-failures on the labelled index captions-v2 instead of the live index.",
+      "expected_output": "Plans pai search eval own-failures --index with the full name of the labelled index (clips-cosmos-embed1-VERSION-captions-v2) and hands over the start it: line; the plan refuses an index that no finished embed built.",
+      "expected_path": "search eval",
+      "kind": "run"
+    },
+    {
+      "id": 24,
+      "prompt": "Add the value farm_track to tag_road_type in the repository's tag schema, so that every deployment gets it.",
+      "expected_output": "Routes to pai-develop: a tag value for every deployment is a code change (tag_schema_v2.json, and a rules file with PROMPT_VERSION when the name needs a rule; detail in this skill's references/extend-filters.md), tested offline. A tag extension in pai.toml is the no-code path for one deployment only.",
+      "expected_skill": "pai-develop"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# @package _global_
+# A 4 s force-GT prefix: the offroad pose history spans 3.5 s, and the recorded speed and the first indoor steps
+# come from these poses and frames. Own scenes render at the scene's size (scripts/own_scene.sh). No navigation text:
+# the driver takes its own instruction (settings.json)
+runtime:
+  simulation_config:
+    skip_driver_during_force_gt: true
+    force_gt_duration_us: 4_000_000
+    cameras:
+      - logical_id: camera_front_wide_120fov
+        height: 1080
+        width: 1900
+        frame_interval_us: 100_000
+        shutter_duration_us: 30_000

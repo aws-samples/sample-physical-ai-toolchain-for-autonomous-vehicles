@@ -1,0 +1,14 @@
+# Example split of your drives for the starter libraries own-path, own-map and own-actors (placeholders). The drive
+# is the catalogue drive ID (pai data catalog list). List every form of its scenes: its NuRec runs and its NCore
+# copies. A whole drive sits in one set, and a Transfer variant goes under its source drive. Put about 60-70 % of the
+# drives in train, 10-15 % in validation and 20-25 % in gold, with at least the gold drives of your tier
+# (docs/flywheel-ops.md, "Starter libraries for scenes from your drives"). Keep the gold set sealed for the whole
+# study.
+# Here: the first NuRec run of each gold drive has no actor tracks; the second has them (for own-actors).
+drive,set,scene
+own-drive-a,train,nurec:01hz8q3m7k9v2x4n6p5r1s0wa1
+own-drive-b,validation,nurec:01hz8q3m7k9v2x4n6p5r1s0wb1
+own-drive-c,gold,nurec:01hz8q3m7k9v2x4n6p5r1s0wc1
+own-drive-c,gold,nurec:01hz8q3m7k9v2x4n6p5r1s0wc2
+own-drive-d,gold,nurec:01hz8q3m7k9v2x4n6p5r1s0wd1
+own-drive-d,gold,nurec:01hz8q3m7k9v2x4n6p5r1s0wd2

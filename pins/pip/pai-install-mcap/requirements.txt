@@ -1,0 +1,5 @@
+# pai-install mcap on the desktop (the export of pai-mcap: the protobuf of the Foxglove messages; protobuf is its
+# runtime)
+mcap==1.5.0
+foxglove-schemas-protobuf==0.4.0
+protobuf==6.33.6

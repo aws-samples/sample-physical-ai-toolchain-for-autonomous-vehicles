@@ -1,0 +1,101 @@
+# --- AWS CDK ---------------------------------------------------------------
+cdk.out/
+.cdk.staging/
+# cdk.context.json is the CLI's lookup cache (AZ lists keyed by account ID). Not tracked: it is regenerated
+# on the first synth with credentials and would publish the deploying accounts' IDs
+cdk.context.json
+
+# --- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+.eggs/
+build/
+dist/
+pip-wheel-metadata/
+.venv/
+.venv-tracking/
+# make bootstrap: the pinned uv, one directory per version (tools/bootstrap.py)
+.venv-tools/
+venv/
+env/
+.python-version
+# Except the Python version of each pinned pip set: Dependabot reads pins/pip/<set>/.python-version
+!pins/pip/*/.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# --- Node.js ---------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.yarn/
+*.tsbuildinfo
+# Root lockfile: the repo has no package.json; `npx cdk` creates an empty one. Remove this line
+# when a package.json (e.g. pinning aws-cdk) is added.
+/package-lock.json
+
+# --- Secrets & local environment -------------------------------------------
+# private identifiers for tests/test_repo_hygiene.py (never commit)
+tests/.scrub_identifiers.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Logs & local artifacts ------------------------------------------------
+*.log
+build.log
+*.tmp
+
+# --- Editors / OS / tools --------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+# draw.io desktop autosave / lock files
+*.dtmp
+.$*.bkp
+*.swo
+*~
+# Kiro CLI: only the shared skills, steering and the guard hook are tracked (AGENTS.md "Kiro")
+.kiro/*
+!.kiro/skills/
+!.kiro/steering/
+!.kiro/hooks/
+
+# Claude Code: only the shared settings that run the agent guard are tracked (AGENTS.md "Agent guard")
+.claude/*
+!.claude/settings.json
+!.claude/skills/
+
+# Local scratch files
+tmp/
+# The default destination of pai desktop pull: a desktop's saved workspace (its untracked files, a diff)
+desktop-workspace/
+# Local logs of browser automation (large, never tracked)
+telemetry/
+# The rules of the pre-commit Semgrep hook (tools/semgrep_rules.py fetches them)
+.semgrep-rules/
+.semgrep-rules.tmp/
+# The Impeccable design skill's local files (critique reports, its config)
+.impeccable/
+
+# --- The deployment settings ---------------------------------------------
+# pai.toml holds one deployment's settings (pai config init writes it from pai.example.toml; docs/adr/ADR-009)
+pai.toml

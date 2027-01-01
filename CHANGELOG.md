@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [0.1.0] - 2027-01-01
+
+### Added
+
+- A sample AWS CDK app and the operator CLI `pai` for the autonomous vehicle and ADAS data loop in one AWS account,
+  from drive recordings to closed-loop simulation, with NVIDIA Cosmos, NVIDIA Omniverse NuRec, NVIDIA Alpamayo and
+  NVIDIA AlpaSim ([README](README.md)). `pai` shows the plan of every billed step before the step starts, and
+  `pai ui` shows the runs, logs and outputs of each stage on a local page.
+- The stages and tools of [Toolchain components](README.md#toolchain-components).
+- Settings in `pai.toml` ([pai.example.toml](pai.example.toml)).

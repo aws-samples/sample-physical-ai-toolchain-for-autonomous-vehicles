@@ -1,0 +1,66 @@
+/* The instrument theme (pai ui --theme instrument): a panel of matte plates, dark only, AWS orange for the main
+   actions, IBM Plex. It sets every theme variable of app.css (the list at the top of app.css); a theme sets them all
+   (tests/test_pipeline_ui.py). Colour marks only what needs a look and the main actions; status uses marks (○ △ ×)
+   and words (never colour alone). */
+
+/* --- Fonts: IBM Plex (bundled, OFL-1.1, loaded from /fonts/ as 'self'; a face loads only when this theme uses it) */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 300; font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+
+:root[data-theme="instrument"] {
+  /* Surfaces: chassis (ground), plate (holds readouts), well (logs, commands), raised (only what overlaps) */
+  --chassis: #16191C; --plate: #1D2024; --well: #121417; --raised: #272B30; --raised-hover: #31363B;
+  /* Only the line's face is a slightly lighter anodised colour (the instrument's face). Scale grey on it is 5.04:1 */
+  --face: #212529;
+  --pop-bg: var(--raised); --pop-border: var(--engraving); --backdrop: rgb(18 20 23 / .78);
+  /* Engraved rules (decoration; meaning never depends on them alone) */
+  --line: #4C5258; --engraving: #383D43; --faint: #2A2E33; --edge: #6E7479; --plate-edge: #2C3136;
+  /* Three text levels. White is for headings, legends and secondary buttons */
+  --legend: #E6E3DC; --legend2: #B3B6B8; --scale: #8F9498; --heading: var(--legend);
+  /* Primary colour (AWS orange): only main actions, the current station's bar, focus, the selected menu item and a
+     hovered link. Never for status */
+  --primary: #FF9900; --primary-hover: #FFAD33; --on-primary: #16191F; --focus: var(--primary); --logo: var(--primary);
+  /* Links are white with an underline (Control edge); primary colour on hover. Quiet buttons are Legend 2 */
+  --link: var(--legend); --link-line: var(--edge); --link-hover: var(--primary); --quiet: var(--legend2);
+  /* A secondary button has a white outline and white text (a grey outline looks disabled) */
+  --btn-fg: var(--legend); --btn-bg: transparent; --btn-border: var(--legend); --btn-border-width: 1px;
+  --btn-hover-fg: var(--legend); --btn-hover-bg: var(--raised); --btn-hover-border: var(--legend);
+  --field-bg: var(--well); --field-border: var(--edge); --field-focus: var(--legend);
+  /* Lamps: status only. caution is a light yellow (colour-blind types can tell it from orange and coral; 12.1:1 on a
+     plate, ink on it 13.1:1). The square billed lamp uses it too (squares are never status). Success is a quiet grey */
+  --run: #8DBBE8; --fault: #F2907F; --caution: #E8E27C; --ok: var(--legend2); --ink: #16191F;
+  --caution-hover: #F0EBA0; --fault-hover: #F6A698;
+  /* Badges on a video frame: the plate's text levels on a dark ground */
+  --badge-bg: rgb(18 20 23 / .84); --badge-fg: var(--legend); --badge-fg2: var(--legend2);
+  --sans: "IBM Plex Sans", "Hiragino Sans", "Noto Sans CJK JP", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Hiragino Sans", monospace;
+  /* The scale numbers and the page title are Plex Sans Light (an instrument scale) */
+  --weight-light: 300; --weight-strong: 500; --weight-bold: 600; --weight-label: 400;
+  --font-h1: 300 36px/44px var(--sans); --h1-tracking: -.01em; --font-h2: 500 16px/24px var(--sans);
+  --font-title: 300 24px/32px var(--sans); --font-legend: 500 12px/16px var(--sans);
+  /* Labels and legends are 12 px, code 13 px; light text on the dark plates is antialiased (thinner strokes) */
+  --size-label: 12px; --line-label: 16px; --size-code: 13px; --weight-mono-strong: 500;
+  --smoothing: antialiased; --smoothing-moz: grayscale;
+  /* Modest corners */
+  --radius-button: 3px; --radius-field: 3px; --radius-plate: 6px; --radius-overlay: 6px; --radius-item: 3px;
+  --overlay: 0 8px 24px rgb(0 0 0 / .32); --overlay-up: 0 -8px 24px rgb(0 0 0 / .32);
+  /* The detail panel's facts: a label column (the instrument's dense readout) */
+  --facts-columns: 10rem minmax(0, 1fr); --facts-row-gap: 8px; --facts-pair-gap: 0px;
+  /* One mode: no light and dark button */
+  --mode-switch: off;
+  /* Status marks: the check sheet's ○ × △ */
+  --marks: sheet;
+  /* A heading's count without brackets */
+  --count-open: ""; --count-close: "";
+  color-scheme: dark;
+}

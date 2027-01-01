@@ -1,0 +1,18 @@
+{
+  "schema_version": "v1",
+  "enums": {
+    "tag_weather": ["clear", "overcast", "rain", "snow", "fog", "haze", "unknown"],
+    "tag_time_of_day": ["dawn", "morning", "midday", "afternoon", "dusk", "night", "unknown"],
+    "tag_road_type": ["highway", "urban", "suburban", "residential", "intersection", "roundabout", "parking", "rural", "unknown"],
+    "tag_ego_maneuver": ["straight", "left_turn", "right_turn", "lane_change_left", "lane_change_right", "stopping", "starting", "reversing", "u_turn", "stationary", "unknown"],
+    "tag_traffic_density": ["empty", "light", "moderate", "heavy", "unknown"]
+  },
+  "multi": {
+    "tag_critical_objects": ["pedestrian", "cyclist", "motorcycle", "truck", "bus", "emergency_vehicle", "construction_zone", "animal", "debris"],
+    "tag_risk_indicators": ["near_miss", "traffic_violation", "sudden_braking", "erratic_driver", "pedestrian_crossing", "occluded_object", "wrong_way", "red_light_run"],
+    "tag_infrastructure": ["traffic_light", "stop_sign", "yield_sign", "crosswalk", "lane_markings", "median", "guardrail", "speed_bump", "toll_booth"]
+  },
+  "booleans": ["tag_has_pedestrians", "tag_has_cyclists", "tag_has_vulnerable_road_users"],
+  "integers": {"tag_scene_complexity": [1, 10]},
+  "text": {"tag_description_one_line": 150}
+}

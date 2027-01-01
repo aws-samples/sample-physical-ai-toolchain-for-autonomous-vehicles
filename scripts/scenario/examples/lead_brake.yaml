@@ -1,0 +1,25 @@
+# scripts/openscenario_examples/lead_brake.xosc as a spec. The brake starts after AlpaSim's force-GT window.
+scenario:
+  name: lead_brake
+  description: The car 30 m ahead in the ego lane brakes to a stop at 6 m/s2
+  length_s: 10
+map:
+  template: straight_2lane
+ego:
+  lane: 1
+  start_m: 50
+  speed_mps: 15
+actors:
+  - name: Lead
+    type: car
+    lane: same
+    ahead_m: 30
+    speed_rel_mps: 0
+events:
+  - name: LeadBrake
+    actor: Lead
+    when: {time_s: 4}
+    do: stop
+    decel_mps2: 6
+expect:
+  kind: lead_brake

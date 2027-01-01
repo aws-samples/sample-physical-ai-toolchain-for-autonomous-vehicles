@@ -1,0 +1,7 @@
+[Unit]
+Description=Physical AI desktop: enforce the hard limit (DESKTOP_HOURS)
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/desktop/guard.sh

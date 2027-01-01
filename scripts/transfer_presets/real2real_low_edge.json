@@ -1,0 +1,21 @@
+{
+  "name": "real2real_low_edge",
+  "description": "Clear day, low edge weight with a segmentation control",
+  "odd": ["weather=clear"],
+  "attribute": {
+    "question": "What is the weather in this video?",
+    "options": ["clear", "rain", "snow", "fog"],
+    "expected": "clear",
+    "odd_key": "weather"
+  },
+  "prompt": "Dashcam video driving on a clear day, natural daylight, realistic colors and textures of the road, vehicles, buildings and vegetation, sharp details, photorealistic cinematic",
+  "negative_prompt": "The video captures a game playing, with bad crappy graphics and cartoonish frames. It represents a recording of old outdated games. The lighting looks very fake. The textures are very raw and basic. The geometries are very primitive. The images are very pixelated and of poor CG quality. There are many subtitles in the footage. Overall, the video is unrealistic at all. Vehicles disappearing.",
+  "guidance": 3,
+  "edge": {
+    "control_weight": 0.15
+  },
+  "seg": {
+    "control_weight": 0.4,
+    "control_prompt": "car, truck, person, animal, road, sidewalk, building, wall, door, floor, furniture, tree, grass, sky"
+  }
+}

@@ -1,0 +1,13 @@
+# The dataset import job of PhysicalAiAutoIngest ([stages.dataset-import] enabled = true, python:3.12-slim on
+# Fargate). imageio-ffmpeg bundles a static ffmpeg (the same version as ingest-split: the encode of the clips); numpy
+# and pillow are the same versions as ingest-ncore (an adapter reads .npy and JPEG files). An import with an NCore
+# conversion also installs the ncore-torch and ingest-ncore sets (stacks/ingest_stack.py _fargate_job ncore_if). defusedxml is the map-tools
+# set's version: scripts/map_check.py checks the map.xodr of an imported drive (containers/dataset_import/dataset_maps.py).
+# pyarrow is the ingest-ncore version: the PhysicalAI-AV adapter reads clip_index.parquet and each camera's
+# timestamps.parquet
+imageio-ffmpeg==0.6.0
+numpy==1.26.4
+pillow==13.0.0
+boto3==1.43.114
+defusedxml==0.7.1
+pyarrow==25.0.1

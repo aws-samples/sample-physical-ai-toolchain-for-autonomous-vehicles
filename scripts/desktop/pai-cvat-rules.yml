@@ -1,0 +1,35 @@
+# pai-cvat-rules.yml: the traefik rules of the desktop's CVAT, with the file provider (no Docker socket). Another Host
+# gives 404. cvat and cvat-ui copy the labels of upstream's docker-compose.yml: copy them again when the pin moves.
+# pai-register-block denies sign-up with 403: its sourceRange matches no client. An empty sourceRange makes no
+# middleware, and sign-up would work (docs/design/desktop-search-and-labels.md D9).
+http:
+  routers:
+    cvat-ui:
+      entryPoints: [web]
+      rule: "Host(`localhost`)"
+      priority: 10
+      service: cvat-ui
+    cvat:
+      entryPoints: [web]
+      rule: "Host(`localhost`) && (PathPrefix(`/api/`) || PathPrefix(`/static/`) || PathPrefix(`/admin`) || PathPrefix(`/django-rq`))"
+      priority: 20
+      service: cvat
+    pai-register-block:
+      entryPoints: [web]
+      rule: "Host(`localhost`) && PathPrefix(`/api/auth/register`)"
+      priority: 30
+      middlewares: [pai-deny-all]
+      service: cvat
+  middlewares:
+    pai-deny-all:
+      ipAllowList:
+        sourceRange: ["255.255.255.255/32"]
+  services:
+    cvat:
+      loadBalancer:
+        servers:
+          - url: "http://cvat_server:8080"
+    cvat-ui:
+      loadBalancer:
+        servers:
+          - url: "http://cvat_ui:8000"

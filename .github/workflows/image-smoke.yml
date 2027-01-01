@@ -1,0 +1,50 @@
+# Installs the pip pins and imports each Batch job's code on its pinned public Python image (tools/image_smoke.py). A
+# Dependabot move with no wheel for the image, or a broken import, fails here, not after a deploy. No NGC image. On
+# GitLab, run the tool by hand (docs/pinned-dependencies.md).
+name: image-smoke
+
+on:
+  pull_request:
+    paths:
+      - "pins/**"
+      - "stacks/**"
+      - "containers/**"
+      - "scripts/**"
+      - "app.py"
+      - "tools/image_smoke.py"
+      - ".github/workflows/image-smoke.yml"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+      # PYTHON_VERSION and CI_NODE_VERSION of pins/ci.toml
+      - id: pins
+        run: |
+          python3 -I stacks/pins.py ci.env > "$RUNNER_TEMP/ci.env"
+          . "$RUNNER_TEMP/ci.env"
+          echo "python=${PIN_PYTHON_VERSION:?no PIN_PYTHON_VERSION in ci.env}" >> "$GITHUB_OUTPUT"
+          echo "node=${PIN_CI_NODE_VERSION:?no PIN_CI_NODE_VERSION in ci.env}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: ${{ steps.pins.outputs.python }}
+      # For jsii, the synth of app.py
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1   # v7.1.0
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+      # pins/ci.toml [lock]
+      - run: 'pip install --require-hashes --only-binary :all: -r requirements-dev-lock.txt'
+      - run: python3 -I tools/image_smoke.py run

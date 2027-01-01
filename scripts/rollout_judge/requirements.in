@@ -1,0 +1,10 @@
+# Input of the venv of the rollout judge (scripts/run_rollout_judge.sh, docs/flywheel-ops.md "The rollout judge").
+# transformers loads Cosmos-Reason2-8B (Qwen3-VL, transformers 4.57 or newer) in-process; torchvision is its fast
+# video and image processing. Each version is the one of the export lock, which constrains the whole resolution, so the
+# judge resolves to a subset of that lock (one set of CUDA 13 wheels for the DLAMI and the SM120 of g7e).
+-c ../alpamayo_export/export-requirements.txt
+torch==2.13.0
+torchvision==0.28.0
+transformers==5.14.1
+numpy==2.2.6
+pillow==13.0.0

@@ -1,0 +1,46 @@
+# Trivy findings that tools/vuln_scan.py accepts until expired_at, each with its planned fix. After expired_at the vulns
+# workflow fails until the pin moves or the entry is checked and renewed. expired_at is at most a year ahead
+# (tests/test_vuln_scan.py). Triage: docs/pinned-dependencies.md.
+vulnerabilities:
+  # torch < 2.10.0 (the torch, ncore-torch and pcdet-torch sets, the search runtime lock: 2.6.0; anon: 2.9.1)
+  - id: CVE-2026-24747
+    statement: >-
+      Planned fix: torch 2.10.0 or later in the GPU sets and the search runtime lock, with the steps of
+      `pai pins show TORCH_PIP` (and NCORE_TORCH_PIP, PCDET_TORCH_PIP, ANON_PIP, SEARCH_RUNTIME_LOCK), then one run
+      of each stage that uses a set.
+    expired_at: 2027-02-21
+  # transformers < 5.x (the caption and embed sets, the search runtime lock: 4.57.6)
+  - id: CVE-2026-4372
+    statement: >-
+      Planned fix: transformers 5.25.0 or later, the same upgrade as CVE-2026-9856.
+    expired_at: 2027-02-21
+  - id: CVE-2026-5241
+    statement: >-
+      Planned fix: transformers 5.25.0 or later, the same upgrade as CVE-2026-9856.
+    expired_at: 2027-02-21
+  - id: CVE-2026-145808
+    statement: >-
+      Only the server of transformers (`transformers serve`), which nothing here starts. Planned fix: transformers
+      5.25.0 or later, the same upgrade as CVE-2026-9856.
+    expired_at: 2027-02-21
+  - id: CVE-2026-9856
+    statement: >-
+      Planned fix: transformers 5.25.0 or later in the caption and embed sets, the search runtime lock and the
+      Harmonizer lock (scripts/nurec_render/harmonizer-requirements.txt), then one run of each stage that uses them.
+    expired_at: 2027-02-21
+  # pyarrow < 26.0.1: the Brotli decoder that it bundles (the dataset-import, ingest-ncore and ingest-recording sets:
+  # 25.0.1; lineage: 26.0.0). purls: the entry accepts only these pins, not the other packages of the advisory
+  - id: CVE-2026-111497
+    purls:
+      - "pkg:pypi/pyarrow@25.0.1"
+      - "pkg:pypi/pyarrow@26.0.0"
+    statement: >-
+      A runner reaches the decoder only through a Brotli-compressed Parquet file. The dataset import reads only the
+      Parquet files of the NVIDIA PhysicalAI-AV repositories at their pinned commits (pins/pins.toml), and Feather
+      files, which have no Brotli codec. The NCore job reads only the Parquet files that the recording job writes
+      (Snappy). The recording jobs and the Lineage runner write Parquet files and read none. Planned fix: pyarrow
+      26.0.1 or later in the three Ingest sets, with numpy 2 in them and in the ncore-torch and ncore-pai sets that
+      an import with NCore installs with them (ingest-recording's comment: pyarrow 26 needs numpy 2 at import), and
+      26.0.1 in the lineage set with the next pin change, with the steps of `pai pins show <set>`, then one run of
+      each stage that uses a set. Until then, PAI_HF_DATASET_REV and HF_DATASET_REV stay at their commits.
+    expired_at: 2027-02-28

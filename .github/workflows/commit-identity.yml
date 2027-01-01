@@ -1,0 +1,74 @@
+# Each new commit and annotated tag may name only GitHub noreply addresses, trailers included. Only a push or a pull
+# request from a branch of the upstream repository fails. Forks get warnings, so the check never blocks a contributor.
+# The fix is always the identity, never a bypass (tools/commit_identity.py).
+name: commit-identity
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A pull request run checks the whole pull request again, so a newer one stops the older. A push run checks only its
+# own commits, so no other run may stop it
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  commit-identity:
+    # A branch or tag deletion has nothing to check
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The whole history: the range can start at any base, old head, branch or tag
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          # The tag by its name: with the event's commit, checkout writes a lightweight tag over an annotated one, and
+          # its tagger is gone
+          ref: ${{ github.ref_type == 'tag' && github.ref || '' }}
+      - env:
+          UPSTREAM: aws-samples/sample-physical-ai-toolchain-for-autonomous-vehicles
+          EVENT: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          strictness=--warn
+          if [ "$REPOSITORY" = "$UPSTREAM" ] && { [ "$EVENT" = push ] || [ "$HEAD_REPOSITORY" = "$UPSTREAM" ]; }; then
+            strictness=--strict
+          fi
+          status=0
+          if [ "$EVENT" = pull_request ]; then
+            set -- "$BASE_SHA..$HEAD_SHA"
+          elif [ "$REF_TYPE" = tag ]; then
+            # The tagger, then the tagged commits off the default branch, also when the tagger fails
+            echo "Checks the tag refs/tags/$REF_NAME ($strictness)"
+            python3 -I tools/commit_identity.py "$strictness" tags "refs/tags/$REF_NAME" || status=$?
+            set -- "origin/$DEFAULT_BRANCH..$AFTER"
+          elif [[ "$BEFORE" =~ ^0+$ ]]; then
+            # A new branch
+            set -- "origin/$DEFAULT_BRANCH..$AFTER"
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            set -- "$BEFORE..$AFTER"
+          else
+            # A force push whose old head the clone lacks: the pushed commits that no other branch or tag has
+            # (origin/<branch> is the pushed head itself)
+            set -- "$AFTER" --not --exclude="origin/$REF_NAME" --remotes=origin --tags
+          fi
+          echo "Checks the commits $* ($strictness)"
+          python3 -I tools/commit_identity.py "$strictness" range "$@" || status=$?
+          exit "$status"

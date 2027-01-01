@@ -1,0 +1,72 @@
+# Starter library for scenes from your drives without a map and without actor tracks (docs/flywheel-ops.md): path
+# following and progress only. Plan it with `pai pipeline library <file>` or `pai launch alpasim-batch <file>`. The
+# operator starts it with --yes. Every scene, start time and limit is a placeholder: they are the owner's.
+# One evidence profile per library (the plan's line: `evidence: ... no map, 0 tracks`). A scene with a map goes into
+# own-map.example.yaml and one with tracks into own-actors.example.yaml, so that NO_MAP and NO_ACTORS do not block a
+# relative gate.
+# Size it for your tier: smoke 3-5 scenarios, 1 rollout, every gate mark: advisory. Starter 30 or more gold scenarios
+# from 10 or more drives, 3 or fewer windows per drive.
+library:
+  name: own-path
+  version: 1            # raise on every change to a scenario, a driver entry or a gate
+  split: own-split.example.csv   # whole catalogue drives in train, validation or gold, relative to this file
+  set: gold             # every scenario's scene is in this set of the split
+defaults:
+  # A mono rig. With the four Alpamayo cameras: alpamayo1_5, the only driver that runs a trained Policy
+  drivers: [alpamayo1_5_1cam]
+  rollouts: 3           # 3 rollouts x 30 scenarios = 90 pairs per metric. Fewer than 10 is INSUFFICIENT_EVIDENCE
+  # types: [<instance-type>]   # one instance type on both sides of a relative gate
+
+gates:
+  - metric: progress_clipped_rel
+    min: 0.5            # placeholder: the owner's limit
+  - metric: dist_to_gt_trajectory
+    max: 1.0            # placeholder, metres
+  # max 0 fails a scenario on one event, and a required FAIL fails the batch. So event gates are advisory: the
+  # rate_delta rules of gate_policy decide them against a baseline
+  - metric: safety_monitor_triggered
+    max: 0
+    mark: advisory
+  - metric: plan_deviation
+    max: 1.0            # placeholder
+    mark: advisory
+  - metric: duration_frac_20s   # the evaluated share of each rollout (cut at the first event or 4 m off the path)
+    min: 0.5            # placeholder
+    mark: advisory
+  # No other road user: a collision gate would be NO_ACTORS, which fails the library. Declare it only
+  - metric: collision_at_fault
+    max: 0
+    mark: not_evaluated
+
+# Against a baseline batch of the same file, split seal and metric contract (--baseline <batch-run-id> or approved).
+# Event metrics take rate_delta with a margin: the pinned AlpaSim draws each rollout's seed at random, so new_events
+# with max_drop 0 fails on a chance event, and it counts only scenarios with no baseline event.
+gate_policy:
+  version: 1
+  defaults: {tier: required, max_drop: 0}
+  metrics:
+    progress_clipped_rel: {stat: mean_delta, max_drop: 0.05}                     # placeholder
+    dist_to_gt_trajectory: {tier: supporting, stat: mean_delta, max_drop: 0.2}   # placeholder, metres
+    safety_monitor_triggered: {stat: rate_delta, max_drop: 0.05}                 # placeholder rise of the rate
+
+runs:
+  # nurec:<run-id> of `pai launch nurec`, under a gold drive of the split. start_us: the start after the first rig
+  # pose. Pin the scene's bytes with sha256: (the usdz output of its NuRec run.json)
+  - id: drive-c-lane-keep
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc1"]
+    start_us: 500000
+    odd: [road_type=suburban, time_of_day=midday, weather=clear, ego_maneuver=straight, traffic_density=empty]
+  - id: drive-c-left-turn
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc1"]
+    start_us: 9000000
+    odd: [road_type=intersection, time_of_day=midday, weather=clear, ego_maneuver=left_turn, traffic_density=empty]
+  - id: drive-d-lane-keep
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wd1"]
+    start_us: 1000000
+    odd: [road_type=residential, time_of_day=afternoon, weather=overcast, ego_maneuver=straight]
+  # The log-to-sim gap of a scene: reported in consistency.csv, never gated. Its own Alpamayo (1, 1.5) drivers
+  - id: drive-c-lane-keep-realism
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc1"]
+    consistency: true
+    drivers: [alpamayo1_5_1cam]
+    odd: [road_type=suburban, time_of_day=midday, weather=clear, ego_maneuver=straight, traffic_density=empty]

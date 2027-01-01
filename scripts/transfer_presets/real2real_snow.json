@@ -1,0 +1,16 @@
+{
+  "name": "real2real_snow",
+  "description": "Heavy snow storm, snow-covered road (original Stage 5 prompt, verified on g7e / p5)",
+  "odd": ["weather=snow"],
+  "attribute": {
+    "question": "What is the weather in this video?",
+    "options": ["clear", "rain", "snow", "fog"],
+    "expected": "snow",
+    "odd_key": "weather"
+  },
+  "prompt": "Dashcam video, driving through a modern urban environment, winter with heavy snow storm, snow-covered road surface, trees and sidewalks covered in snow, overcast sky, falling snowflakes.",
+  "guidance": 3,
+  "edge": {
+    "control_weight": 1.0
+  }
+}

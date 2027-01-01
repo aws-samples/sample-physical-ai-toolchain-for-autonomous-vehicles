@@ -1,0 +1,2 @@
+# pai-install usd on the desktop (pxr of OpenUSD)
+usd-core==26.8

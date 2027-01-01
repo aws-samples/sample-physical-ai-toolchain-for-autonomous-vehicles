@@ -1,0 +1,41 @@
+# @package _global_
+# The six rig cameras in the order of upstream's camera IDs 0, 1, 2, 3, 5, 6. The 2.4 s force-GT prefix gives the
+# first plan its 2 s of frames with margin (docs/design/alpamayo2-edge.md D13)
+runtime:
+  simulation_config:
+    skip_driver_during_force_gt: true
+    # AlpaSim's runtime classifies the generated route and sends it as the navigation text
+    nav_instruction:
+      source: geometry
+    force_gt_duration_us: 2_400_000
+    cameras:
+      - logical_id: camera_cross_left_120fov
+        height: 1080
+        width: 1900
+        frame_interval_us: 100_000
+        shutter_duration_us: 30_000
+      - logical_id: camera_front_wide_120fov
+        height: 1080
+        width: 1900
+        frame_interval_us: 100_000
+        shutter_duration_us: 30_000
+      - logical_id: camera_cross_right_120fov
+        height: 1080
+        width: 1900
+        frame_interval_us: 100_000
+        shutter_duration_us: 30_000
+      - logical_id: camera_rear_left_70fov
+        height: 1080
+        width: 1900
+        frame_interval_us: 100_000
+        shutter_duration_us: 30_000
+      - logical_id: camera_rear_right_70fov
+        height: 1080
+        width: 1900
+        frame_interval_us: 100_000
+        shutter_duration_us: 30_000
+      - logical_id: camera_front_tele_30fov
+        height: 1080
+        width: 1900
+        frame_interval_us: 100_000
+        shutter_duration_us: 30_000

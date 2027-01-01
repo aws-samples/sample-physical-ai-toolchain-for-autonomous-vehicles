@@ -1,0 +1,11 @@
+# A target ODD for `pai data coverage --odd`: the data that each tag value needs (docs/datasets.md).
+# odd: a name, and optional match: the clips it judges (source, vehicle, rig: a value or a list).
+# require: a tag field (containers/search_tags/tag_schema_v2.json and the deployment's tag extension), then
+# {value: amount}. An amount is <n>h, <n>m or <n> windows.
+odd:
+  name: urban-day
+  match: {source: [own, nuscenes]}
+require:
+  tag_time_of_day: {afternoon: 2h, night: 30m}
+  tag_weather: {rain: 1h}
+  tag_road_type: {intersection: 200 windows}

@@ -1,0 +1,5 @@
+# The XML parser of scripts/map_check.py, map_georef.py and openscenario.py (OpenDRIVE maps, OpenSCENARIO files):
+# defusedxml refuses a DTD, entities and external references. scripts/fetch_verified.sh install_map_tools puts it in a
+# venv of the host's python3 on the GPU instances and the desktop. The CLI's environment has the same version
+# (pyproject.toml)
+defusedxml==0.7.1

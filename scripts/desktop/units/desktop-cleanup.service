@@ -1,0 +1,17 @@
+[Unit]
+Description=Physical AI desktop: delete the per-launch secrets, upload the log and save the repository workspace (bundle + diff) on shutdown, stop or terminate
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/bin/bash /opt/desktop/cleanup.sh
+# The only place the workspace is saved on the way down (the idle watcher, the hard-limit guard and session-ensure
+# only run shutdown). The per-launch SSM secrets are deleted first (both at once) and the ubuntu password is locked,
+# then the log is uploaded; the per-step timeouts in lib.sh (desktop_cleanup, desktop_backup_workspace) add up to
+# 300 s, and TimeoutStopSec leaves 30 s for the untimed git steps. A Spot interruption gives 2 minutes, so a large
+# workspace may be cut short there.
+TimeoutStopSec=330
+[Install]
+WantedBy=multi-user.target

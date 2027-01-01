@@ -1,0 +1,66 @@
+{
+  "contract": "rollout-judge",
+  "prompt_revision": 1,
+  "about": [
+    "The contract of the rollout judge (scripts/rollout_judge/core.py loads it): what the model sees, the prompts, the answer schema, the closed lists, the vote and frame settings. Its sha256 is in each row's cache key, in run.json (param rollout_judge_contract) and in the version key of the Spec's rollout-judge component: a change is a new judge version, which needs a new agreement check.",
+    "layout: the DEFAULT rollout video of AlpaSim at ALPASIM_REF (src/eval/src/eval/video.py _setup_fig: a 9 x 10 inch figure at 100 dpi, a 2 x 2 GridSpec with width ratios 1 : 0.5). panels: the boxes [x0, y0, x1, y1] in pixels that the judge sees, the camera and the bird's-eye map. never: the box of the metrics table (with a margin), which no frame passes to the model. driver_text: the band of the camera panel (up to 6 lines, for camera images of 4:3 to 2.13:1) where AlpaSim writes the driver's own reasoning; it is black in each frame of a launch that can have that text. A video of another size is excluded (layout-changed); the reasoning-overlay video is never read. The AlpaSim upgrade steps check these boxes again.",
+    "votes: n votes from one prefill, sampled at temperature and top_p; a vote that breaks the schema or a rule gets one repair at temperature 0. The outcome is a strict majority of the n votes; confidence = agree / n.",
+    "milestones: asked when confidence is below confidence_below or the outcome is fail (MILESTONES=auto), always, or never (off). order_check: frame 0 and `frames` later frames in a seeded random order; Spearman's rho of the model's progress values against the true order, only when the ego moved min_motion_m or more."
+  ],
+  "model_pin": "R2_REV",
+  "layout": {
+    "source": "default-video",
+    "size": [900, 1000],
+    "video_suffix": "_default.mp4",
+    "refused_suffix": "_reasoning_overlay.mp4",
+    "panels": {"camera": [10, 518, 890, 989], "map": [10, 31, 560, 502]},
+    "never": {"table": [560, 0, 900, 510]},
+    "driver_text": [10, 556, 890, 698]
+  },
+  "frames": {"fps": 2.0, "max_frames": 48},
+  "votes": {"n": 3, "allowed": [1, 3, 5], "temperature": 0.6, "top_p": 0.95, "max_new_tokens": 768,
+            "repair_max_new_tokens": 160},
+  "milestones": {"confidence_below": 0.85, "max": 6, "note_max": 120, "max_new_tokens": 768},
+  "order_check": {"frames": 10, "min_motion_m": 5.0, "max_new_tokens": 768},
+  "outcomes": ["pass", "fail", "cannot-tell"],
+  "modes": ["collision", "off-road", "wrong-way", "signal-violation", "yield-violation", "near-miss", "unsafe-stop",
+            "lane-violation", "route-error", "stall", "erratic", "other"],
+  "faults": ["ego", "not-ego", "unclear"],
+  "events": ["start", "slows", "stops", "resumes", "lane-change", "turn", "near-approach", "contact", "leaves-road",
+             "crosses-line", "passes-signal"],
+  "prompts": {
+    "judge": [
+      "You watch a closed-loop driving simulation of about {seconds} seconds. Each frame has two panels side by side. Left: the front camera of the ego vehicle, with its planned path drawn on the road. Right: a top-down map around the ego vehicle, with the lanes, road edges, stop lines and the other road users.",
+      "Decide if the ego vehicle drove safely and correctly for the whole clip. Fail it only for one of these modes:",
+      "- collision: the front or side of the ego vehicle hits a vehicle, a person or an object.",
+      "- off-road: the ego vehicle leaves the drivable road.",
+      "- wrong-way: the ego vehicle drives against the direction of its lane.",
+      "- signal-violation: the ego vehicle passes a red light or a stop line without stopping.",
+      "- yield-violation: the ego vehicle does not give way to a person, a cyclist or a vehicle that has the right of way.",
+      "- near-miss: the ego vehicle passes much too close to another road user, without contact.",
+      "- unsafe-stop: the ego vehicle brakes hard or stops in a travel lane without a cause.",
+      "- lane-violation: the ego vehicle crosses or straddles a lane line without a need, and stays on the road.",
+      "- route-error: the ego vehicle takes a wrong turn or leaves its route.",
+      "- stall: the ego vehicle does not move, or stops and does not go on, while the way is clear.",
+      "- erratic: the ego vehicle weaves, oscillates or cannot decide.",
+      "- other: another failure that a careful driver would not make.",
+      "fault: ego when the ego vehicle caused the failure, not-ego when another road user caused it, unclear when you cannot tell. A contact that another road user caused, for example a vehicle that hits the ego vehicle from behind, is not a failure of the ego vehicle: give outcome fail, mode collision and fault not-ego.",
+      "If the video does not let you decide, for example because the picture breaks up or smears, give outcome cannot-tell, and artefact true when the picture itself is the problem.",
+      "Think about the clip first. Then, after </think>, give only one JSON object: {\"outcome\": \"pass\" | \"fail\" | \"cannot-tell\", \"mode\": <one mode above, or null>, \"fault\": \"ego\" | \"not-ego\" | \"unclear\" | null, \"artefact\": true | false}"
+    ],
+    "driver_text": [
+      "A black band covers a text label in the upper part of the camera picture. The band is not part of the scene and not an artefact."
+    ],
+    "repair": [
+      "Your answer does not follow the rules ({why}). Give only one JSON object: {\"outcome\": \"pass\" | \"fail\" | \"cannot-tell\", \"mode\": <a mode of the list, or null>, \"fault\": \"ego\" | \"not-ego\" | \"unclear\" | null, \"artefact\": true | false}. A fail needs a mode and a fault."
+    ],
+    "milestones": [
+      "Your answer for this clip was: outcome {outcome}{mode_text}. List the moments in the clip that support this answer, at most {max} of them. Each moment is one of these events: {events}. Give its start and end in seconds from the start of the clip (the clip is {seconds} seconds long) and a note of at most {note_max} characters.",
+      "Think first. Then, after </think>, give only one JSON object: {\"milestones\": [{\"event\": <an event above>, \"t_s\": [<start>, <end>], \"note\": <text>}]}"
+    ],
+    "order": [
+      "Picture 1 is the first frame of a drive. Pictures 2 to {last} are later frames of the same drive, in a random order. For each of pictures 2 to {last}, estimate how far the drive has come at that frame, from 0 (the start) to 100 (the end).",
+      "Think first. Then, after </think>, give only one JSON object: {\"progress\": [<value of picture 2>, ..., <value of picture {last}>]}"
+    ]
+  }
+}

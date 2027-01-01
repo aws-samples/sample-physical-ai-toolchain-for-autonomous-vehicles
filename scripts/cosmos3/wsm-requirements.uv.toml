@@ -1,0 +1,10 @@
+# uv pip compile --config-file for wsm-requirements.txt (D10). Two sdists have a PKG-INFO older than Metadata-Version
+# 2.2, so uv would build them to resolve: this file gives their dependency metadata from each setup.py.
+[pip]
+index-url = "https://pypi.org/simple"
+dependency-metadata = [
+    # install_requires=['setuptools'], no python_requires
+    { name = "calmsize", version = "0.1.3", requires-dist = ["setuptools"] },
+    # install_requires=["typing ; python_version<'3.5'"]
+    { name = "antlr4-python3-runtime", version = "4.9.3", requires-dist = ["typing; python_version < '3.5'"] },
+]

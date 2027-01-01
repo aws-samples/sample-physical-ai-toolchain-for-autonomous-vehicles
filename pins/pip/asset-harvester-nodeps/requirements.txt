@@ -1,0 +1,3 @@
+# scripts/run_nurec.sh (HARVEST=1): diffusers 0.38.0 (CVE-2026-44513, CVE-2026-45804), installed with --no-deps over
+# the set asset-harvester.
+diffusers==0.38.0

@@ -1,0 +1,60 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "pai-agent-guard-shell",
+      "description": "The agent guard of AGENTS.md before every shell call (tools/kiro_guard.py runs tools/agent_guard.py). Only exit code 2 blocks in Kiro: `|| exit 2` turns a crash or a missing python3 into a block; it takes /usr/bin/python3 when that exists, not python3 from PATH, which can be the agent-writable .venv/bin.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "p=/usr/bin/python3; [ -x \"$p\" ] || p=python3; \"$p\" -I -S tools/kiro_guard.py || exit 2"
+      },
+      "timeout": 20
+    },
+    {
+      "name": "pai-agent-guard-write",
+      "description": "The agent guard before every file write, append, replace and delete (it denies edits of the guard and its hooks).",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "p=/usr/bin/python3; [ -x \"$p\" ] || p=python3; \"$p\" -I -S tools/kiro_guard.py || exit 2"
+      },
+      "timeout": 20
+    },
+    {
+      "name": "pai-agent-guard-read",
+      "description": "The agent guard before every file read (it denies reads of the desktop's secret files, /run/desktop/ and ~/.docker/config.json, and searches of the folders that hold them).",
+      "trigger": "PreToolUse",
+      "matcher": "read",
+      "action": {
+        "type": "command",
+        "command": "p=/usr/bin/python3; [ -x \"$p\" ] || p=python3; \"$p\" -I -S tools/kiro_guard.py || exit 2"
+      },
+      "timeout": 20
+    },
+    {
+      "name": "pai-agent-guard-code",
+      "description": "The agent guard before every call of the code tool, which can rewrite, rename and format files.",
+      "trigger": "PreToolUse",
+      "matcher": "code",
+      "action": {
+        "type": "command",
+        "command": "p=/usr/bin/python3; [ -x \"$p\" ] || p=python3; \"$p\" -I -S tools/kiro_guard.py || exit 2"
+      },
+      "timeout": 20
+    },
+    {
+      "name": "pai-agent-guard-aws",
+      "description": "The agent guard before Kiro's AWS tool, judged as the AWS CLI call it makes (CLI V3 3.2.0 has no such tool).",
+      "trigger": "PreToolUse",
+      "matcher": "^(use_aws|aws)$",
+      "action": {
+        "type": "command",
+        "command": "p=/usr/bin/python3; [ -x \"$p\" ] || p=python3; \"$p\" -I -S tools/kiro_guard.py || exit 2"
+      },
+      "timeout": 20
+    }
+  ]
+}

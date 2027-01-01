@@ -1,0 +1,13 @@
+# The build tools of the one sdist in the environment of the Alpamayo 2 Edge bench (scripts/alpamayo2edge_bench.sh;
+# docs/design/alpamayo2-edge.md D5). Upstream's uv.lock at A2E_REF has antlr4-python3-runtime 4.9.3 (a hydra-core
+# dependency) as an sdist only. The bench syncs the lock without it, installs setuptools and wheel from this file into
+# the venv, and then builds antlr4 from its sdist with --no-build-isolation. So the build code is pinned too. The
+# antlr4 hash is the sdist hash of upstream's uv.lock. The versions are those of scripts/cosmos3/wsm-requirements.txt.
+# To update: the version and the sha256 of the py3-none-any wheel (setuptools, wheel) or of the sdist (antlr4) from
+# https://pypi.org/pypi/<name>/<version>/json.
+setuptools==84.2.1 \
+    --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+wheel==0.48.0 \
+    --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab
+antlr4-python3-runtime==4.9.3 \
+    --hash=sha256:f224469b4168294902bb1efa80a8bf7855f24c99aef99cbefc1bcd3cce77881b

@@ -1,0 +1,47 @@
+# The source and licence records of nuScenes, for `pai data catalog import` (docs/design/datasets.md D1).
+#
+# Each operator reads and accepts the nuScenes Terms of Use for their own use: https://www.nuscenes.org/terms-of-use,
+# also the LICENSE file at the root of s3://motional-nuscenes. They license the dataset under CC BY-NC-SA 4.0 with
+# Motional's added terms, for non-commercial use; commercial use needs a licence from Motional (then record its own
+# name, URL and attribution, as a new licence record with supersedes). The licence record holds its name, its URL and
+# the texts that the import carries with the data (each clip's sidecar and the run records). The repository decides
+# nothing from it.
+#   1. Copy this file, and set allowed_regions.
+#   2. pai data catalog import <your copy>    (the plan; the operator adds --yes)
+#   3. pai data import nuscenes --scenes scene-0061    (the plan; a scene of SCENES of adapter_nuscenes.py)
+# A record is written once. A changed text is a new licence record nuscenes-l002 with supersedes: nuscenes-l001.
+#
+# The provider blurs faces and licence plates with an object detector (the dataset paper), so the source is pii
+# redacted and goes to clips/ (D3). A detector can miss a face or a plate: to blur every frame with EgoBlur as well,
+# set pii: unredacted. [stages.anonymise] enabled = true then refuses --ncore, as NCore's converter reads the
+# archive's own frames. Keep the removal path (an erasure of the source's clips) for takedowns.
+sources:
+  - source: nuscenes
+    licence: CC-BY-NC-SA-4.0 with the nuScenes Terms of Use (catalog/licences/ holds the record)
+    pii: redacted                    # the provider blurs faces and licence plates (the dataset paper)
+    private_places: false
+    drive_id_format: opaque          # drive IDs come from the scene names (D2), not this field
+    metadata_policy: date-only       # shared records hold the date of a scene; its exact UTC times stay in the origin
+    allowed_regions: [us-east-2]     # the Regions of your data lake and of the artifacts buckets that get its maps
+
+licences:
+  - licence_record: nuscenes-l001    # <source>-l<NNN>: catalog/licences/nuscenes-l001.json
+    source: nuscenes
+    licence_id: CC-BY-NC-SA-4.0
+    url: https://www.nuscenes.org/terms-of-use
+    expires_days: null               # the terms have no fixed term
+    attribution: >-
+      nuScenes, Motional AD Inc., https://www.nuscenes.org, licensed under CC BY-NC-SA 4.0
+      (https://creativecommons.org/licenses/by-nc-sa/4.0/) with the nuScenes Terms of Use
+      (https://www.nuscenes.org/terms-of-use). Changes: the camera JPEG frames are re-encoded to H.264 video and cut
+      into 4 s clips; with --ncore, a scene is converted to NCore V4 (the cameras, the lidar scans with the motion
+      compensation undone, the ego poses and the cuboids).
+    # The terms' non-commercial use, their privacy section and where to write
+    notice: >-
+      nuScenes is available for non-commercial use under the nuScenes Terms of Use. Adapted material is shared only
+      for non-commercial purposes, under CC BY-NC-SA 4.0 or a compatible licence. You may not imply that Motional
+      endorses your use. Privacy concerns, including to remove a name or other personal information: the Takedown
+      Request page of nuscenes.org; other comments: nuScenes@motional.com.
+    citation: >-
+      H. Caesar, V. Bankiti, A. H. Lang, S. Vora, V. E. Liong, Q. Xu, A. Krishnan, Y. Pan, G. Baldan, O. Beijbom,
+      "nuScenes: A multimodal dataset for autonomous driving", CVPR 2020 (arXiv:1903.11027).

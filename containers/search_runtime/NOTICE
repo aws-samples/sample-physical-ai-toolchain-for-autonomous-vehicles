@@ -1,0 +1,15 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- Stage 4 search runtime (containers/search_runtime/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- BERT (https://github.com/google-research/bert)
+  Apache License 2.0 (licence checked at the Hugging Face model card of google-bert/bert-base-uncased,
+  86b5e0934494, 2026-11-03) -- bert-base-uncased-config.json is the unmodified config.json of
+  https://huggingface.co/google-bert/bert-base-uncased at commit 86b5e0934494bd15c9632b12f734a8a67f723594
+  (sha256 in stacks/pins.py BERT_BASE_UNCASED). The image places it in the Hugging Face cache, because
+  Cosmos-Embed1's load_qformer() reads BertConfig.from_pretrained("bert-base-uncased"). No BERT weights
+  are copied.
+
+Not copied: the Cosmos-Embed1-448p files (NVIDIA Open Model License) load from the repository's model cache in
+S3 at start (server.py) and are never in the image or the repository.

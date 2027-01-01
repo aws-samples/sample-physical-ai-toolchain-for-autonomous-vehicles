@@ -1,0 +1,38 @@
+# gitleaks (.github/workflows/secrets.yml): its default rules, and the known false positives of this repository. Each
+# allowlist applies to the generic-api-key rule only and says why its values are not secrets. Add a value only after
+# you read it. Remove and rotate a real secret, never allow it here.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "sha256 values of files and public key fingerprints in the pin files"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^pins/pins\.toml$''', '''^pins/ci\.toml$''']
+regexes = ['''^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$''']
+
+[[allowlists]]
+# grant_secrets_read(…, key=<bool>) and its callers
+description = "A keyword argument in the CDK stacks: key= takes a boolean, whether a secret has a KMS key (its encryption_key attribute, or None); the line holds no secret value"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^stacks/[\w/]+\.py$''']
+regexTarget = "line"
+regexes = ['''\bkey=\w+\.encryption_key is not None\b''']
+
+[[allowlists]]
+description = "The placeholder Secrets Manager ARN of the preflight check's test: an ARN names a secret, it does not hold its value"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^tests/test_preflight_check\.py$''']
+regexTarget = "line"
+# pragma: allowlist nextline secret  the placeholder ARN of the test, not a secret
+regexes = ['''^\s*"NgcApiKey": "arn:aws:secretsmanager:us-east-2:123456789012:secret:NgcApiKeyDEDC4369-AbCdEf"(?:\}|,)$''']
+
+[[allowlists]]
+description = "Python object paths (module:attribute) in the record of the Cosmos framework interface"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^scripts/cosmos3/framework-interface\.json$''']
+regexTarget = "match"
+regexes = ['''\.tokenizers\.[\w.]+:\w+''']

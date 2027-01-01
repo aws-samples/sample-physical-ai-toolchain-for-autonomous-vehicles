@@ -1,0 +1,85 @@
+# Starter library for scenes from your drives with actor tracks and without a map (docs/flywheel-ops.md). It adds the
+# contact gates and the upper95 bound of the collision rate to own-path.example.yaml, which explains the shared parts.
+# Every scene, start time and limit is a placeholder: they are the owner's.
+# One evidence profile: every scene has actor tracks (`evidence: ... no map, tracks`) and no scenario has a map. A
+# lidar scene gets its tracks with `pai launch nurec --dataset-s3 <sequence> --autolabel-run autolabel/<run-id>`
+# (docs/nurec-alpasim-extras.md). A scene without tracks goes into own-path.example.yaml. If every scene also has a
+# map, add each scenario's map: and the map gates and rules of own-map.example.yaml.
+# Release tier: 59 or more scenarios of this profile, 3 or fewer windows per drive, the upper95 gate mark: required.
+# An odd: tag scopes no gate (see the last gate below).
+library:
+  name: own-actors
+  version: 1            # raise on every change
+  split: own-split.example.csv
+  set: gold
+defaults:
+  drivers: [alpamayo1_5_1cam]
+  rollouts: 3
+  # types: [<instance-type>]
+
+gates:
+  - metric: progress_clipped_rel
+    min: 0.5            # placeholder
+  - metric: dist_to_gt_trajectory
+    max: 1.0            # placeholder, metres
+  # advisory: gate_policy's rate_delta rules and the upper95 gate decide the event metrics
+  - metric: safety_monitor_triggered
+    max: 0
+    mark: advisory
+  - metric: collision_at_fault
+    max: 0
+    mark: advisory
+  - metric: min_distance_to_obstacle_m
+    min: 1.0            # placeholder, metres
+    mark: advisory
+  - metric: plan_deviation
+    max: 1.0            # placeholder
+    mark: advisory
+  - metric: duration_frac_20s
+    min: 0.5            # placeholder
+    mark: advisory
+  # One trial per scenario (an event: any rollout above 0), pooled over every closed-loop scenario of the library.
+  # With no event in n scenarios the bound is 1 - 0.05^(1/n): below 0.10 from 29 scenarios, below 0.05 from 59.
+  - metric: collision_at_fault
+    stat: upper95
+    max: 0.1            # placeholder: the rate that the owner claims
+    mark: advisory
+  # A claim about one ODD value (release tier): give its 59 or more scenarios one requirement ID
+  # (requirements: [odd-intersection]) and one upper95 gate per claimed value. Or keep one library per value
+  # - metric: collision_at_fault
+  #   stat: upper95
+  #   max: 0.1
+  #   requirement: odd-intersection
+  #   mark: required
+
+# Against a baseline batch of the same file (own-path.example.yaml)
+gate_policy:
+  version: 1
+  defaults: {tier: required, max_drop: 0}
+  metrics:
+    progress_clipped_rel: {stat: mean_delta, max_drop: 0.05}                          # placeholder
+    dist_to_gt_trajectory: {tier: supporting, stat: mean_delta, max_drop: 0.2}        # placeholder, metres
+    safety_monitor_triggered: {stat: rate_delta, max_drop: 0.05}                      # placeholder rise of the rate
+    collision_at_fault: {stat: rate_delta, max_drop: 0.05}                            # placeholder rise of the rate
+    min_distance_to_obstacle_m: {tier: supporting, stat: mean_delta, max_drop: 0.5}   # placeholder, metres
+
+runs:
+  # nurec:<run-id> with actor tracks, under a gold drive of the split
+  - id: drive-c-follow
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc2"]
+    start_us: 500000
+    odd: [road_type=suburban, time_of_day=midday, weather=clear, ego_maneuver=straight, traffic_density=light]
+  - id: drive-c-left-turn-ped
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc2"]
+    start_us: 9000000
+    odd: [road_type=intersection, ego_maneuver=left_turn, traffic_density=moderate, critical_objects=pedestrian]
+  - id: drive-d-follow
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wd2"]
+    start_us: 1000000
+    odd: [road_type=residential, time_of_day=afternoon, weather=overcast, traffic_density=light]
+  # The log-to-sim gap, never gated
+  - id: drive-c-follow-realism
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc2"]
+    consistency: true
+    drivers: [alpamayo1_5_1cam]
+    odd: [road_type=suburban, time_of_day=midday, weather=clear, ego_maneuver=straight, traffic_density=light]

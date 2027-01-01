@@ -1,0 +1,1 @@
+A forward-facing vehicle camera records a drive.

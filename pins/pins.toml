@@ -1,0 +1,720 @@
+# pins/pins.toml: the pins that Dependabot cannot read (git commits, Hugging Face revisions, tool downloads, apt
+# versions, the sha256 of files, other values), and references to the values in the Dependabot files
+# (images/*/Dockerfile, pip/<set>/requirements.txt, npm/package.json).
+# Write a pinned value only here, in pins/ci.toml (CI tools) or in its Dependabot file (each value in one place).
+# stacks/pins.py reads them (the constants of the stacks, and PIN_<name>='<value>' in the pins.env that the
+# runners source).
+#
+# Format:
+#   NAME = "value"                         the value only
+#   NAME = { value = "value", repo = … }   the value and its source (repo, type, file, url, tag; these are not pins)
+#   [<section>.NAME] table                 a map from file name to sha256 or similar (not in pins.env)
+#   "${NAME}"                              puts another pinned value into a string (for example, the version in a URL)
+#   "pip:<set>:<package>"                  the version on that line of pip/<set>/requirements.txt
+#                                          ("…==" gives the package==version of that line)
+#   "pip:<set>:--index-url"                the index URL of that set
+#   "image:<name>:tag|digest"              the tag / digest on the AS <name> line of images/*/Dockerfile
+#   "npm:<package>"                        the version in npm/package.json
+# A name is the variable name in a runner (ALPASIM_REF, HF_DATASET_REV) or a constant name in stacks/pins.py. How to
+# change a value: docs/pinned-dependencies.md
+
+# --- References to the values in the Dependabot files -----------------------------------------------------------------
+[pip]
+# boto3 of the PhysicalAiAutoIngest, search, tracking and other sets (the same version in every set except the s3vectors
+# set, which moves with the search runtime lock), and transformers of
+# embed / caption
+BOTO3 = "pip:ingest-qc:boto3=="
+TRANSFORMERS = "pip:embed:transformers=="
+# Hugging Face CLI (scripts/*.sh and the cache fill on CodeBuild; the same as HF_HUB_VERSION of run_autolabel.sh) and
+# its click
+HF_HUB_VERSION = "pip:hf-cli:huggingface_hub"
+HF_CLI_CLICK_VERSION = "pip:hf-cli:click"
+TORCH_INDEX_URL = "pip:torch:--index-url"
+TORCH_CPU_INDEX_URL = "pip:ncore-torch:--index-url"
+# The versions of scripts/autolabel/pcdet_env.sh, run_annotation.sh, colmap_to_ncore.sh, ncore_clip.sh (NC_TORCH) and
+# desktop/bin/pai-install (nvidia-ncore is the same version everywhere; torch 2.6.0 is the CUDA 12.6 wheel of
+# pcdet-torch and the CPU wheel of ncore-torch)
+NCORE_VERSION = "pip:pcdet:nvidia-ncore"
+TORCH_VERSION = "pip:pcdet-torch:torch"
+TORCHVISION_VERSION = "pip:pcdet-torch:torchvision"
+SPCONV_VERSION = "pip:pcdet:spconv-cu126"
+PCDET_TORCH_INDEX_URL = "pip:pcdet-torch:--index-url"
+NUMPY_VERSION = "pip:pcdet:numpy"
+# scripts/desktop/bin/pai-install on the desktop (an environment variable can override each version; torch is the
+# TORCH_VERSION of the Isaac Sim venv)
+ISAACSIM_VERSION = "pip:pai-install-isaacsim:isaacsim"
+ISAACSIM_TORCH_VERSION = "pip:pai-install-isaacsim-torch:torch"
+ISAACSIM_TORCH_INDEX_URL = "pip:pai-install-isaacsim-torch:--index-url"
+ISAACSIM_EXTRA_INDEX_URL = "pip:pai-install-isaacsim:--extra-index-url"
+FIFTYONE_VERSION = "pip:pai-install-fiftyone:fiftyone"
+FIFTYONE_BRAIN_VERSION = "pip:pai-install-fiftyone:fiftyone-brain"
+FIFTYONE_DB_VERSION = "pip:pai-install-fiftyone:fiftyone-db"
+RERUN_VERSION = "pip:pai-install-rerun:rerun-sdk"
+MCAP_VERSION = "pip:pai-install-mcap:mcap"
+FOXGLOVE_SCHEMAS_PROTOBUF_VERSION = "pip:pai-install-mcap:foxglove-schemas-protobuf"
+PROTOBUF_VERSION = "pip:pai-install-mcap:protobuf"
+USD_VERSION = "pip:pai-install-usd:usd-core"
+
+# --- git commits (40 hex; not a branch name or a tag, because they move) ----------------------------------------------
+[git]
+# AlpaSim, the commit of release tag v2026.12 (for reproducibility; also the key of the image cache).
+# scripts/run_alpasim.sh, desktop_setup.sh, run_alpamayo_export.sh (the AlpaSim commit whose internal APIs the plugin
+# follows; alpasim_ref in export.json), and the alpasim-base of cache fill
+ALPASIM_REF = { value = "0fceec9ebc917a7f910811b677739ddebbabba51", repo = "https://github.com/NVlabs/alpasim.git", tag = "v2026.12" }
+# The base of the patches that always apply to the pinned AlpaSim commit (scripts/alpasim_patches.sh;
+# docs/alpasim-patches.md). The patches apply only to this commit, so it is a separate pin from ALPASIM_REF (the
+# patches add a key to the alpasim-base cache tag: stacks/base_stack.py)
+ALPASIM_PATCHES_BASE = { value = "0fceec9ebc917a7f910811b677739ddebbabba51", repo = "https://github.com/NVlabs/alpasim.git" }
+# The AlpaSim commit for the scene edit patch (scripts/scene_edit.sh; docs/alpasim-scene-edit.md)
+SCENE_EDIT_BASE = { value = "0fceec9ebc917a7f910811b677739ddebbabba51", repo = "https://github.com/NVlabs/alpasim.git" }
+# AlpaGym (the pyproject.toml of AlpaGym holds the pins of AlpaSim / alpamayo / cosmos-rl)
+ALPAGYM_REF = { value = "972d160eed0e23d388497851504a3a233fec5879", repo = "https://github.com/NVlabs/alpagym.git" }
+# The AlpaSim (alpasim-grpc) that the pyproject of AlpaGym@ALPAGYM_REF pins: the head commit of the merged sync pull
+# request NVlabs/alpasim#107, which is on no branch or tag of AlpaSim. cache fill builds the alpasim-base of this
+# commit
+ALPAGYM_ALPASIM_REF = { value = "46b401beaec27977cbb86826df8e39cec2d49e49", repo = "https://github.com/NVlabs/alpasim.git" }
+# NuRec (Apache-2.0) at its release tag 26.10 (branch release/26.10). `pai cache fill --fill nurec` builds the run
+# image (//:run) and the tools image (//apps:nurec_tools) of this commit and pushes them only to the account's
+# private ECR as pai-auto/cache/nurec-run:<first 12 hex> and pai-auto/cache/nurec-tools:<first 12 hex>
+# (scripts/cache_fill.sh). Every NuRec step pulls them (scripts/nurec_images.sh): the training and aux data of
+# run_nurec.sh, nurec_novel_views.sh, and the renderer of nurec-render, nurec-serve and AlpaSim. Move it
+# together with NUREC_DEV_DEPS (pins/images/public/Dockerfile: the tag is the release YY.MM) and NUREC_RUN_BASE_DIGEST
+NUREC_SRC_REF = { value = "ffce3667841691c7fe2ca763c5c10e2949c8ca0e", repo = "https://github.com/NVIDIA/NuRec.git", tag = "26.10" }
+# The Cosmos code (Transfer 2.5) of scripts/run_transfer.sh
+TRANSFER_REF = { value = "2ff49d0717af02057ae79bc75c00fbff9da1b4e7", repo = "https://github.com/nvidia-cosmos/cosmos-transfer2.5.git" }
+# cosmos-evaluator (tag 2.0.0; EVALUATOR_REF of run_transfer.sh, PINNED_EVALUATOR of scripts/quality_gate.py)
+EVALUATOR_REF = { value = "2f24d7e6e79cc8436a7a8c4f78f154fe40a3466b", repo = "https://github.com/NVIDIA/cosmos-evaluator.git", tag = "2.0.0" }
+# A source that the evaluator code (EVALUATOR_REF) pins and checks by sha256 (recorded by PLAUSIBILITY_PINS of
+# scripts/quality_gate.py)
+PLAUSIBILITY_VJEPA2_REF = { value = "204698b45b3712590f06245fbfba32d3be539812", repo = "https://github.com/facebookresearch/vjepa2.git" }
+# NVIDIA cosmos-framework (the WSM renderer and rds_hq_io; scripts/run_cosmos3.sh, PINNED_FRAMEWORK_REF of
+# cosmos3/plan.py, cosmos3/framework-interface.json). wsm-requirements.txt is for this commit. Also
+# scripts/cosmos3/text_guard.sh: the text guardrail of run_rollout_judge.sh (milestone notes) and of run_caption.sh
+# (`launch caption` and the auto captions; the caption image that the data-lake fill builds). When it moves, compare
+# scripts/cosmos3/scenario_rds_hq.py LIDAR_TO_VEHICLE with DEFAULT_LIDAR_TO_VEHICLE of
+# wsm/cosmos_auto/lidar/pose_source.py and EGO_FRONT_M with camera_front_fisheye_200fov of
+# wsm/skills/scenario-to-rds-hq/assets/hyperion8.json (the file that Route B reads)
+COSMOS_FRAMEWORK_REF = { value = "1a2f03ab6111b457633827736f94f67d55bd5202", repo = "https://github.com/NVIDIA/cosmos-framework.git" }
+# TensorRT Edge-LLM (the commit of tag v0.11.1; scripts/run_alpamayo_export.sh). export-requirements.txt comes from
+# the pin steps of this version
+EDGE_LLM_REF = { value = "8f69f6578590ef8ea9942ad99887792bf176de8e", repo = "https://github.com/NVIDIA/TensorRT-Edge-LLM", tag = "v0.11.1" }
+# FlashDreams (NVIDIA's runtime for streaming world models, Apache-2.0) at tag v0.2.0: Cosmos 3 (Nano Sim-Auto) in the
+# desktop's sim-auto-drive (pai-install sim-auto; docs/design/generative-simulation.md D17). Its uv.lock holds the
+# versions and hashes of its environment
+FLASHDREAMS_REF = { value = "a11f5e23341d8d53bb70c01bc71695a6d56485f2", repo = "https://github.com/NVIDIA/flashdreams.git", tag = "v0.2.0" }
+# FlashDreams at the last commit with the OmniDreams gRPC server (integrations_v2/omnidreams/impl/grpc/), with its
+# hardening (weights-only checkpoint loads, a path check on HD-map ZIPs, a loopback bind by default, a non-root
+# container): RENDERER=omnidreams of run_alpasim.sh builds its renderer image from this checkout
+# (scripts/alpasim_renderer.sh; docs/design/generative-simulation.md D4). The renderer runs the gRPC server of this
+# commit, so the hold keeps `pai pins outdated` from asking for an upgrade. Its uv.lock holds the versions and hashes
+# of the image's environment
+FLASHDREAMS_GRPC_REF = { value = "da43bb513ff0245b1d317d13c255e419ce186459", repo = "https://github.com/NVIDIA/flashdreams.git", hold = "the last commit with the OmniDreams gRPC server" }
+# The two commits that AlpaSim's src/cosmos3_sim_auto/Dockerfile (ALPASIM_REF) names for the Sim-Auto renderer
+# (RENDERER=sim-auto of run_alpasim.sh; scripts/sim_auto_renderer/; docs/design/generative-simulation.md D36): the
+# generator's cosmos-framework (its block-preview patch applies to this commit, so it is not COSMOS_FRAMEWORK_REF) and
+# FlashDreams, whose workspace holds the Ludus map renderer (it has omnidreams.grpc, not the omnidreams.impl.grpc of
+# FLASHDREAMS_GRPC_REF, and a 3.10-3.12 Python). scripts/sim_auto_renderer/fetch.py stops when the Dockerfile of
+# the AlpaSim checkout names other commits, so a pin step of ALPASIM_REF moves these two with it. The hold keeps
+# `pai pins outdated` from asking for an upgrade away from what AlpaSim has tested
+SIM_AUTO_COSMOS_FRAMEWORK_REF = { value = "0822f1d1f79f0e75a249ddddcb77c929932e881e", repo = "https://github.com/NVIDIA/cosmos-framework.git", hold = "the commit of AlpaSim's cosmos3_sim_auto Dockerfile" }
+SIM_AUTO_FLASHDREAMS_REF = { value = "0a24875d741ad4ef446ac5ed0ada4e76b402e7db", repo = "https://github.com/NVIDIA/flashdreams.git", hold = "the commit of AlpaSim's cosmos3_sim_auto Dockerfile" }
+# The TAEHV decoder that FlashDreams@FLASHDREAMS_REF reads, pinned at this commit with TAEHV_SHA256 (MIT).
+# pai-install sim-auto gets it with TAEHV_SHA256 into the place that FlashDreams reads
+TAEHV_REF = { value = "62f7591f59dfbb4c3c02b7a621d180a9eeaba26c", repo = "https://github.com/madebyollin/taehv.git" }
+# The PyTorch reference of Alpamayo (1) for launch alpamayo-export --eval-clips (the uv.lock of NVlabs/alpamayo;
+# run_alpamayo_export.sh)
+ALPAMAYO_R1_REF = { value = "11a0e01c13a5622377c45ee37d653351453ec43b", repo = "https://github.com/NVlabs/alpamayo.git" }
+# The Alpamayo recipes (the same in alpamayo1_bench.sh and alpamayo15_bench.sh)
+RECIPES_REF = { value = "3f6504e215da86eb501860c7eea925d1e5b75b0d", repo = "https://github.com/NVlabs/alpamayo-recipes.git" }
+# The Alpamayo recipes of the Alpamayo 2 Super SFT (alpamayo2super_sft.sh): the first commit whose
+# recipes/alpamayo2_sft/train_hf.py saves its config in a single run. A separate pin from RECIPES_REF, so that the
+# benches of --alpamayo-version 1 and 1.5 keep their recipes
+A2S_SFT_RECIPES_REF = { value = "dd60a78994360c10be697bf53effdfe77b585a59", repo = "https://github.com/NVlabs/alpamayo-recipes.git" }
+# The Alpamayo recipes of the Alpamayo 2 Edge SFT (alpamayo2edge_sft.sh): the first commit with
+# recipes/alpamayo2edge_sft. A separate pin from RECIPES_REF, so that the other benches keep their recipes
+# (docs/design/alpamayo2-edge.md D11)
+A2E_SFT_RECIPES_REF = { value = "9c56cbd15bbc6ad1e8e2225998c7d7b4d02d895c", repo = "https://github.com/NVlabs/alpamayo-recipes.git" }
+# The benchmark annotations of NVlabs/alpamayo1.5 (Alpamayo (1.5), Apache-2.0; alpamayo15_bench.sh, and the events of
+# alpamayo2edge_bench.sh)
+A15_NOTEBOOK_REF = { value = "36aeb4c5938cbc2eb2aed33b22434773da4ab639", repo = "https://github.com/NVlabs/alpamayo1.5.git" }
+# The Alpamayo 2 code (alpamayo2super_bench.sh)
+A2_REF = { value = "59776920bbd981f2c989213bba5ee8594e71ed1d", repo = "https://github.com/NVlabs/alpamayo2.git" }
+# The Alpamayo 2 Edge code (alpamayo2edge_bench.sh: its uv.lock is the hash lock of the bench environment;
+# docs/design/alpamayo2-edge.md D5). alpamayo2edge_sft.sh stops unless the recipe's uv.lock installs this commit (D11)
+A2E_REF = { value = "02f55a7aeabc1a2b9f7a80445c08e40bddc89f5e", repo = "https://github.com/NVlabs/alpamayo2-edge.git" }
+# The Alpamayo 2 Edge for Robotics code (the AlpaSim driver a2e_robotics_1cam, scripts/alpasim_a2er_driver/; research
+# or evaluation only): its uv.lock is the hash lock of the worker venv
+A2ER_REF = { value = "45f828be2a14b8f4a756d6268799d8a7eeae5463", repo = "https://github.com/NVlabs/alpamayo2-edge-robotics.git" }
+# AlpaJudge, the reasoning judge of the Alpamayo 2 Edge bench (alpamayo2edge_bench.sh with the word judge): its uv.lock
+# is the judge's environment (transformers 4.57.6, beside the bench's 5.17.0; docs/design/alpamayo2-edge.md D12)
+ALPAJUDGE_REF = { value = "607ae9d2c56e08a9f55a1093ce625af43a53b114", repo = "https://github.com/NVlabs/alpajudge.git" }
+# The converter of NCORE_CONVERTER=nvidia (scripts/colmap_to_ncore.sh). The patch position of step 3 is also
+# relative to this commit. A separate pin from NCORE_COMMIT
+NCORE_REF = { value = "cbd8c16f3487186e8848e707eece0045ece3a058", repo = "https://github.com/NVIDIA/ncore.git" }
+# pai-install ncore on the desktop (pip/pai-install-ncore/ follows its upstream lock). A separate pin from NCORE_REF
+NCORE_COMMIT = { value = "7cad7641c0bcca5337f1f0f3003e3328c8b77432", repo = "https://github.com/NVIDIA/ncore.git" }
+# NVIDIA NCore's nuScenes converter of the dataset import (`pai data import nuscenes --ncore`;
+# containers/dataset_import/adapter_nuscenes_ncore.py): the commit of tag v19.9.4, the version of the nvidia-ncore
+# wheel (NCORE_VERSION), whose ncore.impl the converter imports. Move it with NCORE_VERSION, the
+# NCORE_NUSCENES_*_SHA256 files of [file] and the set pip/ncore-nuscenes. A separate pin from NCORE_REF and
+# NCORE_COMMIT
+NCORE_NUSCENES_REF = { value = "f348437faa0959cb720923b95ee8671a888c402b", repo = "https://github.com/NVIDIA/ncore.git", tag = "v19.9.4" }
+# NVIDIA NCore's Argoverse 2 converter of the dataset import (`pai data import argoverse2 --ncore`;
+# containers/dataset_import/adapter_argoverse2_ncore.py): the commit of tag v19.9.4, the version of the nvidia-ncore
+# wheel (NCORE_VERSION). Move it with that wheel, the NCORE_AV2_*_SHA256 files of [file] and the set pip/ncore-av2. A
+# separate pin from NCORE_REF, NCORE_COMMIT and NCORE_NUSCENES_REF
+NCORE_AV2_REF = { value = "f348437faa0959cb720923b95ee8671a888c402b", repo = "https://github.com/NVIDIA/ncore.git", tag = "v19.9.4" }
+# NVIDIA NCore's PhysicalAI-AV converter of the dataset import (`pai data import physicalai-av --ncore`, for a clip with
+# no NCore copy; containers/dataset_import/adapter_physicalai_av_ncore.py): the commit of tag v19.9.4, the version of the
+# nvidia-ncore wheel (NCORE_VERSION). Move it with that wheel, the NCORE_PAI_*_SHA256 files of [file] and the set
+# pip/ncore-pai
+NCORE_PAI_REF = { value = "f348437faa0959cb720923b95ee8671a888c402b", repo = "https://github.com/NVIDIA/ncore.git", tag = "v19.9.4" }
+# The official HyperPod lifecycle scripts (base-config; scripts/hyperpod/on_create.sh; this code runs as root)
+LCS_REF = { value = "240279b4a8f9c12297c72ef1bee37ad3a2558884", repo = "https://github.com/awslabs/awsome-distributed-ai.git" }
+# The Cosmos Curator release (CURATOR_REF of scripts/run_curate.sh; a tag) and its commit (cache fill --fill curator
+# stops if the tag is not at this commit)
+CURATOR_REF = { value = "v1.4.0", repo = "https://github.com/NVIDIA/cosmos-curator.git" }
+CURATOR_COMMIT = { value = "29f1358b75eab1c5ea7e1e32981747b2a842300f", repo = "https://github.com/NVIDIA/cosmos-curator.git" }
+# InstantNuRec seed (scripts/run_nurec.sh INSTANT_NUREC=1; the code is Apache-2.0)
+INSTANT_NUREC_REF = { value = "f2ecafcdf28f2dc8f2cc17447a772571cde558be", repo = "https://github.com/NVIDIA/instant-nurec.git" }
+# Asset Harvester (run_nurec.sh HARVEST=1; the code is Apache-2.0) and the gsplat of its setup.sh
+AH_REF = { value = "fc581868172b284ca50a1fa70825e73769791713", repo = "https://github.com/NVIDIA/asset-harvester.git" }
+GSPLAT_REF = { value = "b60e917c95afc449c5be33a634f1f457e116ff5e", repo = "https://github.com/nerfstudio-project/gsplat.git" }
+# OpenPCDet (scripts/autolabel/pcdet_env.sh, Apache-2.0)
+OPENPCDET_COMMIT = { value = "233f849829b6ac19afb8af8837a0246890908755", repo = "https://github.com/open-mmlab/OpenPCDet.git" }
+# esmini v3.11.0 (scripts/openscenario.sh, and the scenario preview image of scripts/scenario/Dockerfile) and the
+# gitlink of its externals/fmt (upgrade them together)
+ESMINI_REF = { value = "6ce663611b73f07a9d38ceea19828392b26b1261", repo = "https://github.com/esmini/esmini.git", tag = "v3.11.0" }
+ESMINI_FMT_REF = { value = "40626af88bd7df9a5fb80be7b25ac85b122d6c21", repo = "https://github.com/fmtlib/fmt.git" }
+# launch nurec-render: the NVIDIA Harmonizer code (Apache-2.0). The runner uses the upstream inference script and
+# the patches at this commit
+HARMONIZER_REF = { value = "32f3eca8c0a144d9067430f9be07de7723ef172b", repo = "https://github.com/NVIDIA/harmonizer.git" }
+# The official CDS blueprint that pai-install cds uses on the desktop (tag v1.2.0). When it moves, check
+# CDS_MAX_COMPUTE_CAP in scripts/desktop/lib/compose_stack.sh (the newest GPU that the PyTorch build of this commit
+# runs on)
+CDS_COMMIT = { value = "4fc67086b11c65821baf693103256d3f67c75d7b", repo = "https://github.com/NVIDIA-Omniverse-blueprints/cosmos-dataset-search.git", tag = "v1.2.0" }
+# pai-install cvat on the desktop (the tag of the CVAT release and its commit; the images are cvat_* in
+# images/public)
+CVAT_VERSION = { value = "v2.83.0", repo = "https://github.com/cvat-ai/cvat.git" }
+CVAT_COMMIT = { value = "678221a53665cded90e20822ba50704fd21e44ca", repo = "https://github.com/cvat-ai/cvat.git" }
+# The self-test images of the anonymisation (gen2/demo_assets/ of github.com/facebookresearch/EgoBlur). The operator
+# puts them with the models in models/anonymise/egoblur-gen2/ (preflight prints the steps: bin/lib/anonymise_setup.py)
+ANON_SELFTEST_REF = { value = "75144e14916223313beb6593b631e32ca149d840", repo = "https://github.com/facebookresearch/EgoBlur.git" }
+
+# --- Hugging Face revisions (40-hex commits; the value is the sha of huggingface.co/api/models/<repo>, or of ----------
+# datasets/<repo>). A trust_remote_code model runs only the code of this commit (modeling_*.py and similar)
+[hf]
+# Stage 4 embeddings (containers/search/cosmos_embed.py; trust_remote_code: auto_map points to code in the same
+# repository). The search runtime ([stages.search-runtime] enabled = true) and the shared cache use the same revision
+EMBED_MODEL_REVISION = { value = "f60ec73636eb7c9cc25267367713b7b1b0cffaf3", repo = "nvidia/Cosmos-Embed1-448p" }
+# Stage 3b captions (containers/curation/caption.py; the Qwen2.5-VL family = the implementation in transformers itself,
+# no auto_map). family: the lineage of a model that captions or verifies the pipeline's data (stacks/pins.py
+# CAPTION_PINS and ATTRIBUTE_PIN; the base model of its config.json)
+CAPTION_MODEL_REVISION = { value = "375e24000b24baed78f4618d3dd779e47cd96323", repo = "nvidia/Cosmos-Reason1-7B", family = "qwen-vl" }
+# Stage 4 CPU fallback (MINILM_REVISION of containers/search/stage4_search.py; for local comparison checks)
+MINILM_REVISION = { value = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41", repo = "sentence-transformers/all-MiniLM-L6-v2" }
+# The BertConfig.from_pretrained("bert-base-uncased") that load_qformer() of Cosmos Embed (Embed1) reads
+# (Apache-2.0). The search runtime image holds it as the HF cache of this commit
+# (containers/search_runtime/bert-base-uncased-config.json; its sha256 is BERT_CONFIG_SHA256 in [file])
+BERT_REV = { value = "86b5e0934494bd15c9632b12f734a8a67f723594", repo = "google-bert/bert-base-uncased" }
+# The text check of the Cosmos 3 guardrail (Apache-2.0). The framework reads it at refs/main, so run_cosmos3.sh gets
+# this revision and points refs/main to it in the local HF cache of the instance (docs/design/cosmos3.md D10).
+# It is not under nvidia/, so it does not go into the shared cache. Also scripts/cosmos3/text_guard.sh: the text
+# guardrail of run_rollout_judge.sh (milestone notes) and of run_caption.sh (`launch caption` and the auto captions;
+# each job downloads it without a token)
+QWEN3GUARD_REV = { value = "fada3b2f655b89601929198343c94cd2f64d93cc", repo = "Qwen/Qwen3Guard-Gen-0.6B" }
+# The SigLIP of the Cosmos video guardrail of TRANSFER_REF (Transfer 2.5; Apache-2.0, not gated).
+# scripts/run_transfer.sh checks at its start that main on the Hub is this commit (hf_main_pinned of
+# scripts/hf_token.sh) and records it in run.json. A move of main stops the runs until this pin moves after a review
+SIGLIP_REV = { value = "9fdffc58afc957d1a03a25b10dba0329ab15c2a3", repo = "google/siglip-so400m-patch14-384" }
+# The models that the Cosmos code of TRANSFER_REF (Transfer 2.5) uses to compute a depth or seg control that has no
+# control video (Apache-2.0, not gated): Video-Depth-Anything-Small (its default encoder vits; the Base and Large
+# weights are CC-BY-NC-4.0 and not loaded), SAM 2 and GroundingDINO. As for SIGLIP_REV, scripts/run_transfer.sh
+# checks at its start that main on the Hub is this commit and before the upload that the load was, and records both
+# in run.json. Only a run whose presets have such a control checks them
+VIDEO_DEPTH_ANYTHING_REV = { value = "256875362cff76724b920335dfb4b29dd611f66e", repo = "depth-anything/Video-Depth-Anything-Small" }
+SAM2_REV = { value = "e6a8e8809b8f1bfa2238b6d080f3d05cc76bd251", repo = "facebook/sam2-hiera-large" }
+GROUNDING_DINO_REV = { value = "12bdfa3120f3e7ec7b434d90674b3396eccf88eb", repo = "IDEA-Research/grounding-dino-base" }
+# The RGB VAE of Cosmos 3 (Nano and Nano Transfer-Auto; Apache-2.0, not gated). The cosmos-framework code reads this
+# file of this revision (Wan2.2/vae in its registry). run_cosmos3.sh gets only this file and links it into the local
+# HF cache of the instance
+WAN_VAE_REV = { value = "921dbaf3f1674a56f47e83fb80a34bac8a8f203e", repo = "Wan-AI/Wan2.2-TI2V-5B", file = "Wan2.2_VAE.pth" }
+# The base model of launch alpamayo-export (only the files that are not weights). The export and the reference read it
+# at refs/main, so the runner points refs/main to this revision in the local HF cache of the instance
+# (docs/design/alpamayo-export.md D4)
+QWEN3_VL_REV = { value = "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b", repo = "Qwen/Qwen3-VL-8B-Instruct" }
+# The reference preprocessing of launch alpamayo-export --eval-clips (Apache-2.0, not gated). helper.get_processor of
+# NVlabs/alpamayo reads it as BASE_PROCESSOR_NAME at refs/main, so only the preprocessor and tokenizer files go
+# into the same local HF cache of the instance
+QWEN3_VL_2B_REV = { value = "89644892e4d85e24eaac8bacfd4f463576704203", repo = "Qwen/Qwen3-VL-2B-Instruct" }
+# The Harmonizer weights of launch nurec-render (NVIDIA Open Model License, not gated). The .pkl is a pickle
+# (torch.load), so scripts/nurec_render/harmonize.py compares it with HARMONIZER_SHA256 in [file] before it reads it
+HARMONIZER_HF_REV = { value = "20ca33d4612b1e98e0526b3a7ee604af5b289f58", repo = "nvidia/Harmonizer", file = "diffusion_harmonizer.pkl" }
+# The base model of Harmonizer (gated, NVIDIA Open Model License). The runner gets model.pt and
+# tokenizer/tokenizer.pth
+COSMOS_T2I_REV = { value = "dd55b6858b22ad569976bff207880b8fea839da7", repo = "nvidia/Cosmos-Predict2-0.6B-Text2Image" }
+# Alpamayo 2 Edge (A2E_REV of alpamayo2edge_bench.sh; OpenMDW-1.1, not gated). Not in the shared cache: only the
+# bench reads it (docs/design/alpamayo2-edge.md D5). family: built on the Nemotron-based backbone of Cosmos 3 Edge
+# (model card)
+A2E_REV = { value = "b92b6aa326bd3e2235db28f248ad5a30b5890e64", repo = "nvidia/Alpamayo2-Edge", family = "nemotron" }
+# Alpamayo 2 Edge for Robotics (A2ER_REV of a2er_driver.sh; NVIDIA OneWay Noncommercial, not gated; research or
+# evaluation only). The revision with the model card, which holds the licence; its weights are those of the revision
+# that the upstream README downloads (the same LFS oids). Not in the shared cache
+A2ER_REV = { value = "fbd9aa15a8c6a7cc26623f29e8e915d5143a02d6", repo = "nvidia/Alpamayo2-Edge-Robotics" }
+# AlpaJudge-RB and AlpaJudge-RF (ALPAJUDGE_REV of alpamayo2edge_bench.sh; OpenMDW-1.1, not gated; no Python files in the
+# checkpoint, so trust_remote_code of its processor loads no code). Not in the shared cache: only the judge reads it
+ALPAJUDGE_REV = { value = "f1557d146af66b7f4b240a62432136bb3463be54", repo = "nvidia/alpajudge" }
+# --- Datasets (gated. THIRD_PARTY_LICENSES.md records the terms at this commit too. For clips that are not in this
+# commit, set HF_DATASET_REV=<commit>)
+# HF_DATASET_REV of run_nurec.sh / run_transfer.sh / run_cosmos3.sh, HF_REVISION of run_autolabel*.sh and
+# run_annotation.sh, HF_DATASET_COMMIT of desktop/lib/frames.sh (NCore clips)
+HF_DATASET_REV = { value = "5f2fd45b413f685799a6c087072c3de0a4f8db3f", repo = "nvidia/PhysicalAI-Autonomous-Vehicles-NCore", type = "dataset" }
+# The clips for the inference of alpamayo2super_bench.sh and alpamayo2edge_bench.sh (physical_ai_av), the download of
+# alpamayo2edge_sft.sh and the accuracy check of run_alpamayo_export.sh (all use a variable named HF_DATASET_REV).
+# Release 26.11, because licence §1 asks for the updated version (it removed one clip). The physical_ai_av of each
+# code's lock and the SFT's configs read only the chunk column of clip_index.parquet, which 26.10 kept (the runner turns
+# off the full recipe's filter by the split column)
+PAI_HF_DATASET_REV = { value = "14ed7a77897edafb113dc86fde8b8173ae7fb028", repo = "nvidia/PhysicalAI-Autonomous-Vehicles", type = "dataset" }
+# MAP_DATASET_REV of run_cosmos3.sh (the NVIDIA maps: clipgt/*.parquet and rig_trajectories.json of the sample USDZ)
+MAP_DATASET_REV = { value = "be4644840b1113527c86ebffc82b43fbb7d48b41", repo = "nvidia/PhysicalAI-Autonomous-Vehicles-NuRec", type = "dataset" }
+# --- The revisions that the Cosmos code (Transfer 2.5) of the default TRANSFER_REF pins (T25_REVS of run_transfer.sh
+# records them in run.json)
+COSMOS_TRANSFER25_REV = { value = "b67b64abda3801a9aceddbff2bdb86126c06db74", repo = "nvidia/Cosmos-Transfer2.5-2B" }
+# The depth, seg and blur (vis) control checkpoints of that code (general/<control> in checkpoints_transfer2.py), for
+# the record only: the code at TRANSFER_REF fixes them, so they move with it. A spec with one control loads that
+# checkpoint, one with more than one all four; run_transfer.sh records each one that a run loads (transfer_spec.py
+# controls)
+COSMOS_TRANSFER25_DEPTH_REV = { value = "dea7737ca29dd8d9086413c6dc5724b8250a0bb4", repo = "nvidia/Cosmos-Transfer2.5-2B" }
+COSMOS_TRANSFER25_SEG_REV = { value = "23057a4167b89de89a4a397fdbf3887994d115eb", repo = "nvidia/Cosmos-Transfer2.5-2B" }
+COSMOS_TRANSFER25_BLUR_REV = { value = "eb5325b77d358944da58a690157dd2b8071bbf85", repo = "nvidia/Cosmos-Transfer2.5-2B" }
+# The auto/multiview checkpoint of that code (packages/cosmos-oss/cosmos_oss/checkpoints_transfer2.py): its revision
+# (its file and experiment: COSMOS_TRANSFER25_MV_FILE and _EXPERIMENT in [other]). A MULTIVIEW=1 run of
+# run_transfer.sh fails before the upload unless the upstream log shows that it loaded these (transfer_spec.py
+# mv-checkpoint)
+COSMOS_TRANSFER25_MV_REV = { value = "00c591edab119e8a6ca06e6e091351a04ce0ecc9", repo = "nvidia/Cosmos-Transfer2.5-2B" }
+COSMOS_PREDICT25_REV = { value = "f176dc95b4a70f53ce01c4b302851595e7322b00", repo = "nvidia/Cosmos-Predict2.5-2B" }
+# Cosmos Reason (Reason1-7B) of T25_REVS: the text encoder of the Cosmos code (Transfer 2.5). A separate pin from
+# CAPTION_MODEL_REVISION of the captions. Also the text encoder of RENDERER=omnidreams:
+# FlashDreams@FLASHDREAMS_GRPC_REF names this revision, and scripts/omnidreams_renderer/fetch.py stops when it names
+# another one
+T25_REASON1_REV = { value = "3210bec0495fdc7a8d3dbb8d58da5711eab4b423", repo = "nvidia/Cosmos-Reason1-7B" }
+# Cosmos Guardrail (the revision that the Cosmos code of TRANSFER_REF and cosmos-framework read; the video guardrail of
+# run_nurec_render.sh; scripts/cosmos3/text_guard.sh: the text guardrail of run_rollout_judge.sh (milestone notes) and
+# of run_caption.sh (`launch caption` and the auto captions), which read the word lists blocklist/ of this revision
+# from the data-lake fill (cosmos_guardrail1_lists in the lake section of pins/cache.json))
+GUARDRAIL1_REV = { value = "d6d4bfa899a71454a700907664f3e88f503950cf", repo = "nvidia/Cosmos-Guardrail1" }
+# --- The models of the shared cache (cache fill; the runners read them with pinned_rev of scripts/cache.sh)
+# The Alpamayo model of --alpamayo-version 1 and --driver alpamayo1 (Alpamayo (1): A1_REV of alpamayo1_bench.sh,
+# run_alpasim.sh DRIVER=alpamayo1, run_alpamayo_export.sh). family: the lineage of a Policy (stacks/pins.py
+# POLICY_PINS; the rollout judge warns when it shares the judge's): built on Cosmos Reason (model card)
+A1_REV = { value = "3300d8ff0d06f688dd15cf1a10bf1da821f2b190", repo = "nvidia/Alpamayo-R1-10B", family = "qwen-vl" }
+# The Alpamayo model of --alpamayo-version 1.5 and the alpamayo1_5 drivers (Alpamayo (1.5): A15_REV of
+# alpamayo15_bench.sh, run_alpasim.sh DRIVER=alpamayo1_5*, run_alpagym.sh). family: built on Cosmos Reason (Reason2;
+# model card)
+A15_REV = { value = "b12f967150b28ca76775aadc89a6dcc3140041bc", repo = "nvidia/Alpamayo-1.5-10B", family = "qwen-vl" }
+# Alpamayo 2 Super (A2S_REV of alpamayo2super_bench.sh / alpamayo2super_sft.sh, run_alpasim.sh DRIVER=alpamayo2)
+A2S_REV = { value = "00554695e729a6ff0b6281fd2c81b18d06e33dbe", repo = "nvidia/Alpamayo2-Super" }
+# Cosmos Reason (Reason2-8B) of --driver alpamayo1_5, AlpaGym, the Curator captions and the attribute check of the
+# Stage 5 quality gate (R2_REV of run_transfer.sh). family: Qwen3-VL is its base
+R2_REV = { value = "a9fae2cf89dc64db96b12860417f0eb403013bb9", repo = "nvidia/Cosmos-Reason2-8B", family = "qwen-vl" }
+# The InstantNuRec weights (nvidia/instant-nurec = NVIDIA Open Model License; INSTANT_NUREC_HF_REV of run_nurec.sh)
+INSTANT_NUREC_HF_REV = { value = "73536a971c00ff9d505c93815c90ef31414c21da", repo = "nvidia/instant-nurec" }
+# The Asset Harvester weights (nvidia/asset-harvester = NVIDIA Open Model License; AH_HF_REV of run_nurec.sh)
+AH_HF_REV = { value = "dc341ceb0b9d7201ebbd9e1a989f072f28e8418e", repo = "nvidia/asset-harvester" }
+# Cosmos 3 (run_cosmos3.sh MODE=predict|caption / MODE=auto). family: the captions of launch cosmos3-caption; its
+# config.json builds its language model from Qwen3-VL
+COSMOS3_NANO_REV = { value = "e59a53c25979a090fa8706c9acc0c254a6e89b92", repo = "nvidia/Cosmos3-Nano", family = "qwen-vl" }
+COSMOS3_NANO_TRANSFER_AUTO_REV = { value = "ac871d0981046cfd3e7bf99e57c449520b1f28c3", repo = "nvidia/Cosmos3-Nano-Transfer-Auto" }
+# Cosmos 3 (Nano Sim-Auto; OpenMDW-1.1, not gated) and NVIDIA's prepared scenes for it (NVIDIA AV dataset licence, not
+# gated): the desktop's sim-auto-drive (pai-install sim-auto) and the checkpoint of RENDERER=sim-auto (the revision that
+# AlpaSim's data/auto-init.sh and docs/renderers/cosmos3_sim_auto.md name; scripts/sim_auto_renderer/fetch.py checks
+# it, with SIM_AUTO_CKPT_SHA256). FlashDreams reads the scenes at refs/main, so pai-install points refs/main to this one
+# in the app's own HF cache
+SIM_AUTO_HF_REV = { value = "bea7452062866fdd8eebe4c38f305d02baed3699", repo = "nvidia/Cosmos3-Nano-Sim-Auto" }
+OMNI_DREAMS_SCENES_REV = { value = "f43878c19e2a897819ad18d7c7bbd10da7c348ce", repo = "nvidia/omni-dreams-scenes", type = "dataset" }
+# The OmniDreams weights of RENDERER=omnidreams (gated, NVIDIA Open Model License, "Built on NVIDIA Cosmos", "not
+# intended for deployment in a vehicle"). FlashDreams@FLASHDREAMS_GRPC_REF reads this file from main, so
+# scripts/omnidreams_renderer/fetch.py gets it at this revision into the renderer's own HF cache, checks it
+# (OMNIDREAMS_DIT_LFS_BLOB, OMNIDREAMS_DIT_SIZE) and points refs/main to this revision
+OMNIDREAMS_HF_REV = { value = "253701787e2f99efec31aaab665d0d9e0cc1eb4a", repo = "nvidia/omni-dreams-models", file = "single_view/2b_res720p_30fps_i2v_hdmap_distilled.pt" }
+# LightVAE and LightTAE (Apache-2.0 card, not gated): the image encoder and the decoder of RENDERER=omnidreams,
+# pinned at this revision with their sha256 (LIGHTVAE_SHA256, LIGHTTAE_SHA256)
+LIGHTX2V_HF_REV = { value = "043793f3b3a2ea8db7d0ed8b5a0e8134436d529b", repo = "lightx2v/Autoencoders" }
+# --- The 2 models that the upstream code (multiview_diffusion/utils/model_builder.py of AH_REF) loads; run_nurec.sh
+# gets them at these revisions. C-RADIO is trust_remote_code (it runs code from its repository): NVIDIA Open Model
+# License. The licence of DC-AE (a VAE): THIRD_PARTY_LICENSES.md
+CRADIO_HF_REV = { value = "c3ab05bfe0a70819f9af060dfb0424d12eaf03a4", repo = "nvidia/C-RADIO" }
+DCAE_HF_REV = { value = "ca69e17e97609e64ce055115a6515215109b1f50", repo = "mit-han-lab/dc-ae-f32c32-sana-1.0-diffusers" }
+# The physical-plausibility classifier that the evaluator (EVALUATOR_REF) reads (recorded by PLAUSIBILITY_PINS of
+# scripts/quality_gate.py)
+PLAUSIBILITY_CLASSIFIER_REV = { value = "a427d8a37cba9200df31190a4130e60c209acd41", repo = "nvidia/physical-plausibility-evaluator" }
+
+# --- Downloads checked by version and sha256 --------------------------------------------------------------------------
+[tool]
+# The version and sha256 of uv-x86_64-unknown-linux-gnu.tar.gz (change both together; install_uv of
+# scripts/fetch_verified.sh, and the build of the caption image, containers/curation/caption.Dockerfile)
+UV_VERSION = "0.11.29"
+UV_SHA256 = "04f8b82f5d47f0512dcd32c67a4a6f16a0ea27c81537c338fd0ad6b23cebe829"
+# The version and sha256 of rustup-init (static.rust-lang.org/rustup/archive/<version>/x86_64-unknown-linux-gnu/), and
+# the Rust version to install (a pinned stable version; rustup checks the components against the sha256 values in the
+# manifest of that version; install_rust of fetch_verified.sh)
+RUSTUP_INIT_VERSION = "1.29.3"
+RUSTUP_INIT_SHA256 = "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"
+RUST_TOOLCHAIN = "1.100.0"
+# The imageio-ffmpeg wheel (py3-none-manylinux2014_x86_64; PyPI's sha256 of that file) whose static FFmpeg encodes the
+# videos of pai launch nurec-render (install_ffmpeg of scripts/fetch_verified.sh): no apt-get install ffmpeg after the
+# render, which takes many minutes on a new DLAMI. The same version as the ingest split and the Harmonizer lock
+# (change both values together)
+IMAGEIO_FFMPEG_VERSION = "0.6.0"
+IMAGEIO_FFMPEG_SHA256 = "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282"
+# The official amazon-efs-utils installer (the steps in the AWS documentation). It has no versioned URL, so the sha256
+# of its content is pinned: if the installer changes, the install fails (the runners continue without the cache, the
+# desktop continues without /mnt/runs)
+EFS_UTILS_INSTALLER_SHA256 = "6c085b78d926c074be21955f730b3e855d2451205910826f45a70d18c9c477dc"
+# The Kiro CLI installer of the desktop (https://cli.kiro.dev/install; pai-install kiro-cli). It has no versioned URL,
+# so the sha256 of its content is pinned: if the installer changes, pai-install kiro-cli fails until this moves. The
+# installer checks the sha256 of the package it downloads against its release manifest
+KIRO_CLI_INSTALLER_SHA256 = "a8bce4c6b740deb61009e3ad10995ec3027a51e6345025f1a2e5048ffdbf4b84"
+# The AWS CLI v2 of the GPU Batch jobs (awscli-exe-linux-x86_64-<version>.zip; scripts/batch_shim.sh installs it into
+# /opt/aws-cli-v2, next to apt's v1). Only scripts/run_catalog.py uses it: apt's v1 has no --if-match on put-object,
+# which the run status records need (2.22.5 or newer). The zip's .sig verifies with AWSCLI_KEY_FPR
+AWSCLI_V2_VERSION = "2.40.1"
+AWSCLI_V2_SHA256 = "fddb097a8ea197dc9beed9e4426ef99aded612a52df64581e079b6e8817e1d24"
+# pixi on the host of the own Curator build (it reads the pixi.toml of cosmos-curate; scripts/run_curate.sh). The
+# version and sha256 of the release archive
+PIXI_VERSION = "0.84.2"
+PIXI_SHA256 = "6d2a576bde0a7b26533a068fec0aea6e4ee21c36668efc1dc73fce90110906ae"
+# yq on the desktop (yq_linux_amd64 of github.com/mikefarah/yq; the release digest; scripts/desktop/tools.sh)
+YQ_VERSION = "4.54.3"
+YQ_SHA256 = "129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
+# Node.js on the desktop (24 LTS; SHASUMS256.txt comes from the same site; if dist does not have the version,
+# latest-v24.x; scripts/desktop/tools.sh)
+NODE_VERSION = "24.22.0"
+# Lichtblick on the desktop (the .deb of the GitHub release; if the API gives a release digest, pai-install compares
+# it)
+LICHTBLICK_VERSION = "1.31.0"
+# The CDK CLI and Claude Code on the desktop (npm/package.json)
+CDK_CLI_VERSION = "npm:aws-cdk"
+CLAUDE_CODE_VERSION = "npm:@anthropic-ai/claude-code"
+# NICE DCV (the tgz for Ubuntu 22.04 x86_64; the same value as the .sha256sum on d1uj6qtbmh3dt5.cloudfront.net;
+# scripts/desktop_setup.sh. If you change DCV_VERSION, also pass DCV_SHA256: fail closed)
+DCV_VERSION_PINNED = "2026.0-24952"
+DCV_SHA256_PINNED = "52651a93844ce3d5ad918ee7666b007bb2a1c7ff7cf68dc50692e6b18efaa35a"
+# The key of the NVIDIA ubuntu2204 apt repository (cuda-keyring_1.1-1_all.deb; the sha256 is the value in Packages;
+# run_alpamayo_export.sh, alpamayo2edge_sft.sh)
+CUDA_KEYRING_SHA256 = { value = "d93190d50b98ad4699ff40f4f7af50f16a76dac3bb8da1eaaf366d47898ff8df", file = "cuda-keyring_1.1-1_all.deb" }
+# The prebuilt CuTe DSL artifact of the Edge-LLM tag (kernelSrcs/cuteDSLPrebuilt/; CMake picks it by the major
+# version of CUDA_CTK_VERSION; its metadata.json has cuda_version 13, host_cuda_version 13.0.88, gpu_arch sm_120) and
+# its sha256 (the same value as the .sha256 of the tag)
+CUTE_DSL_SHA256 = { value = "0e3ae25afedecac0f4ea85262c0154358fb9f5d839ab414f26f6a9b49e36909a", file = "cutedsl_x86_64_sm_120_cuda13.tar.gz" }
+
+# --- apt versions (the NVIDIA ubuntu2204 repository; each version string comes from its Packages.gz) ------------------
+[apt]
+# The native build of launch alpamayo-export (TensorRT engines, pai_action_loop, runtime/;
+# docs/design/alpamayo-export.md D5). The SM120 x86 set of Edge-LLM 0.11.1: CUDA 13.2 from
+# x86-ubuntu2404-cu13-sm120-trt11 in packaging/variants.toml of the tag, and TensorRT 11.0.0.114 from
+# tensorrt_edgellm/_native/dependencies.py. TensorRT 11.0 is the version with the fixes of NVIDIA's security
+# bulletin for CVE-2026-24268. The only CUDA 13 build of TensorRT 11.0.0.114 is +cuda13.2. The
+# components of CUDA 13.2.2 are 13.2.86-1, and curand is 10.4.2.66-1 (the defaults of run_alpamayo_export.sh;
+# EDGE_LLM_* of stacks/pins.py)
+CUDA_CTK_VERSION = "13.2"
+CUDA_APT_VERSION = "13.2.86-1"
+CURAND_APT_VERSION = "10.4.2.66-1"
+TENSORRT_VERSION = "11.0.0.114"
+TENSORRT_APT_VERSION = "11.0.0.114-1+cuda13.2"
+# The cuDNN / CUDA toolkit of AlpaGym (run_alpagym.sh; if a version is missing, it warns and installs the version of
+# the repository; a -dev package needs the same version of the runtime and the headers, so all 3 are pinned) and NCCL
+# (the pinned version of ONBOARDING; 2.26.2, the same as torch cu128). alpamayo2edge_sft.sh installs only this
+# cuda-toolkit-12-8 when the AMI has no CUDA 12.8: without it in the repository, the run stops and names this pin
+CUDNN_APT_VER = "9.27.0.42-1"
+CUDA_TOOLKIT_APT_VER = "12.8.2-1"
+NCCL_APT_VER = "2.26.2-1+cuda12.8"
+
+# --- sha256 of files --------------------------------------------------------------------------------------------------
+[file]
+# The 2 EgoBlur Gen2 models (the files that the Meta page gives: face.jit 419594295 bytes, lp.jit 419594103 bytes).
+# A download can give other files: then the deployment sets face_sha256 / lp_sha256 in [stages.anonymise] of
+# pai.toml (`pai data anonymise-stage` prints the line)
+ANON_FACE_SHA256 = { value = "2ba183ff74a66752f6457846efb4379b351727d1c9eaef461ed4be8db18cc2e8", file = "face.jit" }
+ANON_LP_SHA256 = { value = "1d6b3fc37fce4158d3b7d4a364290cfeeccc86a9cd84a376c443d560f11497f4", file = "lp.jit" }
+# The self-test images of the anonymisation (gen2/demo_assets/ of ANON_SELFTEST_REF)
+ANON_SELFTEST_FACE_SHA256 = { value = "0e893d8e56366ae600c23edd726e5c01d105138dd337dce817c1d46e16e17321", file = "test_face_image.png" }
+ANON_SELFTEST_LP_SHA256 = { value = "c15cf8237c2cef82a1410adbd2fe3267690b62370b146062c5d43ae6d8fc6af4", file = "test_lp_image.png" }
+# The config.json of BERT_REV (in the search runtime image; a test compares it with
+# containers/search_runtime/bert-base-uncased-config.json)
+BERT_CONFIG_SHA256 = { value = "7160e1553ad2ca51d8c1cb066be533db31826e12d173824c1bb0cb1a4f187d20", file = "config.json" }
+# The Harmonizer weights (diffusion_harmonizer.pkl of HARMONIZER_HF_REV). The value is the LFS sha256 of that revision
+# on the Hub
+HARMONIZER_SHA256 = { value = "6e65e9ec33019a49f7f0d15f81f5e089c2527e131bd5339d6a14f9b3531db524", file = "diffusion_harmonizer.pkl" }
+# The sha256 with which the evaluator code (EVALUATOR_REF) checks the V-JEPA 2 checkpoint vjepa2_1_vitl_dist_vitG_384
+# (recorded by PLAUSIBILITY_PINS of scripts/quality_gate.py)
+PLAUSIBILITY_CHECKPOINT_SHA256 = "7ea9b7cb4a75d10644a8a8d42cff9e177b10dca8f02173f0eaf2b0bed82838c6"
+# The four files of NCore's nuScenes converter at NCORE_NUSCENES_REF that the dataset import job fetches from
+# raw.githubusercontent.com and runs unchanged (file: the path in the repository;
+# containers/dataset_import/adapter_nuscenes_ncore.py SOURCES). Move them with NCORE_NUSCENES_REF
+NCORE_NUSCENES_CLI_SHA256 = { value = "c51e1b401aefb0608e911282294a7b9558bfb83afff62a8ef4725ec4ddd3c927", file = "tools/data_converter/cli.py" }
+NCORE_NUSCENES_LIDAR_MODEL_SHA256 = { value = "d1309f79b623b22ca8d0309f5d6a00e41dbdfc33513b6d9d4be3d34e4869b28a", file = "tools/data_converter/structured_lidar_model.py" }
+NCORE_NUSCENES_CONVERTER_SHA256 = { value = "af9462375f054dd6ebe0dd00c5f4e3fb13e1b0de5dabcbb74a72aa299d7e0c7f", file = "tools/data_converter/nuscenes/converter.py" }
+NCORE_NUSCENES_UTILS_SHA256 = { value = "500ddff6c15876ef02ef0b1d1a46265eb51fd5c2b1d2d30c99af7d853678eabb", file = "tools/data_converter/nuscenes/utils.py" }
+# The four files of NCore's Argoverse 2 converter at NCORE_AV2_REF that the dataset import job fetches from
+# raw.githubusercontent.com and runs unchanged (file: the path in the repository;
+# containers/dataset_import/adapter_argoverse2_ncore.py SOURCES). Move them with NCORE_AV2_REF
+NCORE_AV2_CLI_SHA256 = { value = "c51e1b401aefb0608e911282294a7b9558bfb83afff62a8ef4725ec4ddd3c927", file = "tools/data_converter/cli.py" }
+NCORE_AV2_LIDAR_MODEL_SHA256 = { value = "d1309f79b623b22ca8d0309f5d6a00e41dbdfc33513b6d9d4be3d34e4869b28a", file = "tools/data_converter/structured_lidar_model.py" }
+NCORE_AV2_CONVERTER_SHA256 = { value = "9d051a27482bf4444bf20c9e73e775e2f2a9cfb968aa2f809ace255eff93d96b", file = "tools/data_converter/argoverse2/converter.py" }
+NCORE_AV2_UTILS_SHA256 = { value = "711179fed90ee77ba6366b6f3c9fa6a6df392b457641b85dbfd25bc3ee49fb58", file = "tools/data_converter/argoverse2/utils.py" }
+# The four files of NCore's PhysicalAI-AV converter at NCORE_PAI_REF that the dataset import job fetches from
+# raw.githubusercontent.com and runs unchanged (file: the path in the repository;
+# containers/dataset_import/adapter_physicalai_av_ncore.py SOURCES). Move them with NCORE_PAI_REF
+NCORE_PAI_CLI_SHA256 = { value = "c51e1b401aefb0608e911282294a7b9558bfb83afff62a8ef4725ec4ddd3c927", file = "tools/data_converter/cli.py" }
+NCORE_PAI_CONVERTER_SHA256 = { value = "5cba1b030ab01aa4f4c53049593c157ef377649ed7ed0ee160252b87eb043006", file = "tools/data_converter/pai/converter.py" }
+NCORE_PAI_DATA_PROVIDER_SHA256 = { value = "c1517ef0d67c4d473b61cb955854a610fe8e4c0a35cb54256b126694a021e9a5", file = "tools/data_converter/pai/data_provider.py" }
+NCORE_PAI_UTILS_SHA256 = { value = "45dd2f25b5cecf0e231a3b023956f050ff0446928df37e0d5910893e6e4b261a", file = "tools/data_converter/pai/utils.py" }
+# The TAEHV decoder of TAEHV_REF (pai-install sim-auto)
+TAEHV_SHA256 = { value = "cf6d8bdadb77d9f9741ae28b5b4659bb74cf9b0be6d08fc4afed3cb50c39364c", file = "taew2_2_super.safetensors", url = "https://raw.githubusercontent.com/madebyollin/taehv/${TAEHV_REF}/safetensors/taew2_2_super.safetensors" }
+# The 3 scene ZIPs of OMNI_DREAMS_SCENES_REV (scenes/synthetic-first-frames/; the LFS sha256 of that revision)
+SIM_AUTO_SCENE_RESIDENTIAL_SHA256 = { value = "e78981609da88c7e6d2c68bb30caacd71fdee21c27e35431f6a77538669568ed", file = "clipgt-residential-iter1500.zip" }
+SIM_AUTO_SCENE_RAIN_SHA256 = { value = "44ff881a7f47aeb392683e55edd322f8fa1a30fac3c4b53af3b0adc03f0c1c39", file = "clipgt-residential-rain-iter1500.zip" }
+SIM_AUTO_SCENE_SNOW_SHA256 = { value = "2ac27cf9710a2ed2fd582b54db0481a3de2457c022473f92dd099804f74b1367", file = "clipgt-residential-snow-iter1500.zip" }
+# The weights of the Sim-Auto checkpoint at SIM_AUTO_HF_REV (the LFS sha256 of each file at that revision; the repository
+# is not gated): scripts/sim_auto_renderer/fetch.py of RENDERER=sim-auto checks each one, and run.json records them. The
+# card's images/ are not downloaded. "<file>=<sha256>", one per word
+SIM_AUTO_CKPT_SHA256 = [
+  "transformer/diffusion_pytorch_model-00001-of-00006.safetensors=cd36b84475c8ca4733204930d686436652e4c3e4fb7c4c2d83bca5f663a6a35d",
+  "transformer/diffusion_pytorch_model-00002-of-00006.safetensors=dfd0b2fd594f419c717e4462bf2bbe6f589baa0e171005bb0089463f91770597",
+  "transformer/diffusion_pytorch_model-00003-of-00006.safetensors=0b72044075fdf6fcab69d2dbf5c03be4624ca2a2470c534b9e4f54580e9c7bf1",
+  "transformer/diffusion_pytorch_model-00004-of-00006.safetensors=d04e809d2606da45995bee3b5adf99db09d05d84d2e9b9272fbb25d9c56a4afa",
+  "transformer/diffusion_pytorch_model-00005-of-00006.safetensors=3edcbacd097f8588d6b86d23d8a3ab488248f8b50f8afe3d0bcbbc0505739e89",
+  "transformer/diffusion_pytorch_model-00006-of-00006.safetensors=d2aa9f6bd75be77137c889fb5354b243d11b78f412365cebc8632fe626051c76",
+  "vae/diffusion_pytorch_model.safetensors=230496cb59ff85bc9c040487737c4062480cb61c71e697b197b4c30142f2a0da",
+  "lidar_vae/diffusion_pytorch_model.safetensors=8fc88321323327fcb885d9ff9642f1317c81a96c1758ee99cac7b98f41e557f3",
+]
+# LightVAE and LightTAE of LIGHTX2V_HF_REV (RENDERER=omnidreams; the LFS sha256 of that revision)
+LIGHTVAE_SHA256 = { value = "d5d6b094d4829fb03b6179be2cf4589baab21c9fea1ca70dcaa8c85ba8183ec9", file = "lightvaew2_1.pth" }
+LIGHTTAE_SHA256 = { value = "7c55c7d6b8eb3d24c7daca1295dea803fb847411e2c67bceecbb286f4dfdbef5", file = "lighttaew2_1.pth" }
+# The text of OpenMDW-1.1, the licence of the Alpamayo weights (LICENSE.OpenMDW-1.1 of the OpenMDW repository). The
+# LICENSE of the base model of a run that makes a model from Alpamayo weights must have this sha256: else the run
+# stops before its GPU work (scripts/lineage/model_licence.py). A pin that moves to a revision with another LICENSE
+# moves this value only after the licence check (THIRD_PARTY_LICENSES.md)
+OPENMDW_1_1_SHA256 = { value = "2ab44b68365473c112f5092211a38f231cb23e50de68b75a13369adbd76a74df", file = "LICENSE", url = "https://raw.githubusercontent.com/OpenMDW/OpenMDW/9067ba54b2f84bc9e15a05734f570ec88e9f445d/1.1/LICENSE.OpenMDW-1.1" }
+
+# The files and sha256 values that the search runtime ([stages.search-runtime] enabled = true,
+# containers/search_runtime/server.py) reads from the S3 cache (cosmos_embed1_448p, EMBED_MODEL_REVISION). Only what
+# the text tower reads: the config, the remote code, the processor, the tokenizer, the shard index, and the one shard
+# in which the index puts the text tower (qformer.bert.* / text_proj.*). If one file differs, the runtime does not
+# become healthy.
+# To make the list again: python3 containers/search_runtime/pin.py files
+[file.EMBED_TEXT_FILES]
+"config.json" = "4ce61e3aa22e733ca0f86ee1e7f86d12c0ed6a63662d954a6671e3b681dfbab5"
+"configuration_embed1.py" = "0b08a3a36d37752be8d5e29263dfc30fff081a2297287c60d3e37f2a4eae7325"
+"modeling_embed1.py" = "6da9cca3b8b3432e9137440985f94f8b66fce005cffbc2c78e202b677f540644"
+"modeling_outputs.py" = "aa0517eded364e26a0272285ac856074872990cbc322659ad5158e805605556f"
+"modeling_qformer.py" = "05498a61aa8a459153770474973e1739b23f1571f0e66fb36e18156103d624ea"
+"modeling_utils.py" = "d56f3857ab66943276eeb5c1253e04300958bba87b084be4309e16e10b599a6b"
+"modeling_vit.py" = "8225681e7946066eae08e6cafa695bd76bdcad1724edc2828134e077bcecba1b"
+"preprocessing_embed1.py" = "9c99569509b6a265da0fdee80724ecf8210f8df10288ddacd36746c52209d5a5"
+"processor_config.json" = "5fea08110db674c02faf7c0aa840f5b0a9950bedfb6f55bff6557ad7fb8111f7"
+"tokenizer_config.json" = "eff5d18b71c09817683e2ec5dcabb9de1249288fda799d5ab7eb69c47e127792"
+"special_tokens_map.json" = "1d8f6c4a10208c351c229d1d7b017ac26354c2ee51580f1d75bc3112a5745ce8"
+"added_tokens.json" = "f62bb3d9726a553158ae4c0ab64e5b4ece7c4439108d60352722c4cb7af78b44"
+"vocab.txt" = "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+"model.safetensors.index.json" = "27b741705e3071229be329901c241ecfce9e30a7bcb9f721f3ff63204170b82f"
+"model-00005-of-00005.safetensors" = "4df327826a5ea4c539df1e0cfcc06a257f6d42eee4d3e3cdc2428c3f547ce867"
+
+# --- Other pins -------------------------------------------------------------------------------------------------------
+[other]
+# The TensorRT Edge-LLM version (the tag of EDGE_LLM_REF; the same as tensorrt-edgellm in export-requirements.in)
+EDGE_LLM_VERSION = "0.11.1"
+# The run base of the NuRec images: the digest of nurec_run_image_oci (nurec/base:run-v16, which
+# deps/docker/Dockerfile-run.build builds FROM the NVIDIA Ubuntu base image) in MODULE.bazel at NUREC_SRC_REF. The dev
+# image (NUREC_DEV_DEPS) holds this base; `pai cache fill --fill nurec` stops when MODULE.bazel names another digest
+NUREC_RUN_BASE_DIGEST = "sha256:98cf839d18758e70ad2a65ba94879873a09626a06d66c737c64885e5567b3029"
+# The patches that always apply to the pinned AlpaSim commit (ALPASIM_PATCHES_BASE) (scripts/patches/; the same list as
+# scripts/alpasim_patches.sh)
+ALPASIM_PATCHES = ["alpasim-0fceec9e-wrong-lane.patch", "alpasim-0fceec9e-ftheta-rectify.patch"]
+# The OmniDreams checkpoint of OMNIDREAMS_HF_REV (RENDERER=omnidreams). The repository is gated, so its sha256 is not
+# public: scripts/omnidreams_renderer/fetch.py rebuilds the file's Git LFS pointer from the sha256 that it computes and
+# compares the pointer's git blob ID (public in the tree of that revision) and the size; run.json records the sha256
+OMNIDREAMS_DIT_LFS_BLOB = "bc904fe573be490cd4b762fc96361a0273ff2483"
+OMNIDREAMS_DIT_SIZE = "4118900683"
+# The weight shards of Cosmos Reason (Reason1-7B) at T25_REASON1_REV, the text encoder of RENDERER=omnidreams (the LFS
+# sha256 of each shard at that revision): scripts/omnidreams_renderer/fetch.py checks each one, and run.json records
+# them
+OMNIDREAMS_REASON1_SHA256 = [
+  "model-00001-of-00004.safetensors=c28404126221997ae8eb70a23b919c96174d42e35ae1d537e0c95093d50b359a",
+  "model-00002-of-00004.safetensors=f281081864c10992d3e03874c79d526c84407e049d713747f19eb9c79cd16db3",
+  "model-00003-of-00004.safetensors=3bb3a62a8d0e83c6283388ddea99395b221f908f9181b8edd0f7f91d02260ebe",
+  "model-00004-of-00004.safetensors=91bacbe1ad798e16daa05023b4e4bec70b53c8cd7d757db86c5bc76c4e0bbf15",
+]
+# The pipeline config of the OmniDreams server (OMNIDREAMS_CONFIGS at FLASHDREAMS_GRPC_REF). AlpaSim's preset names
+# omnidreams-sv-2steps-chunk2-loc6-lightvae-lighttae-perf; of the configs at that commit, omnidreams is the closest:
+# the same weights, LightVAE, LightTAE, 2 steps, chunk 2 and window 6 (timestep 500 instead of 450, no torch.compile)
+OMNIDREAMS_PIPELINE_CONFIG = "omnidreams"
+# The seed of every OmniDreams rollout (--seed_for_every_rollout; without it each rollout gets a random seed). 42 is the
+# seed of the configs themselves
+OMNIDREAMS_SEED = "42"
+# The Harmonizer for denoising in run_alpasim.sh (another file at the HARMONIZER_HF_REV revision)
+HARMONIZER_URL = "https://huggingface.co/nvidia/Harmonizer/resolve/${HARMONIZER_HF_REV}/harmonizer_nontemporal.pt"
+# The fingerprints of the apt / signing keys on the desktop (scripts/desktop/tools.sh): packages.microsoft.com,
+# packages.mozilla.org, AWS CLI Team <aws-cli@amazon.com> (the AWS CLI install guide)
+MS_KEY_FPR = "BC528686B50D79E339D3721CEB3E94ADBE1229CF"
+MOZILLA_KEY_FPR = "35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3"
+AWSCLI_KEY_FPR = "FB5DB77FD5C118B80511ADA8A6310ACC4672475C"  # pragma: allowlist secret  a public OpenPGP key fingerprint
+# The file and the experiment (the Hydra config) of the auto/multiview checkpoint at COSMOS_TRANSFER25_MV_REV (the
+# values of packages/cosmos-oss/cosmos_oss/checkpoints_transfer2.py at TRANSFER_REF; transfer_spec.py mv-checkpoint).
+# Change them with COSMOS_TRANSFER25_MV_REV and TRANSFER_REF
+COSMOS_TRANSFER25_MV_FILE = "auto/multiview/4ecc66e9-df19-4aed-9802-0d11e057287a_ema_bf16.pt"
+COSMOS_TRANSFER25_MV_EXPERIMENT = "buttercup_transfer2p5_2b_mv_7views_res720p_fps10_t8_fromfinetuned12knofpsuniform_mads720pmulticaps29frames_world_scenario_nofps_uniform"
+# The release time of pai data import boreas, the public s3://boreas (containers/dataset_import/adapter_boreas.py):
+# each file is the newest version written at or before this time. The bucket keeps every version, so a later upstream
+# change leaves the release as it is. The release index pins/datasets/boreas.json pins each sequence as of this time
+# by the sha256 of its manifest (the key, size, ETag and VersionId of each file); stacks/pins.py derives its pin
+# BOREAS_INDEX_SHA256. Any whole window <YYYY-MM-DD-HH-MM>-t<NNNN> of an indexed sequence imports; the job refuses
+# each window of a sequence whose manifest differs. A later time: read the upstream change, then write the index again
+# from `python3 -I containers/dataset_import/adapter_boreas.py index`
+BOREAS_AS_OF = "2026-11-21T00:00:00Z"
+# The CUDA group of the cosmos-framework uv.lock (COSMOS_FRAMEWORK_REF) in the caption image (text_guard_env of
+# scripts/cosmos3/text_guard.sh; caption_image of stacks/pins.py). cu128 (CUDA 12.8) runs on NVIDIA driver 570 or
+# later, cu130 only on 580 or later. The caption job checks the driver of its host against this group before the text
+# check (text_guard_setup)
+CAPTION_IMAGE_GROUP = "cu128"
+
+# The fetched origin of pai data import tartan, the public container tartandrive2 of the CMU AirLab object store
+# (containers/dataset_import/adapter_tartan.py): the store's account in each URL, as the provider's downloader names it
+# (castacks/tartan_drive_2.0 scripts/tartandrive_gui.py). Each pinned recording adds the sha256 of its manifest, the
+# canonical JSON of the key, size and sha256 of each of its files (the store's ETag of a large object is no hash; of
+# the lidar archive, the first bytes only, but the whole archive for a recording of LIDAR_SCENES):
+# `pai data import tartan --pin --scenes <recording>` prints the lines (the job is the only host that reaches the
+# store), then add the recording to SCENES of the adapter
+TARTAN_SWIFT_ACCOUNT = "AUTH_ac8533a83cff4d48bc8c608ad222d330"
+TARTAN_TURNPIKE_FLAT_2023_09_12_13_11_44_MANIFEST_SHA256 = "7c17dea7ba0bf6cad8e6c604469b3b62489dd65019e563343327503cefff584c"
+TARTAN_TURNPIKE_FLAT_2023_09_12_14_16_06_MANIFEST_SHA256 = "c9277c2513e82d4593d6e6acf04ef5da41ac44f525150301e531dfe61b6325b7"
+TARTAN_TURNPIKE_FLAT_2023_09_12_14_21_03_MANIFEST_SHA256 = "8dd403195d4a631658f3e81f3f1ecf1a48e910cd8c57da4f37b68c11aee9f317"
+TARTAN_TURNPIKE_2023_09_12_12_47_34_MANIFEST_SHA256 = "da6712ef80224fc6c11579bcef02836f649dcd7e82c056830c597743df9ee4d7"
+TARTAN_WAREHOUSE_TO_FENCE_2023_09_12_10_19_17_MANIFEST_SHA256 = "d595abce009725594e07e727dc9ed63f65ddc725d94f16a3a2e9ee2c65d057c7"
+TARTAN_TURNPIKE_2023_09_12_12_42_49_MANIFEST_SHA256 = "382b4283a84f92ce06f46c5c22707762efeda2aa872f67e2e318a0004550f128"
+TARTAN_TURNPIKE_2023_09_12_12_53_32_MANIFEST_SHA256 = "1b59d4436735a082825c0d8a639082389c62d1ba2c91ae29cb6f7ea40b7c67b0"
+TARTAN_TURNPIKE_FLAT_2023_09_12_13_42_26_MANIFEST_SHA256 = "32649debb06b165d7e9ec1a89452d8ab64b0e06f97dfe49fd3ed6f42f8f1911f"
+TARTAN_TURNPIKE_TO_GUPTA_FLAT_2023_09_12_14_31_21_MANIFEST_SHA256 = "3c4186dc8e245c0ff64cc83853c84ac9aecc938f4402733233ed5903139f7aaa"
+TARTAN_WAREHOUSE_GUPTA_2023_09_13_16_28_57_MANIFEST_SHA256 = "8cc7613d0be792da210dc824168b2b579b809ed2eaf2e2062d79e65d2ba78597"
+TARTAN_GUPTA_2023_09_14_11_12_19_MANIFEST_SHA256 = "0d15fabd4c7bb9d9a95258c1e0f91a5fd7fb0917e1ab7180f343ceffb7ec7cfc"
+TARTAN_MEADOWS_2023_09_14_12_07_28_MANIFEST_SHA256 = "0b08099b3e0398dafd8b471de381454e086e546bc98a9e56f9ed93c473ab6456"
+TARTAN_MEADOWS_2023_09_14_12_17_25_MANIFEST_SHA256 = "5760f0374231167bedc45225a0d9090b584e7f7736d75e619d56d468723ab648"
+TARTAN_SLAG_HEAP_SKYDIO_2023_09_14_12_32_13_MANIFEST_SHA256 = "ba0e51c21a466e28f67e8879254db9ff1d935f2a969a090ce754a46dd1aa9e66"
+
+# The fetched origin of pai data import nuscenes, the archive public/v1.0/v1.0-mini.tgz of the public
+# s3://motional-nuscenes (ap-northeast-1; containers/dataset_import/adapter_nuscenes.py): its size and its S3 ETag (8
+# MiB parts), from an unsigned HeadObject. The bucket keeps no versions, so a changed archive has another ETag, and the
+# job refuses it before it uses a byte of it; the pin covers the ten scenes of the mini split that the archive holds
+# (SCENES of the adapter). The pin is the size and the S3 ETag; the md5 values of md5.checksum are not used. A new
+# archive: read the upstream change, then take both values from
+# `aws s3api head-object --no-sign-request --region ap-northeast-1 --bucket motional-nuscenes --key public/v1.0/v1.0-mini.tgz`
+NUSCENES_MINI_SIZE = "4168148189"
+NUSCENES_MINI_ETAG = "b62e28f60d4229ec0e76def01e84dc5f-497"
+# The release of pai data import argoverse2 is its index pins/datasets/argoverse2.json (every log of the Argoverse 2
+# Sensor Dataset with its split and manifest sha256); stacks/pins.py derives its pin ARGOVERSE2_INDEX_SHA256
+
+# The fetched origin of pai data import truckscenes, the mini split in release/mini/ of the public s3://man-truckscenes
+# (eu-central-1; containers/dataset_import/adapter_truckscenes.py): the size and the S3 ETag of its two zips, from an
+# unsigned HeadObject (the bucket has no checksum file of the provider). The job reads the metadata zip whole and checks
+# it against both (its ETag is the MD5 of its bytes); it reads the sensor zip by ranges, each with IfMatch on the pinned
+# ETag and the zip's size against the pin, and each member by its CRC-32 (run.json lists its sha256). A changed zip has
+# another ETag, and the job refuses it before it uses a byte of it. The pins cover the ten scenes of the mini split
+# (SCENES of the adapter). A new zip: read the upstream change, then take both values from
+# `aws s3api head-object --no-sign-request --region eu-central-1 --bucket man-truckscenes --key release/mini/<zip>`
+TRUCKSCENES_MINI_META_SIZE = "13679356"
+TRUCKSCENES_MINI_META_ETAG = "2d14559121bbff0011e580098d84d0d3"
+TRUCKSCENES_MINI_DATA_SIZE = "9625794846"
+TRUCKSCENES_MINI_DATA_ETAG = "31cc75c897b7e253245c7b25c2fffdaf-1148"
+
+# --- Hash-pinned environments (next to their code: the compile command carries the target platform and settings, so
+# Dependabot would get a different result on its own runner). Do not edit a file by hand; make it again with its
+# command --------------------------------------------------------------------------------------------------------------
+[lock]
+SEARCH_RUNTIME_LOCK = { value = "containers/search_runtime/requirements.txt", input = "containers/search_runtime/requirements.in", command = "python3 containers/search_runtime/pin.py lock" }
+ALPAMAYO_EXPORT_LOCK = { value = "scripts/alpamayo_export/export-requirements.txt", input = "scripts/alpamayo_export/export-requirements.in", command = "cd scripts/alpamayo_export && uv pip compile export-requirements.in --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_35 --no-build --index-url https://pypi.org/simple --no-config" }
+ROLLOUT_JUDGE_LOCK = { value = "scripts/rollout_judge/requirements.txt", input = "scripts/rollout_judge/requirements.in", command = "cd scripts/rollout_judge && uv pip compile requirements.in --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_35 --no-build --index-url https://pypi.org/simple --no-config" }
+COSMOS3_WSM_LOCK = { value = "scripts/cosmos3/wsm-requirements.txt", input = "scripts/cosmos3/wsm-requirements.in", files = ["scripts/cosmos3/wsm-requirements.uv.toml", "scripts/cosmos3/framework-interface.json"], step = "the pin step of docs/design/cosmos3.md", command = "cd scripts/cosmos3 && uv pip compile wsm-requirements.in --config-file wsm-requirements.uv.toml --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_35 --only-binary :all: --no-binary calmsize --no-binary antlr4-python3-runtime --index-url https://pypi.org/simple" }
+HARMONIZER_LOCK = { value = "scripts/nurec_render/harmonizer-requirements.txt", command = "the steps in the comment at the top of the lock" }
+HARMONIZER_BUILD_LOCK = { value = "scripts/nurec_render/harmonizer-build-requirements.txt", command = "the steps in the comment at the top of the lock" }
+ALPAMAYO2EDGE_BUILD_LOCK = { value = "scripts/alpamayo2edge/build-requirements.txt", command = "the steps in the comment at the top of the lock" }
+ALPAMAYO2EDGE_SFT_BUILD_LOCK = { value = "scripts/alpamayo2edge/sft-build-requirements.txt", command = "the steps in the comment at the top of the lock" }
+# The client example of the NuRec render service, on the operator's computer (any platform: --universal); its input
+# takes the versions of the pip set pins/pip/nurec-serve-client
+NUREC_SERVE_CLIENT_LOCK = { value = "scripts/nurec_serve/requirements.txt", input = "scripts/nurec_serve/requirements.in", command = "cd scripts/nurec_serve && uv pip compile requirements.in --generate-hashes --universal --python-version 3.12 --index-url https://pypi.org/simple --no-config -o requirements.txt" }
+# The scenario preview image (scripts/scenario/Dockerfile, on the python:3.12-slim base on x86_64 Fargate); its input
+# takes the versions of the pip set pins/pip/scenario
+SCENARIO_LOCK = { value = "scripts/scenario/requirements.txt", input = "scripts/scenario/requirements.in", command = "cd scripts/scenario && uv pip compile requirements.in --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_35 --no-build --index-url https://pypi.org/simple --no-config -o requirements.txt" }
+# The sha256 values of the files that the pipeline UI bundles (Chart.js, Cytoscape, dagre, the IBM Plex fonts)
+PIPELINE_UI_SHA256SUMS = { value = "bin/pipeline-ui/SHA256SUMS", command = "cd bin/pipeline-ui && sha256sum vendor/* fonts/*" }
+
+# --- Consent checks of the gated HF repositories (preflight / secrets set / runners; scripts/hf_access.py) ------------
+# pin is the [hf] name of the revision (the same revision that the runner pins). payload is a file that cannot be read
+# without consent (a file in the tree of that revision): do not use README.md, .gitattributes or config.json, because
+# they can come back without consent. licence is the name of the terms in THIRD_PARTY_LICENSES.md.
+# used_by is the commands that need the repository (the preflight check from the GPU subnet adds it to a row without
+# consent). only marks a repository that only one command uses (preflight gives WARN without consent). PhysicalAiAutoBase
+# gives this list to the runners as code/scripts/hf_gated.json. Each model of the shared cache is in this list or has
+# "gated": false (a test checks this)
+[[hf_gated]]
+pin = "COSMOS_TRANSFER25_REV"
+licence = "NVIDIA Open Model License"
+payload = "general/edge/ecd0ba00-d598-4f94-aa09-e8627899c431_ema_bf16.pt"
+used_by = "`launch transfer`, `launch transfer-mv`"
+
+[[hf_gated]]
+pin = "GUARDRAIL1_REV"
+licence = "NVIDIA Open Model License"
+payload = "face_blur_filter/Resnet50_Final.pth"
+used_by = "`launch transfer`, `launch transfer-mv`, `launch cosmos3`, `launch cosmos3-auto`, `launch cosmos3-caption`, `launch nurec-render`, `launch alpasim --renderer omnidreams`, `launch rollout-judge` notes, `launch caption` and the auto captions (the word lists of the data-lake fill)"
+
+# The OmniDreams renderer of AlpaSim (OMNIDREAMS_HF_REV). only: preflight gives WARN without consent
+[[hf_gated]]
+pin = "OMNIDREAMS_HF_REV"
+licence = "NVIDIA Open Model License"
+payload = "single_view/2b_res720p_30fps_i2v_hdmap_distilled.pt"
+only = "`launch alpasim --renderer omnidreams`"
+
+[[hf_gated]]
+pin = "COSMOS_PREDICT25_REV"
+licence = "NVIDIA Open Model License"
+payload = "tokenizer.pth"
+used_by = "`launch transfer`, `launch transfer-mv`"
+
+# The Alpamayo (1.5) driver, AlpaGym, the Curator captions, the attribute check of the Stage 5 quality gate
+[[hf_gated]]
+pin = "R2_REV"
+licence = "NVIDIA Open Model License"
+payload = "model-00004-of-00004.safetensors"
+used_by = "`launch alpasim --driver alpamayo1_5`, `launch alpagym`, `launch curate`, `launch transfer --quality-gate`"
+
+# The meta JSON of the default clip (the default CLIP_ID of run_nurec.sh; the first file that a runner that reads NCore
+# gets)
+[[hf_gated]]
+pin = "HF_DATASET_REV"
+licence = "NVIDIA Autonomous Vehicle Dataset License Agreement"
+payload = "clips/100ae358-f548-49b8-af4d-c0afdbcfe9ed/pai_100ae358-f548-49b8-af4d-c0afdbcfe9ed.json"
+used_by = "the runs on a PhysicalAI-AV clip: `launch nurec`, `launch transfer`, `launch cosmos3`, the auto-labelling"
+
+# The revision at which run_cosmos3.sh reads the maps (the revision of the terms in THIRD_PARTY_LICENSES.md; the
+# AlpaSim wizard picks the scene revision itself). payload is the video of the default AlpaSim scene
+[[hf_gated]]
+pin = "MAP_DATASET_REV"
+licence = "NVIDIA Autonomous Vehicles NuRec Dataset License Agreement"
+payload = "sample_set/26.04_release/01d503d4-449b-46fc-8d78-9085e70d3554/camera_front_wide_120fov.mp4"
+used_by = "`launch alpasim`, `launch alpagym`, `launch cosmos3` (scenes and maps)"
+
+# The Alpamayo benchmarks and the SFT of 2 Super (download_pai.py of alpamayo-recipes, physical_ai_av of the 2 Super
+# inference)
+[[hf_gated]]
+pin = "PAI_HF_DATASET_REV"
+licence = "NVIDIA Autonomous Vehicle Dataset License Agreement"
+payload = "clip_index.parquet"
+used_by = "the Alpamayo benchmarks and the Alpamayo 2 Super fine-tune"
+
+# The base model of Harmonizer for launch nurec-render (COSMOS_T2I_REV). only: preflight gives WARN without consent
+[[hf_gated]]
+pin = "COSMOS_T2I_REV"
+licence = "NVIDIA Open Model License"
+payload = "tokenizer/tokenizer.pth"
+only = "`launch nurec-render`"

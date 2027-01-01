@@ -1,0 +1,39 @@
+#!/bin/bash
+# =============================================================================
+# pai-mcap: write an autolabel run or an NCore clip as MCAP, to view in Lichtblick (and rerun). Run it on the desktop.
+#
+#   pai-mcap <autolabel run ID | clip UUID | <dir>/pai_<clip>.json | s3://<artifacts-bucket>/datasets/…/>
+#       The frames of pai-fiftyone load (lib/frames.sh) -> ~/pai-mcap/<name>.mcap: points, 3D boxes per source, camera
+#       images and projected 2D boxes (Foxglove protobuf schemas; lib/mcap_export.py has the topics). The name is
+#       pai-autolabel-<run> or pai-clip-<clip>. env: CAMERAS=all|cam1,cam2 FRAME_STEP=N MAX_FRAMES=N MIN_SCORE=S
+#       NO_LIDAR=1 NAME=<name> HF_REVISION=<rev>
+#   Open: lichtblick ~/pai-mcap/<name>.mcap (pai-install lichtblick), ~/venvs/rerun/bin/rerun … (pai-install rerun)
+# Data: only in ~/pai-mcap (local EBS). Nothing is uploaded. The frames are removed after the export. The file has no
+#    position (GNSS, map).
+# Caution: an MCAP made from PhysicalAI-AV clips falls under the NVIDIA AV Dataset License (confidential). Keep it in
+#    the artifacts bucket and on the desktop: do not download or share it. desktop image keeps ~/pai-mcap out of the AMI.
+# Design: docs/design/desktop-search-and-labels.md D13
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+export PATH="$HOME/.local/bin:$PATH"
+REPO="${PAI_REPO:-$HOME/sample-physical-ai-autonomous-vehicle-toolchain}"
+BUCKET="${BUCKET:-$(cat /etc/desktop-bucket 2>/dev/null)}"
+WORK="$HOME/pai-mcap"   # desktop image removes it. Not in the clone, which every stop saves to S3
+DESKTOP_DIR="${PAI_DESKTOP_DIR:-/opt/desktop}"
+LIB="${PAI_LIB:-/usr/local/lib/pai}"
+die() { echo "ERROR: $*" >&2; exit 1; }
+# shellcheck disable=SC1091
+. "$DESKTOP_DIR/lib/frames.sh" || die "cannot load $DESKTOP_DIR/lib/frames.sh"
+
+[ $# = 1 ] && [ -n "$1" ] || { sed -n '3,15p' "$0"; exit 1; }
+pai-install mcap >&2 || die "pai-install mcap failed"
+py=$(pai-install --python mcap)
+frames_extract "$1" "$WORK/frames"
+out="$WORK/$FRAMES_NAME.mcap"
+"$py" -I "$LIB/mcap_export.py" --frames "$FRAMES_DIR/frames.json" --info "$FRAMES_DIR/info.json" --out "$out" \
+  || die "mcap_export.py failed (the frames stay in $FRAMES_DIR)"
+rm -rf "$FRAMES_DIR"
+echo "$out"
+echo "open it: lichtblick $out (pai-install lichtblick), or ~/venvs/rerun/bin/rerun $out (pai-install rerun; images and points)"

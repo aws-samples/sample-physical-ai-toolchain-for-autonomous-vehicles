@@ -1,0 +1,156 @@
+#!/bin/bash
+# =============================================================================
+# pai-run [<command> | --list]: run a CLI run command from the desktop. A terminal shows the plan, and --yes runs only
+# after Start in a dialog on the desktop's screen. launchers.sh reads --list (<command><TAB><help>).
+# The commands come from the CLI's commands --json: keep no copy of the table here. A start needs
+# PhysicalAiAutoDesktop with -c desktopTrigger=true (docs/desktop.md).
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+REPO="${PAI_REPO:-$HOME/sample-physical-ai-autonomous-vehicle-toolchain}"
+PY="$REPO/.venv/bin/python"
+err() { zenity --error --no-markup --width=420 --text="$*" 2>/dev/null || echo "ERROR: $*" >&2; exit 1; }
+[ -x "$PY" ] && [ -f "$REPO/pyproject.toml" ] \
+  || err "No pipeline CLI at $REPO/.venv (\`desktop launch\` uploads the checkout and installs it; --no-repo-bundle skips it)."
+cli() { "$PY" -I -m pipeline_cli "$@"; }
+# zenity's --add-combo returns the first item if untouched: "(default)" passes nothing (no silent --force).
+DEFAULT="(default)"
+
+# The longest billed time. Most stages take the deployment's guard, which the plan prints: no copy here.
+PLAN_GUARD='its "billing guard:" line in the plan above'
+declare -A GUARD=(["launch caption"]="2 h" ["search embed"]="[stages.search] embed_timeout_hours" ["launch transfer"]="$PLAN_GUARD"
+                  ["launch transfer-mv"]="$PLAN_GUARD" ["launch alpasim"]="$PLAN_GUARD" ["launch nurec"]="$PLAN_GUARD"
+                  ["launch nurec-render"]="$PLAN_GUARD" ["launch nurec-serve"]="$PLAN_GUARD" ["launch alpagym"]="$PLAN_GUARD"
+                  ["launch alpasim-env"]="$PLAN_GUARD"
+                  ["launch curate"]="$PLAN_GUARD" ["launch autolabel"]="$PLAN_GUARD" ["launch annotation"]="$PLAN_GUARD"
+                  ["launch autolabel-train"]="$PLAN_GUARD" ["launch cosmos3"]="$PLAN_GUARD"
+                  ["launch cosmos3-wsm"]="$PLAN_GUARD" ["launch cosmos3-auto"]="$PLAN_GUARD"
+                  ["launch cosmos3-caption"]="$PLAN_GUARD" ["launch cosmos3-transfer"]="$PLAN_GUARD"
+                  ["launch alpamayo-export"]="$PLAN_GUARD" ["launch rollout-judge"]="$PLAN_GUARD"
+                  ["pipeline improve"]="the guards of its four stages in total, one stage at a time")
+# These start a Step Functions execution, limited by each stage's guard and the execution timeout.
+SFN_START="|pipeline run|pipeline improve|"
+# With PhysicalAiAutoOrchestration, a Step Functions stage (pai-auto-stage-<stage>). Without it, direct EC2.
+SFN_STAGE="|launch transfer|launch transfer-mv|launch nurec|launch nurec-render|launch nurec-serve|launch alpasim|launch alpagym|launch alpasim-env|launch curate|launch autolabel|launch annotation|launch autolabel-train|launch cosmos3|launch cosmos3-wsm|launch cosmos3-auto|launch cosmos3-caption|launch cosmos3-transfer|launch alpamayo-export|launch rollout-judge|"
+# These run with the desktop role but need the permissions of -c desktopTrigger=true.
+NEEDS_TRIGGER="${SFN_STAGE}launch alpasim-batch|pipeline run|pipeline improve|"
+# These need operator permissions: the list and the launchers do not show them.
+OPERATOR_ONLY="|launch caption|search embed|search query|search tags|data upload|data sync-clips|data sync-ncore|data ncore|data anonymise-upload|desktop launch|desktop stop|desktop terminate|desktop image|desktop app|cache fill|secrets set|infra deploy|infra teardown|ui|"
+
+# --region, --src-region and --profile come from the environment. --preset-file needs the caller to write the run's
+# folder, and the desktop role writes no run folder.
+read -r -d '' ROWS <<'PY'
+import json, sys
+want = sys.argv[1] if len(sys.argv) > 1 else None
+skip = {"--region", "--src-region", "--profile", "--yes", "--json", "--preset-file"}
+for r in json.load(sys.stdin):
+    if r["kind"] != "run" or not any("--yes" in o.get("flags", ()) for o in r["options"]):
+        continue
+    if want is None:
+        print(f'{r["path"]}\t{" ".join(r["help"].split())}')
+        continue
+    if r["path"] != want:
+        continue
+    print(f'cmd\t{r["path"]}\t')
+    for o in r["options"]:
+        if "argument" in o:
+            print(f'arg\t{o["argument"]}\t{o["nargs"]}')
+            continue
+        name = next((f for f in o["flags"] if f.startswith("--")), o["flags"][0])
+        if name in skip:
+            continue
+        if o["flag"]:
+            print(f'switch\t{name}\t{"|".join(o["flags"])}')
+        elif o["choices"]:
+            print(f'choice\t{name}\t{"|".join(o["choices"])}')
+        else:
+            print(f'{"multi" if o["multiple"] else "value"}\t{name}\t')
+PY
+rows() { "$PY" -I -c "$ROWS" "$@" <<<"$JSON"; }
+offered() {   # without OPERATOR_ONLY
+  rows | while IFS=$'\t' read -r path help; do
+    [[ "$OPERATOR_ONLY" == *"|$path|"* ]] || printf '%s\t%s\n' "$path" "$help"
+  done
+}
+
+# The plan's terminal: the exec at the end calls this script again.
+if [ "${1:-}" = --start ]; then
+  T="${2:?}"; shift 2
+  read -ra WORDS <<<"$T"
+  echo "+ plan: $T $*"
+  cli "${WORDS[@]}" "$@"; rc=$?
+  if [ "$rc" != 0 ]; then
+    echo; echo "the plan failed (exit code $rc): nothing was started — close this window when done"; exit "$rc"
+  fi
+  MSG="The plan above passed. Start it?"$'\n\n'"$T $*"$'\n\n'"Region: ${REGION:-?}"
+  [[ "$OPERATOR_ONLY" == *"|$T|"* ]] && MSG+=$'\n\n'"Note: '$T' needs operator credentials (data lake / desktop control); the desktop role will get AccessDenied."
+  [ -n "${GUARD[$T]+x}" ] && MSG+=$'\n\n'"Launches one GPU instance, billed until it self-terminates (at most ${GUARD[$T]})."
+  [[ "$SFN_STAGE" == *"|$T|"* ]] && MSG+=$'\n\n'"A Spot reclaim relaunches it once under the same run ID (worst case twice the guard); on the direct EC2 path only while this window follows the run."
+  [[ "$SFN_START" == *"|$T|"* ]] && MSG+=$'\n\n'"Starts a Step Functions execution: GPU instances / AWS Batch jobs (Spot first), billed until each stage ends. Follow it with pai-sfn / \`pipeline show\`."
+  case "$T" in
+    "launch transfer-mv") MSG+=$'\n\n'"Multiview runs on an 8-GPU instance (TRANSFER_MV_TYPES in stacks/sfn_runner/stages.py) through pai-auto-stage-transfer-mv only (backend ec2, [stages.transfer-mv] enabled = true): the desktop role cannot launch these types directly. Outputs derived from PhysicalAI-AV are confidential: keep them in the artifacts bucket." ;;
+    "launch cosmos3"*) MSG+=$'\n\n'"Cosmos 3 runs NVIDIA's cosmos-framework (and for WSM its renderer; third-party code; Cosmos 3 (Nano Transfer-Auto) on an 8-GPU instance, COSMOS3_AUTO_TYPES in stacks/sfn_runner/stages.py) through pai-auto-stage-${T#launch } only (backend ec2, [stages.cosmos3] enabled = true): the desktop role cannot launch its template directly. Outputs derived from PhysicalAI-AV and NVIDIA's map are confidential: keep them in the artifacts bucket." ;;
+    "launch alpamayo-export") MSG+=$'\n\n'"The Alpamayo (1) export runs TensorRT Edge-LLM's exporter (third-party code) through pai-auto-stage-alpamayo-export only (backend ec2, [stages.alpamayo-export] enabled = true): the desktop role cannot launch its template directly. Accuracy results from PhysicalAI-AV clips (--eval-clips) are confidential: keep them in the artifacts bucket." ;;
+    "launch rollout-judge") MSG+=$'\n\n'"The rollout judge (Cosmos Reason, advisory) runs through pai-auto-stage-rollout-judge only (backend ec2, [stages.rollout-judge] enabled = true): the desktop role cannot launch its template directly. Outcomes of rollouts on PhysicalAI-AV or NVIDIA scenes are confidential: keep them in the artifacts bucket." ;;
+    *) [[ "$SFN_STAGE" == *"|$T|"* ]] && MSG+=$'\n\n'"With PhysicalAiAutoOrchestration deployed this starts pai-auto-stage-${T#launch } (--backend ec2|batch|hyperpod; follow it with pai-sfn). --orch ec2, no orchestration stack, or no StartExecution for the desktop: direct EC2 launch." ;;
+  esac
+  TRIG=$(aws ssm get-parameter --name /pai-auto/desktop-trigger --query Parameter.Value --output text 2>/dev/null)
+  if [[ "$NEEDS_TRIGGER" == *"|$T|"* ]] && [ "$TRIG" != enabled ]; then
+    MSG+=$'\n\n'"PhysicalAiAutoDesktop is not deployed with [tools.desktop] trigger = true, so the start will be denied."
+  fi
+  # Anything but Start starts nothing. --no-markup shows the values as they are.
+  if zenity --question --no-markup --width=560 --title="Start $T?" --ok-label="Start (billed)" --cancel-label=Cancel \
+       --text="$MSG" 2>/dev/null; then
+    echo "+ $T --yes $*"
+    cli "${WORDS[@]}" --yes "$@"; rc=$?
+  else
+    echo "not started (Cancel): only the plan ran"
+  fi
+  echo; echo "exit code $rc — close this window when done"
+  exit "$rc"
+fi
+
+JSON=$(cli commands --json) || err "\`commands --json\` failed: the pipeline CLI in $REPO/.venv does not run (above)."
+if [ "${1:-}" = --list ]; then offered; exit; fi
+
+T="$*"
+if [ -z "$T" ]; then
+  LIST=()
+  while IFS=$'\t' read -r path help; do LIST+=("$path" "$help"); done < <(offered)
+  [ "${#LIST[@]}" -gt 0 ] || err "The pipeline CLI lists no run commands (above)."
+  T=$(zenity --list --title="Physical AI — pipeline commands" --text="Command (plan first, then Start)" --column=command \
+      --column=what --width=760 --height=520 "${LIST[@]}" 2>/dev/null) || exit 0
+  [ -n "$T" ] || exit 0
+fi
+mapfile -t FIELDS < <(rows "$T")
+[ "${FIELDS[0]:-}" = "cmd"$'\t'"$T"$'\t' ] || err "No run command '$T' in the pipeline CLI (pai-run alone lists them)."
+FIELDS=("${FIELDS[@]:1}")
+
+ARGS=(); POS=()
+if [ "${#FIELDS[@]}" -gt 0 ]; then
+  F=(--forms --title="$T" --text="Options (empty = default; the plan comes first)" --separator=$'\x1f')
+  for row in "${FIELDS[@]}"; do
+    IFS=$'\t' read -r kind name vals <<<"$row"
+    case "$kind" in
+      switch|choice) F+=(--add-combo="$name" --combo-values="$DEFAULT|$vals") ;;
+      multi) F+=(--add-entry="$name (space separated)") ;;
+      *) F+=(--add-entry="$name") ;;
+    esac
+  done
+  OUT=$(zenity "${F[@]}" 2>/dev/null) || exit 0
+  IFS=$'\x1f' read -ra VALS <<<"$OUT"
+  for i in "${!FIELDS[@]}"; do
+    IFS=$'\t' read -r kind name vals <<<"${FIELDS[$i]}"
+    v="${VALS[$i]:-}"; [ -n "$v" ] && [ "$v" != "$DEFAULT" ] || continue
+    case "$kind" in
+      # --flag=value: a value that starts with - stays a value
+      value|choice) ARGS+=("$name=$v") ;;
+      multi) read -ra WS <<<"$v"; for w in "${WS[@]}"; do ARGS+=("$name=$w"); done ;;
+      switch) [[ "|$vals|" == *"|$v|"* ]] || err "$name: $v is not one of $vals"; ARGS+=("$v") ;;
+      arg) if [ "$vals" = 1 ]; then POS+=("$v"); else read -ra WS <<<"$v"; POS+=("${WS[@]}"); fi ;;
+    esac
+  done
+fi
+[ "${#POS[@]}" -eq 0 ] || ARGS+=(-- "${POS[@]}")
+exec xfce4-terminal --hold --title="$T" --working-directory="$REPO" -x bash "$0" --start "$T" "${ARGS[@]}"

@@ -1,0 +1,4 @@
+# scripts/alpamayo2super_bench.sh: peft beside the uv.lock of alpamayo2. Its version is pinned so that it does not
+# raise the dependencies of the lock (transformers 4.57.1, torch 2.8.0). The versions of the lock satisfy all
+# dependencies of peft 0.20.0
+peft==0.20.0

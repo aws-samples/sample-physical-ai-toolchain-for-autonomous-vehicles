@@ -1,0 +1,3 @@
+# pai-install isaacsim on the desktop (after pai-install-isaacsim-torch)
+--extra-index-url https://pypi.nvidia.com
+isaacsim[all,extscache]==6.2.0.0

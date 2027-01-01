@@ -1,0 +1,17 @@
+# @package _global_
+# The front wide camera only: the driver makes the other cameras (frames.py). The 2.4 s force-GT prefix gives the
+# first plan its 2 s of frames with margin (docs/design/alpamayo2-edge.md D13). With RENDERER=omnidreams the runner
+# sets the subsample and warm-up for 30 Hz frames (alpasim_renderer.sh, docs/design/generative-simulation.md D35)
+runtime:
+  simulation_config:
+    skip_driver_during_force_gt: true
+    # AlpaSim's runtime classifies the generated route and sends it as the navigation text
+    nav_instruction:
+      source: geometry
+    force_gt_duration_us: 2_400_000
+    cameras:
+      - logical_id: camera_front_wide_120fov
+        height: 1080
+        width: 1900
+        frame_interval_us: 100_000
+        shutter_duration_us: 30_000

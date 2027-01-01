@@ -1,0 +1,13 @@
+# The NCore job of PhysicalAiAutoIngest ([stages.recordings] enabled = true, python:3.12-slim on Fargate). nvidia-ncore
+# and numpy are the same versions as pcdet. opencv, av and pyarrow are the same as the recording job (it reads the
+# extraction modules and decodes mp4). pillow is the same version as the other pins (it reads the ego mask of the supplier; 13.0.0 fixes the
+# decoder advisory of 12.3.0). awscli is for run_manifest.sh. The own dependencies of nvidia-ncore
+# (zarr<3, scipy, universal_pathlib and others) resolve at start time (the same as pcdet)
+nvidia-ncore==19.9.4
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+av==19.0.1
+pyarrow==25.0.1
+pillow==13.0.0
+awscli==1.46.1
+boto3==1.43.114

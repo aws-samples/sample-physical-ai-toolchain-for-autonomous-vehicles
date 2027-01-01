@@ -1,0 +1,105 @@
+diff --git a/src/runtime/alpasim_runtime/config.py b/src/runtime/alpasim_runtime/config.py
+index 67893e4..93bdba9 100644
+--- a/src/runtime/alpasim_runtime/config.py
++++ b/src/runtime/alpasim_runtime/config.py
+@@ -329,6 +329,10 @@ class SimulationConfig:
+     pose_reporting_interval_us: int = 0  # 0 = no intermediate reporting
+     force_gt_duration_us: int = 500_000  # 0.5s
+     skip_driver_during_force_gt: bool = False
++    # Modified by Amazon: the recorded ego poses before the rollout start that
++    # seed the driver's ego history, in us (never before the recording start).
++    # 0 keeps the upstream seed, which starts at the rollout start.
++    ego_history_us: int = 0
+     # Shared on-disk cache of deterministic force-GT camera frames, reused across
+     # rollouts instead of re-rendering them. See ``ForceGtFrameCacheConfig``.
+     force_gt_frame_cache: ForceGtFrameCacheConfig = field(
+diff --git a/src/runtime/alpasim_runtime/event_loop.py b/src/runtime/alpasim_runtime/event_loop.py
+index 4f3deee..3d8b8be 100644
+--- a/src/runtime/alpasim_runtime/event_loop.py
++++ b/src/runtime/alpasim_runtime/event_loop.py
+@@ -117,6 +117,11 @@ def _build_initial_ego_trajectory(
+         if unbound.fork_ego_history is not None
+         else unbound.egomotion_context_start_us
+     )
++    # Modified by Amazon: the recorded poses before the rollout start, so the
++    # first driver update holds the ego history that the driver checks.
++    if unbound.recorded_ego_history is not None:
++        ego_source = unbound.recorded_ego_history
++        initial_history_start_us = ego_source.time_range_us.start
+     ego_trajectory = ego_source.clip(
+         initial_history_start_us,
+         unbound.first_policy_timestamp_us + 1,
+diff --git a/src/runtime/alpasim_runtime/unbound_rollout.py b/src/runtime/alpasim_runtime/unbound_rollout.py
+index fa4fe95..15f5e67 100644
+--- a/src/runtime/alpasim_runtime/unbound_rollout.py
++++ b/src/runtime/alpasim_runtime/unbound_rollout.py
+@@ -263,6 +263,32 @@ def _prepare_fork_ego_history(
+     return history.interpolate(sample_timestamps_us)
+ 
+ 
++def _recorded_ego_history(
++    *,
++    recorded: Trajectory,
++    timing: RolloutTiming,
++    history_us: int,
++    control_timestep_us: int,
++) -> Trajectory:
++    """The recorded ego poses from ``history_us`` before the rollout start.
++
++    Modified by Amazon: the seed of the driver's ego history when the driver
++    runs from the rollout start (a driver that checks a history span needs
++    poses from before it). It starts no earlier than the recording, takes one
++    pose per control step before the rollout start, as a fork history does,
++    and keeps the recorded poses of the upstream seed after it.
++    """
++    context_start_us = timing.egomotion_context_start_us
++    first_us = max(int(recorded.time_range_us.start), context_start_us - history_us)
++    step_us = control_timestep_us
++    before = range(context_start_us - step_us, first_us - 1, -step_us)
++    seed = recorded.clip(context_start_us, timing.first_policy_timestamp_us + 1)
++    timestamps_us = np.unique(
++        np.concatenate([np.array(list(before), dtype=np.uint64), seed.timestamps_us])
++    )
++    return recorded.interpolate(timestamps_us)
++
++
+ def parse_asset_replacements(pairs: list[str]) -> tuple[tuple[str, str], ...]:
+     """Parse ``"original_id:replacement_id"`` strings (scene edit asset swap).
+ 
+@@ -349,6 +375,10 @@ class UnboundRollout:
+     # Executed ego poses from a parent rollout, covering renderer/policy warm-up
+     # through the fork point. None identifies an ordinary recording-GT rollout.
+     fork_ego_history: Trajectory | None = None
++    # Modified by Amazon: the recorded poses before the rollout start that seed
++    # the ego history (SimulationConfig.ego_history_us > 0). None keeps the seed
++    # of the recording from the rollout start.
++    recorded_ego_history: Trajectory | None = None
+ 
+     vector_map: VectorMap | None = None
+     follow_log: str | None = None
+@@ -533,6 +563,17 @@ class UnboundRollout:
+             if ego_history_bytes is not None
+             else None
+         )
++        # Modified by Amazon: the recorded poses before the start (ego_history_us)
++        recorded_ego_history = (
++            _recorded_ego_history(
++                recorded=data_source.rig.trajectory,
++                timing=timing,
++                history_us=simulation_config.ego_history_us,
++                control_timestep_us=simulation_config.control_timestep_us,
++            )
++            if simulation_config.ego_history_us > 0 and fork_ego_history is None
++            else None
++        )
+ 
+         # Filter out objects that are not in the time window
+         all_objs_in_window = data_source.traffic_objects.clip_trajectories(
+@@ -682,6 +723,7 @@ class UnboundRollout:
+             write_asl=simulation_config.write_asl,
+             vehicle_config=vehicle,
+             fork_ego_history=fork_ego_history,
++            recorded_ego_history=recorded_ego_history,  # modified by Amazon
+             vector_map=vector_map,
+             hidden_traffic_objs=hidden_traffic_objs,
+             render_bundling=simulation_config.render_bundling,

@@ -1,0 +1,677 @@
+{
+ "Description": "Physical AI Toolchain for Autonomous Vehicles on AWS (<SOLUTION_ADOPTION_ID>) (tag: desktop)",
+ "Outputs": {
+  "LaunchTemplateId": {
+   "Value": {
+    "Ref": "DesktopLt69750E6E"
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+   "Type": "AWS::SSM::Parameter::Value<String>"
+  },
+  "SsmParameterValueawsservicedeeplearningamix8664baseossnvidiadrivergpuubuntu2204latestamiidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+   "Default": "/aws/service/deeplearning/ami/x86_64/base-oss-nvidia-driver-gpu-ubuntu-22.04/latest/ami-id",
+   "Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>"
+  },
+  "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter": {
+   "Default": "/pai-auto/artifacts/bucket",
+   "Type": "AWS::SSM::Parameter::Value<String>"
+  },
+  "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+   "Default": "/pai-auto/artifacts/key-arn",
+   "Type": "AWS::SSM::Parameter::Value<String>"
+  }
+ },
+ "Resources": {
+  "ContractDesktopLaunchTemplateIdD59BB70B": {
+   "Properties": {
+    "Description": "pai-auto contract: GPU desktop (NICE DCV) launch template",
+    "Name": "/pai-auto/desktop/launch-template-id",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "desktop",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Ref": "DesktopLt69750E6E"
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "DesktopInstanceRole2D47A95D": {
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ec2.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/AmazonSSMManagedInstanceCore"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "desktop"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Role"
+  },
+  "DesktopInstanceRoleDefaultPolicy40C7D795": {
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameterHistory",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+       ],
+       "Effect": "Deny",
+       "Resource": "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop/i-*",
+       "Sid": "DenyDesktopSecrets"
+      },
+      {
+       "Action": "ssm:GetParametersByPath",
+       "Effect": "Deny",
+       "Resource": [
+        "arn:aws:ssm:*:123456789012:parameter/",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop/"
+       ],
+       "Sid": "DenyDesktopSecretsByPath"
+      },
+      {
+       "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameterHistory",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+       ],
+       "Effect": "Deny",
+       "NotResource": [
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/*",
+        "arn:aws:ssm:*::parameter/aws/service/*"
+       ],
+       "Sid": "DenyParametersOutsideNamespace"
+      },
+      {
+       "Action": [
+        "s3:GetBucket*",
+        "s3:GetObject*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/cache/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/clips/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/code/config/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/code/scripts/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/datasets/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/desktop/repo-*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/maps/source=*/drive_id=*/run_id=*/map.xodr"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/models/alpasim/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/ncore/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKey*",
+        "kms:ReEncrypt*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      },
+      {
+       "Action": "s3:ListBucketVersions",
+       "Effect": "Deny",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:Abort*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/desktop/logs/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/desktop/workspace/${aws:userid}/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/desktop/labels/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "s3files:ClientMount",
+        "s3files:ClientRootAccess",
+        "s3files:ClientWrite"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3files:us-east-2:123456789012:file-system/",
+          {
+           "Fn::ImportValue": "PhysicalAiAutoBase:ExportsOutputFnGetAttCacheFileSystemFileSystemId8F379420"
+          }
+         ]
+        ]
+       },
+       "Sid": "S3FilesCacheClient"
+      },
+      {
+       "Action": "s3files:ClientMount",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3files:us-east-2:123456789012:file-system/",
+          {
+           "Fn::ImportValue": "PhysicalAiAutoBase:ExportsOutputFnGetAttRunsFileSystemFileSystemId0EFC134F"
+          }
+         ]
+        ]
+       },
+       "Sid": "S3FilesRunsReader"
+      },
+      {
+       "Action": [
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetSecretValue"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::ImportValue": "PhysicalAiAutoBase:ExportsOutputRefHfToken056A51984BB21AA6"
+        },
+        {
+         "Fn::ImportValue": "PhysicalAiAutoBase:ExportsOutputRefNgcApiKeyDEDC43690EA5323F"
+        }
+       ]
+      },
+      {
+       "Action": "kms:Decrypt",
+       "Condition": {
+        "StringEquals": {
+         "kms:EncryptionContext:SecretARN": [
+          {
+           "Fn::ImportValue": "PhysicalAiAutoBase:ExportsOutputRefNgcApiKeyDEDC43690EA5323F"
+          },
+          {
+           "Fn::ImportValue": "PhysicalAiAutoBase:ExportsOutputRefHfToken056A51984BB21AA6"
+          }
+         ],
+         "kms:ViaService": "secretsmanager.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:kms:us-east-2:123456789012:key/*"
+      },
+      {
+       "Action": "ssm:GetParameter",
+       "Effect": "Allow",
+       "Resource": "arn:aws:ssm:us-east-2:123456789012:parameter/pai-auto/*"
+      },
+      {
+       "Action": [
+        "ssm:DeleteParameter",
+        "ssm:PutParameter"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:ssm:us-east-2:123456789012:parameter/pai-auto/desktop/i-*/cvat-password",
+        "arn:aws:ssm:us-east-2:123456789012:parameter/pai-auto/desktop/i-*/dcv-token",
+        "arn:aws:ssm:us-east-2:123456789012:parameter/pai-auto/desktop/i-*/password"
+       ],
+       "Sid": "OwnDesktopSecrets"
+      },
+      {
+       "Action": "ecr:GetAuthorizationToken",
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:DescribeImages",
+        "ecr:DescribeRepositories",
+        "ecr:GetDownloadUrlForLayer"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:ecr:us-east-2:123456789012:repository/pai-auto/cache/alpasim-base",
+        "arn:aws:ecr:us-east-2:123456789012:repository/pai-auto/cache/nurec-run"
+       ]
+      },
+      {
+       "Action": "s3:GetObject",
+       "Effect": "Allow",
+       "Resource": "arn:aws:s3:::dcv-license.us-east-2/*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "DesktopInstanceRoleDefaultPolicy40C7D795",
+    "Roles": [
+     {
+      "Ref": "DesktopInstanceRole2D47A95D"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Policy"
+  },
+  "DesktopLt69750E6E": {
+   "DependsOn": [
+    "DesktopInstanceRoleDefaultPolicy40C7D795",
+    "DesktopInstanceRole2D47A95D"
+   ],
+   "Properties": {
+    "LaunchTemplateData": {
+     "BlockDeviceMappings": [
+      {
+       "DeviceName": "/dev/sda1",
+       "Ebs": {
+        "DeleteOnTermination": true,
+        "Encrypted": true,
+        "Iops": 6000,
+        "Throughput": 400,
+        "VolumeSize": 300,
+        "VolumeType": "gp3"
+       }
+      }
+     ],
+     "IamInstanceProfile": {
+      "Arn": {
+       "Fn::GetAtt": [
+        "DesktopLtProfile544C58D7",
+        "Arn"
+       ]
+      }
+     },
+     "ImageId": {
+      "Ref": "SsmParameterValueawsservicedeeplearningamix8664baseossnvidiadrivergpuubuntu2204latestamiidC96584B6F00A464EAD1953AFF4B05118Parameter"
+     },
+     "InstanceInitiatedShutdownBehavior": "terminate",
+     "InstanceType": "g6e.4xlarge",
+     "MetadataOptions": {
+      "HttpPutResponseHopLimit": 2,
+      "HttpTokens": "required"
+     },
+     "SecurityGroupIds": [
+      {
+       "Fn::ImportValue": "PhysicalAiAutoBase:ExportsOutputFnGetAttGpuSg10CC24D7GroupId803744EA"
+      }
+     ],
+     "TagSpecifications": [
+      {
+       "ResourceType": "instance",
+       "Tags": [
+        {
+         "Key": "Application",
+         "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+        },
+        {
+         "Key": "Component",
+         "Value": "desktop"
+        },
+        {
+         "Key": "CostCenter",
+         "Value": "unassigned"
+        },
+        {
+         "Key": "Environment",
+         "Value": "default"
+        },
+        {
+         "Key": "Name",
+         "Value": "PhysicalAiAutoDesktop/DesktopLt"
+        },
+        {
+         "Key": "Project",
+         "Value": "pai-auto"
+        }
+       ]
+      },
+      {
+       "ResourceType": "volume",
+       "Tags": [
+        {
+         "Key": "Application",
+         "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+        },
+        {
+         "Key": "Component",
+         "Value": "desktop"
+        },
+        {
+         "Key": "CostCenter",
+         "Value": "unassigned"
+        },
+        {
+         "Key": "Environment",
+         "Value": "default"
+        },
+        {
+         "Key": "Name",
+         "Value": "PhysicalAiAutoDesktop/DesktopLt"
+        },
+        {
+         "Key": "Project",
+         "Value": "pai-auto"
+        }
+       ]
+      }
+     ],
+     "UserData": {
+      "Fn::Base64": {
+       "Fn::Join": [
+        "",
+        [
+         "#!/bin/bash\nset -uo pipefail\nshutdown -h +720  # worst-case hard limit; idle shutdown and DESKTOP_HOURS are handled by the script\nTOKEN=$(curl -sX PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')\nexport AWS_DEFAULT_REGION=$(curl -s -H \"X-aws-ec2-metadata-token: $TOKEN\" http://169.254.169.254/latest/meta-data/placement/region)\nBUCKET=",
+         {
+          "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+         },
+         "\naws s3 cp s3://$BUCKET/code/scripts/desktop_setup.sh /opt/desktop_setup.sh || { shutdown -h +2; exit 1; }\nsetsid nohup env BUCKET=$BUCKET SECRET_ARN=",
+         {
+          "Fn::ImportValue": "PhysicalAiAutoBase:ExportsOutputRefNgcApiKeyDEDC43690EA5323F"
+         },
+         " AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION bash /opt/desktop_setup.sh > /var/log/desktop.launch.log 2>&1 &"
+        ]
+       ]
+      }
+     }
+    },
+    "LaunchTemplateName": "pai-auto-desktop",
+    "TagSpecifications": [
+     {
+      "ResourceType": "launch-template",
+      "Tags": [
+       {
+        "Key": "Application",
+        "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+       },
+       {
+        "Key": "Component",
+        "Value": "desktop"
+       },
+       {
+        "Key": "CostCenter",
+        "Value": "unassigned"
+       },
+       {
+        "Key": "Environment",
+        "Value": "default"
+       },
+       {
+        "Key": "Name",
+        "Value": "PhysicalAiAutoDesktop/DesktopLt"
+       },
+       {
+        "Key": "Project",
+        "Value": "pai-auto"
+       }
+      ]
+     }
+    ]
+   },
+   "Type": "AWS::EC2::LaunchTemplate"
+  },
+  "DesktopLtProfile544C58D7": {
+   "Properties": {
+    "Roles": [
+     {
+      "Ref": "DesktopInstanceRole2D47A95D"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::InstanceProfile"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,5 @@
+# The torch of the search / caption runners (Python 3.12: a venv with the CPython 3.12 of uv on the EC2 DLAMI,
+# python:3.12-slim on Batch). The official CUDA 12.4 wheels (2.6.0 is the last version for cu124)
+--index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0
+torchvision==0.21.0

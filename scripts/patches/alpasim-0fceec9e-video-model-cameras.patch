@@ -1,0 +1,73 @@
+diff --git a/src/runtime/alpasim_runtime/services/video_model_service.py b/src/runtime/alpasim_runtime/services/video_model_service.py
+index 5795dcd..a704638 100644
+--- a/src/runtime/alpasim_runtime/services/video_model_service.py
++++ b/src/runtime/alpasim_runtime/services/video_model_service.py
+@@ -9,6 +9,7 @@ import logging
+ from dataclasses import dataclass, field
+ from typing import Any
+ 
++import numpy as np
+ from alpasim_grpc.v0 import sensorsim_pb2, video_model_pb2_grpc
+ from alpasim_grpc.v0.common_pb2 import Pose, Trajectory
+ from alpasim_grpc.v0.logging_pb2 import LogEntry
+@@ -37,6 +38,7 @@ from alpasim_runtime.video_model.utils import (
+     build_camera_specs_and_initial_frames,
+     extract_hdmap_for_video_model,
+ )
++from alpasim_utils import geometry
+ from alpasim_utils.camera import scale_ftheta_intrinsics
+ from alpasim_utils.types import ImageWithMetadata
+ from omegaconf import OmegaConf
+@@ -47,6 +49,14 @@ logger = logging.getLogger(__name__)
+ 
+ MAX_GRPC_MESSAGE_BYTES = 64 * 1024 * 1024
+ 
++# Modified by Amazon (sample-physical-ai-autonomous-vehicle-toolchain): the
++# rotation of the OpenCV camera axes (x right, y down, z forward) into the FLU
++# camera axes (x forward, y left, z up) of the clipgt calibration.
++_FLU_FROM_OPENCV = geometry.Pose(
++    np.zeros(3, dtype=np.float32),
++    np.array([-0.5, 0.5, -0.5, 0.5], dtype=np.float32),
++)
++
+ 
+ @dataclass
+ class ChunkResult:
+@@ -433,6 +443,37 @@ class VideoModelService(ServiceBase[video_model_pb2_grpc.WorldModelServiceStub])
+         clip_id = cfg.data_source.scene_id
+ 
+         self._register_clip_cameras(clip_id, usdz_path)
++        # Modified by Amazon (sample-physical-ai-autonomous-vehicle-toolchain): log
++        # the calibration of each rendered camera, as sensorsim's
++        # get_available_cameras does, so that the eval can draw the driver's plan
++        # on the camera video. The eval reads OpenCV camera axes, as sensorsim
++        # gives them; the catalog keeps the FLU pose that the server reads.
++        available_cameras = []
++        for camera in cfg.runtime_cameras:
++            definition = self._camera_catalog.get_camera_definition(
++                clip_id, camera.logical_id
++            )
++            available_cameras.append(
++                CameraDefinition(
++                    logical_id=definition.logical_id,
++                    intrinsics=definition.intrinsics,
++                    rig_to_camera=definition.rig_to_camera @ _FLU_FROM_OPENCV,
++                ).as_proto()
++            )
++        await self._broadcast(
++            LogEntry(
++                available_cameras_request=sensorsim_pb2.AvailableCamerasRequest(
++                    scene_id=clip_id
++                )
++            )
++        )
++        await self._broadcast(
++            LogEntry(
++                available_cameras_return=sensorsim_pb2.AvailableCamerasReturn(
++                    available_cameras=available_cameras
++                )
++            )
++        )
+ 
+         rig = cfg.data_source.rig
+         try:

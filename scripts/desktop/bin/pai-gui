@@ -1,0 +1,352 @@
+#!/bin/bash
+# =============================================================================
+# pai-gui: open a GUI app on the desktop's screen (the DCV session). Run it as ubuntu, also over SSH (desktop open).
+#
+#   pai-gui env                     export lines for DISPLAY, XAUTHORITY, XDG_RUNTIME_DIR, DBUS_SESSION_BUS_ADDRESS
+#                                   (eval "$(pai-gui env)" in your SSH shell: apps you start then open on the screen)
+#   pai-gui check [<app> <args>…]    the screen, session type and installed apps; whether the tools match scripts/
+#                                   in S3. With <app>, also check its arguments (desktop open's plan). 1 on a failure
+#   pai-gui alpasim-drive [--map <s3://…/map.xodr | .xodr>] [--start-offset-us <µs>]
+#                         --usdz <s3://…/last.usdz> | --nurec-run <run> | --scene <clipgt-…> [<wizard overrides>…]
+#   pai-gui nurec-view </mnt/runs/…/last.usdz | NuRec run>
+#   pai-gui sim-auto-drive [--scene residential|rain|snow] [--views 1|4|7] [--no-ui]   (a GPU of 80 GB or more)
+#   pai-gui lichtblick | rerun | fiftyone [<dataset>] | browser <http://localhost:<port>/…>
+#   pai-gui logs [<app>] [--follow] [--log <log>]   print the newest launch log (and alpasim-drive's driver.log).
+#                                   --follow waits for the app to end and exits with its code (read-only; desktop logs)
+#
+# Only the apps of this list open, with argv and no shell. setsid keeps the app running after SSH closes. PAI_* are
+# for the tests (tests/test_desktop_tools.py).
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+DESKTOP_LIB="${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}"
+# shellcheck disable=SC1090
+. "$DESKTOP_LIB" || { echo "pai-gui: cannot read $DESKTOP_LIB (is this the desktop?)" >&2; exit 1; }
+# shellcheck disable=SC1090
+[ -r "$DESKTOP_ENV" ] && . "$DESKTOP_ENV"   # DCV_SESSION, SESSION, BUCKET (no secrets)
+BUCKET="${BUCKET:-$(cat /etc/desktop-bucket 2>/dev/null)}"
+RUNS="${PAI_RUNS_DIR:-/mnt/runs}"
+APPS="alpasim-drive nurec-view sim-auto-drive lichtblick rerun fiftyone browser"
+FOCUS="open the DCV tab (\`desktop connect\`, in your own terminal) and click the window for keyboard focus"
+die() { echo "pai-gui: $*" >&2; exit 1; }
+[ "$(id -u)" != 0 ] || die "run it as ubuntu, the desktop session's user (not root)"
+RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+# Run folders have '='. The value is never a first word, so never an assignment.
+USDZ_RE="^(s3://${BUCKET//./[.]}/runs/|/mnt/runs/)[A-Za-z0-9._/@+=-]+[.]usdz\$"
+VIEW_RE='^/mnt/runs/[A-Za-z0-9._/@+=-]+[.]usdz$'
+# Loopback pages only.
+URL_RE='^http://(localhost|127[.]0[.]0[.]1):([0-9]{1,5})(/[A-Za-z0-9._~/?#&=%+:@,;-]*)?$'
+
+# Prints "<console|virtual> <:N> <Xauthority or empty>". GDM picks the console display with -displayfd, so it can
+# differ from :0.
+gui_display() {
+  local j t d xa x11="${PAI_X11_DIR:-/tmp/.X11-unix}"
+  j=$(dcv describe-session "${SESSION:-desktop}" --json 2>/dev/null) || j=""
+  t=$(jq -r '.type // empty' <<<"$j" 2>/dev/null)
+  d=$(jq -r '."x11-display" // empty' <<<"$j" 2>/dev/null)
+  xa=$(jq -r '."x11-authority" // empty' <<<"$j" 2>/dev/null)
+  [ -n "$t" ] || t=$(desktop_session_type)
+  if [ "$t" = console ]; then
+    d=$(desktop_console_display) || d=""
+    xa=$(desktop_console_xauth)
+    [ -r "$xa" ] || xa="$RUNTIME/gdm/Xauthority"
+  fi
+  [ -r "$xa" ] || xa=""
+  [ -n "$d" ] || [ -z "$xa" ] \
+    || d=$(xauth -f "$xa" list 2>/dev/null | sed -n 's|^[^ ]*/unix:\([0-9][0-9]*\) .*|:\1|p' | head -1)
+  [ -n "$d" ] || d=$(find "$x11" -maxdepth 1 -type s -name 'X[0-9]*' -user "$(id -u)" 2>/dev/null \
+                       | sed 's|.*/X|:|' | sort | head -1)
+  [ -n "$d" ] || return 1
+  echo "$t $d $xa"
+}
+
+gui_env() {
+  local g
+  g=$(gui_display) || die "no X display for the desktop session (no DCV session yet? \`desktop status\` on your computer; sudo systemctl restart desktop-session here)"
+  read -r GUI_TYPE DISPLAY XAUTHORITY <<<"$g"
+  export DISPLAY XDG_RUNTIME_DIR="$RUNTIME"
+  if [ -n "$XAUTHORITY" ]; then export XAUTHORITY; else unset XAUTHORITY; fi
+  if [ -S "$RUNTIME/bus" ]; then export DBUS_SESSION_BUS_ADDRESS="unix:path=$RUNTIME/bus"; fi
+}
+
+# desktop refresh does not update ~/alpasim, and tools for a later AlpaSim stop in its wizard. An unknown commit passes.
+alpasim_is_pinned() {
+  local have want
+  have=$(git -C "$HOME/alpasim" rev-parse HEAD 2>/dev/null)
+  want=$(sed -n "s/^PIN_ALPASIM_REF='\([0-9a-f]\{40\}\)'$/\1/p" "${PAI_TOOLS_ROOT:-}/opt/pins.env" 2>/dev/null)
+  [ -z "$have" ] || [ -z "$want" ] || [ "$have" = "$want" ] && return 0
+  echo "alpasim-drive: ~/alpasim is at ${have:0:12}, and the tools are for ${want:0:12}: \`desktop refresh\` does not update AlpaSim. Stop this desktop and launch a new one (without --persist, or after \`desktop terminate\`)"
+  return 1
+}
+
+# One line. 1 if the app cannot start.
+app_state() {   # <app>
+  [ -n "${PI_LIST+x}" ] || PI_LIST=$(pai-install list 2>/dev/null)
+  case "$1" in
+    alpasim-drive) [ -d "$HOME/alpasim/.git" ] || { echo "$1: no ~/alpasim (the desktop's setup did not finish)"; return 1; }
+                   alpasim_is_pinned && echo "$1: installed" ;;
+    browser) command -v firefox >/dev/null 2>&1 && echo "$1: installed" || { echo "$1: no firefox"; return 1; } ;;
+    *) grep -q "^$(case "$1" in nurec-view) echo isaacsim ;; sim-auto-drive) echo sim-auto ;; *) echo "$1" ;; esac):" <<<"$PI_LIST" && echo "$1: installed" \
+         || echo "$1: installs at its first start (minutes; see its log)" ;;
+  esac
+}
+
+# Set ARGV, SETUP, URL and ENVS. It checks the form, and with CHECK=1 also the files, the map and the ego box.
+plan_app() {   # <app> <args>…
+  local a map="" off="" u mode
+  APP="$1"; shift
+  ARGV=(); SETUP=(); URL=""; ENVS=()
+  case "$APP" in
+    alpasim-drive)
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --map) map="${2:-}"; shift 2 || die "--map needs a value" ;;
+          --start-offset-us) off="${2:-}"; shift 2 || die "--start-offset-us needs a value" ;;
+          *) break ;;
+        esac
+      done
+      mode="${1:-}"; a="${2:-}"
+      case "$mode" in
+        --usdz) [[ "$a" =~ $USDZ_RE ]] && [[ "$a" != *..* ]] \
+                  || die "--usdz takes a .usdz under s3://$BUCKET/runs/ or /mnt/runs/ (got '$a')" ;;
+        --nurec-run) [[ "$a" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || die "--nurec-run takes a run ID (got '$a')" ;;
+        --scene) [[ "$a" =~ ^clipgt-[A-Za-z0-9-]+$ ]] || die "--scene takes a clipgt-<uuid> scene (got '$a')"
+                 [ -z "$map$off" ] || die "--map and --start-offset-us are for scenes of your own (--usdz, --nurec-run)" ;;
+        *) die "alpasim-drive needs --usdz, --nurec-run or --scene (got '$mode')" ;;
+      esac
+      [ -z "$off" ] || [[ "$off" =~ ^(0|[1-9][0-9]{0,9})$ ]] || die "--start-offset-us takes µs after the first rig pose (got '$off')"
+      [ -n "$map" ] && ENVS+=("SCENE_MAP=$map")
+      [ -n "$off" ] && ENVS+=("START_OFFSET_US=$off")
+      ARGV=(alpasim-drive "$@")
+      [ "${CHECK:-0}" = 1 ] && check_own_scene "$mode" "$a" "$map" "${@:3}" ;;
+    nurec-view)
+      [ $# = 1 ] || die "nurec-view takes one scene: a /mnt/runs/…/last.usdz or a NuRec run ID"
+      if [[ "$1" == /* ]]; then
+        [[ "$1" =~ $VIEW_RE ]] && [[ "$1" != *..* ]] || die "not a .usdz under /mnt/runs: $1"
+        [ "${CHECK:-0}" = 1 ] && { [ -f "$RUNS/${1#/mnt/runs/}" ] || die "no $1 on the desktop (is /mnt/runs mounted?)"; }
+      else
+        [[ "$1" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || die "not a NuRec run ID: $1"
+      fi
+      ARGV=(nurec-view "$1") ;;
+    sim-auto-drive)
+      a=("$@")
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --scene) [[ "${2:-}" =~ ^(residential|rain|snow)$ ]] || die "--scene takes residential, rain or snow (got '${2:-}')"; shift 2 ;;
+          --views) [[ "${2:-}" =~ ^[147]$ ]] || die "--views takes 1, 4 or 7 (got '${2:-}')"; shift 2 ;;
+          --no-ui) shift ;;
+          *) die "sim-auto-drive takes --scene residential|rain|snow, --views 1|4|7 and --no-ui (got '$1')" ;;
+        esac
+      done
+      [ "${CHECK:-0}" = 1 ] && check_sim_auto_gpu
+      SETUP=(pai-install sim-auto); ARGV=(sim-auto-drive ${a[@]+"${a[@]}"}) ;;
+    lichtblick) [ $# = 0 ] || die "lichtblick takes no argument (open files from its menu)"
+                SETUP=(pai-install lichtblick); ARGV=(lichtblick) ;;
+    rerun) [ $# = 0 ] || die "rerun takes no argument (open files from its menu)"
+           SETUP=(pai-install rerun); ARGV=("$HOME/venvs/rerun/bin/rerun") ;;
+    fiftyone)
+      [ $# -le 1 ] || die "fiftyone takes at most one dataset name"
+      [ $# = 0 ] || [[ "$1" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || die "not a dataset name: $1"
+      SETUP=(pai-install fiftyone-review); ARGV=(pai-fiftyone app "$@"); URL="http://localhost:5151/" ;;
+    browser)
+      u="${1:-}"
+      [ $# = 1 ] && [[ "$u" =~ $URL_RE ]] && [ "${BASH_REMATCH[2]}" -ge 1 ] && [ "${BASH_REMATCH[2]}" -le 65535 ] \
+        || die "browser opens a page of this desktop only: http://localhost:<port>/… (got '$u')"
+      ARGV=(firefox "$u") ;;
+    *) die "pai-gui opens only: $APPS (got '$APP')" ;;
+  esac
+}
+
+check_sim_auto_gpu() {
+  local mib
+  mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' ')
+  [[ "$mib" =~ ^[0-9]+$ ]] && [ "$mib" -ge 80000 ] \
+    || die "sim-auto-drive needs a GPU with 80 GB or more (this one: ${mib:-none} MiB): start the desktop as g7e.4xlarge (desktop launch --types g7e.4xlarge)"
+}
+
+# Find a bad map or ego box before alpasim-drive refuses it. --usdz reads the copy in /mnt/runs.
+check_own_scene() {   # <mode> <value> <map> [<wizard overrides>…]
+  local mode="$1" v="$2" map="$3" f
+  shift 3
+  [ "$mode" = --scene ] && return 0
+  # shellcheck disable=SC1090
+  phase() { :; }; . "${PAI_TOOLS_ROOT:-}$(desktop_tool_path own_scene.sh)" || die "no /opt/own_scene.sh: refresh first"
+  if [[ "$map" == s3://* ]]; then
+    own_scene_map_uri_ok "$BUCKET" "$map" || die "--map must be an .xodr under s3://$BUCKET/datasets/ or runs/, or the map.xodr of a dataset import under maps/ (got '$map')"
+  elif [ -n "$map" ]; then
+    [[ "$map" == *.xodr ]] && [ -f "$map" ] || die "--map: no local .xodr file '$map'"
+  fi
+  [ "$mode" = --usdz ] || { echo "ego box: checked by alpasim-drive (--nurec-run)"; return 0; }
+  f="$RUNS/${v#*/runs/}"
+  [ -f "$f" ] || { echo "ego box: not checked (no $f: is /mnt/runs mounted?)"; return 0; }
+  OWN_ID=scene; own_scene_ego_box "$f" "$@"
+  [ "$OWN_EGO_BOX" = 1 ] || die "the scene has no ego box (rig_bbox): AlpaSim refuses it (INVALID_SCENE: no vehicle config). Give the vehicle's box in metres: --ego-box LENGTH,WIDTH,HEIGHT,X_OFFSET to \`desktop open\` (X_OFFSET = the box's centroid x minus half its length), or the override ++runtime.simulation_config.vehicle={aabb_x_m:LENGTH,aabb_y_m:WIDTH,aabb_z_m:HEIGHT,aabb_x_offset_m:X_OFFSET} after the scene here"
+  echo "ego box: from the scene's rig_bbox or the vehicle override"
+}
+
+# 1 if the tools differ from the deployed scripts/. It only compares a temporary copy.
+check_tools() {
+  local t d n
+  t=$(mktemp -d) || die "mktemp"
+  if ! d=$(desktop_tools_stage "$t"); then rm -rf "$t"; echo "tools: not compared ($d)"; return 1; fi
+  d=$(desktop_tools_diff "$t"); rm -rf "$t"
+  if [ -z "$d" ]; then echo "tools: the same as s3://$BUCKET/code/scripts/"; return 0; fi
+  n=$(grep -c . <<<"$d")
+  echo "tools: $n file(s) differ from s3://$BUCKET/code/scripts/:"; sed 's/^/  /' <<<"$d"
+  echo "refresh first: \`desktop refresh\` on your computer (its plan lists these files)"
+  return 1
+}
+
+# Old tools stop the check: the later checks are not reliable with old scripts.
+check() {   # [<app> <args>…]
+  local rc=0 a
+  if gui_display >/dev/null; then
+    gui_env; echo "display: $DISPLAY ($GUI_TYPE session${XAUTHORITY:+, XAUTHORITY $XAUTHORITY})"
+  else
+    echo "display: none (no DCV session yet? \`desktop status\` on your computer)"; rc=1
+  fi
+  check_tools || return 1
+  if [ $# -gt 0 ]; then
+    CHECK=1 plan_app "$@"
+    app_state "$APP" || rc=1
+    printf 'would start:'; printf ' %q' ${ENVS[@]+"${ENVS[@]}"} "${ARGV[@]}"; echo
+    [ -z "$URL" ] || echo "then opens $URL in Firefox"
+  else
+    for a in $APPS; do app_state "$a"; done
+  fi
+  [ "$rc" = 1 ] || echo "$FOCUS"
+  return "$rc"
+}
+
+# The detached side. logs --follow reads line 1 "pai-gui: pid <N>" and the last line "pai-gui: <app> exited with
+# status <N>".
+run_app() {   # <app> <args>…
+  local pid i rc=0
+  echo "pai-gui: pid $$"
+  plan_app "$@"
+  if [ ${#SETUP[@]} != 0 ] && ! "${SETUP[@]}"; then
+    echo "pai-gui: ${SETUP[*]} failed"; echo "pai-gui: $APP exited with status 1"; exit 1
+  fi
+  if [ -z "$URL" ]; then
+    env ${ENVS[@]+"${ENVS[@]}"} "${ARGV[@]}"; rc=$?
+  else
+    if (exec 3<>/dev/tcp/127.0.0.1/5151) 2>/dev/null; then pid=""   # already running
+    else "${ARGV[@]}" & pid=$!; fi
+    for i in $(seq 1 150); do
+      (exec 3<>/dev/tcp/127.0.0.1/5151) 2>/dev/null && break
+      [ -z "$pid" ] || kill -0 "$pid" 2>/dev/null || { wait "$pid"; rc=$?; echo "pai-gui: $APP ended before it listened on 127.0.0.1:5151"; pid=""; break; }
+      sleep 2
+    done
+    [ "$rc" != 0 ] || firefox "$URL" &
+    [ -z "$pid" ] || { wait "$pid"; rc=$?; }
+  fi
+  echo "pai-gui: $APP exited with status $rc"
+  exit "$rc"
+}
+
+# The text is not changed: the CLI and UI on the operator's computer drop control characters and mask secrets.
+LOG_DIR="$HOME/.cache/pai-gui"
+gui_logs() {   # [<app>] [--follow] [--log <log>]
+  local app="" follow=0 log="" f
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --follow) follow=1; shift ;;
+      --log) log="${2:-}"; shift 2 || die "--log needs a path" ;;
+      *) [ -z "$app" ] || die "logs takes one app (got '$1')"; app="$1"; shift ;;
+    esac
+  done
+  [ -z "$app" ] || [[ " $APPS " == *" $app "* ]] || die "logs: one of $APPS (got '$app')"
+  if [ -n "$log" ]; then
+    [[ "$log" =~ ^${LOG_DIR//./[.]}/[a-z-]+-[0-9]{8}T[0-9]{6}Z[.]log$ ]] && [ -f "$log" ] || die "--log: a log under $LOG_DIR"
+  else
+    # Newest by the time in the name: the log of a running app keeps changing.
+    log=$(for f in "$LOG_DIR"/${app:-*}-*.log; do [ -f "$f" ] && echo "${f##*-} $f"; done | sort | tail -n 1 | cut -d' ' -f2-)
+    [ -n "$log" ] || die "no launch log${app:+ of $app} in $LOG_DIR (pai-gui <app> writes one at each start)"
+  fi
+  python3 -I - "$log" "$follow" <<'PY'
+import os, re, sys, time
+log, follow = sys.argv[1], sys.argv[2] == "1"
+for _ in range(30 if follow else 1):   # just after the start, the detached side may not have written line 1 yet
+    m = re.fullmatch(r"pai-gui: pid ([0-9]+)\n", open(log, errors="replace").readline())
+    if m:
+        break
+    time.sleep(0.5)
+pid = int(m[1]) if m else None
+DRV = re.compile(r"driver log: (/[A-Za-z0-9._/-]+/driver\.log)")
+END = re.compile(r"pai-gui: \S+ exited with status ([0-9]+)")
+files, status = [[log, 0, ""]], None
+
+
+def alive():
+    if pid is None:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
+def drain(tail):
+    global status
+    for f in list(files):
+        try:
+            with open(f[0], errors="replace") as h:
+                h.seek(f[1])
+                lines = h.read().splitlines(keepends=True)
+        except OSError:
+            continue
+        if lines and not lines[-1].endswith("\n"):
+            lines.pop()   # a partly written line: read it again next time
+        f[1] += sum(len(x.encode()) for x in lines)
+        for x in lines[-tail:] if tail else lines:
+            print(f[2] + x, end="", flush=True)
+        for x in lines if f[2] == "" else ():
+            if (d := DRV.fullmatch(x.rstrip("\n"))) and all(g[0] != d[1] for g in files):
+                files.append([d[1], 0, "[driver] "])
+            if e := END.fullmatch(x.rstrip("\n")):
+                status = int(e[1])
+
+
+print(f"pai-gui: log {log}" + (f", driver log {files[1][0]}" if len(files) > 1 else ""), flush=True)
+drain(200)
+drain(200)   # the driver log that the launch log named
+if follow and alive():
+    while alive():
+        time.sleep(0.5)
+        drain(0)
+    time.sleep(0.5)
+    drain(0)
+if status is not None:
+    print(f"pai-gui: following ended: the app exited with status {status}" if follow else
+          f"pai-gui: the app exited with status {status}", flush=True)
+    sys.exit(status)
+print("pai-gui: the app is still running" + (f" (pid {pid})" if pid else "") if alive() else
+      "pai-gui: the app ended without writing its exit status", flush=True)
+PY
+}
+
+SUB="${1:-}"; shift 2>/dev/null
+case "$SUB" in
+  env)
+    gui_env
+    printf 'export DISPLAY=%q XDG_RUNTIME_DIR=%q\n' "$DISPLAY" "$XDG_RUNTIME_DIR"
+    [ -z "${XAUTHORITY:-}" ] || printf 'export XAUTHORITY=%q\n' "$XAUTHORITY"
+    [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] || printf 'export DBUS_SESSION_BUS_ADDRESS=%q\n' "$DBUS_SESSION_BUS_ADDRESS"
+    echo "# $GUI_TYPE session on $DISPLAY: $FOCUS" >&2 ;;
+  check) check "$@" ;;
+  logs) gui_logs "$@" ;;
+  __run) run_app "$@" ;;
+  ""|-h|--help) sed -n '3,15p' "$0"; [ -n "$SUB" ] ;;
+  *)
+    plan_app "$SUB" "$@"
+    gui_env
+    mkdir -p "$HOME/.cache/pai-gui" || die "cannot write ~/.cache/pai-gui"
+    LOGF="$HOME/.cache/pai-gui/$APP-$(date -u +%Y%m%dT%H%M%SZ).log"
+    setsid "$0" __run "$APP" "$@" </dev/null >"$LOGF" 2>&1 &
+    echo "pai-gui: $APP started on $DISPLAY ($GUI_TYPE session): pid $!, log $LOGF"
+    echo "$FOCUS" ;;
+esac

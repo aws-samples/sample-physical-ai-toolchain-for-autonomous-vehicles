@@ -1,0 +1,28 @@
+{
+  "about": "NuRec's layer classes and the map of other class IDs to them (scripts/nurec_tracks.py). NuRec models a moving track only when a layer lists its class by this exact, case-sensitive string. layers: the default label_classes of the NuRec docs (dynamic track classification) for the pinned NuRec commit (PIN_NUREC_SRC_REF): check them again when that pin moves (docs/checks-after-deployment.md). map: the CenterPoint model classes that CLASS_MAP of pai launch autolabel can keep; the default CLASS_MAP writes classes that a layer lists already; and the classes that NCore's nuScenes and Argoverse 2 converters write. A class with no layer and no entry here is unmatched, and stays as it is.",
+  "layers": {
+    "dynamic_rigids": [
+      "automobile", "bus", "Bus", "Car", "Emergency Vehicle", "heavy_truck", "Medium-sized Truck",
+      "Other Vehicle - Construction Vehicle", "Other Vehicle - Pedicab", "Other Vehicle - Uncommon", "other_vehicle",
+      "Pickup Truck", "protruding_object", "Rolling Containers", "Semi-truck", "Towed Object", "trailer", "Train",
+      "train_or_tram_car", "Tram / Subway", "Trolley", "trolley_bus", "vehicle"
+    ],
+    "dynamic_deformables": [
+      "animal", "Animals - Bird", "Animals - Other Animals", "bicycle", "Bicycle", "bicycle_with_rider", "cycle",
+      "cyclist", "CYCLIST", "motorcycle", "Motorcycle", "motorcycle_with_rider", "Motorized Scooter",
+      "Pedestrian with Object", "pedestrian", "Pedestrian", "person", "person_group", "Personal mobility device",
+      "rider", "stroller"
+    ]
+  },
+  "map": {
+    "car": "automobile",
+    "truck": "heavy_truck",
+    "construction_vehicle": "heavy_truck",
+    "emergency_vehicle": "Emergency Vehicle",
+    "bicyclist": "cyclist",
+    "motorcyclist": "rider",
+    "wheeled_rider": "rider",
+    "wheeled_device": "Personal mobility device",
+    "wheelchair": "Personal mobility device"
+  }
+}

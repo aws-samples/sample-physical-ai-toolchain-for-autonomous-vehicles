@@ -1,0 +1,39 @@
+# The input of the renderer venv of launch cosmos3-wsm. uv pip compile turns it into wsm-requirements.txt (the pin step
+# of docs/design/cosmos3.md D10; the metadata is in wsm-requirements.uv.toml).
+# The [project] dependencies of .agents/skills/cookbooks/cosmos3/simulation/auto/wsm/pyproject.toml in NVIDIA
+# cosmos-framework 1a2f03ab6111b457633827736f94f67d55bd5202 (read at the pinned commit)
+boto3
+botocore
+einops
+hydra-core>=1.3
+imageio[ffmpeg]
+minio
+moderngl>=5.10
+mpire
+numpy>=1.26
+omegaconf
+opencv-python-headless
+python-pycg>=0.7
+ray>=2.40
+scipy
+shapely>=2.1
+safetensors
+termcolor
+torch>=2.0
+tqdm
+trimesh
+webdataset
+# The [build-system] requires of the same pyproject.toml. The runner installs the renderer with --no-deps
+# --no-build-isolation, so the build backend (setuptools.build_meta) also comes from this lock.
+setuptools>=77
+wheel
+# The two packages that exist only as source archives (sdists). Only these two, at these versions, can build from
+# source (docs/design/cosmos3.md D10, design question 26). The runner uses --only-binary :all: and --no-binary to build
+# only these two. Both are setup.py-only sdists without a pyproject.toml, so they build with the PEP 517 default
+# backend, setuptools>=40.8.0 (the setuptools above meets it).
+#   python-pycg>=0.7 → calmsize
+calmsize==0.1.3
+#   hydra-core 1.3 / omegaconf 2.3 → antlr4-python3-runtime==4.9.*
+antlr4-python3-runtime==4.9.3
+# Not a renderer dependency: scripts/cosmos3/rds_hq_write.py runs in the renderer venv and imports it (clipgt parquet).
+pyarrow

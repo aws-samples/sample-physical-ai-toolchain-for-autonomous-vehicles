@@ -1,0 +1,12 @@
+[Unit]
+Description=Physical AI desktop: rewrite the console xorg.conf before GDM when the GPU's BusID or count changed (a persistent desktop started as another instance type)
+# At every boot, before GDM (display-manager.service) reads xorg.conf. gl.sh xorg acts only with DCV_SESSION=console.
+ConditionPathExists=/etc/X11/xorg.conf
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/desktop/gl.sh xorg
+# A oneshot has no timeout by default. A hung nvidia-smi must not hold GDM (GDM starts also on a failure).
+TimeoutStartSec=120
+[Install]
+WantedBy=graphical.target

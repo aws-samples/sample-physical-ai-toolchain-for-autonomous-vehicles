@@ -1,0 +1,42 @@
+# pai launch alpasim --driver a2e_robotics_1cam, for research or evaluation only
+defaults:
+  - a2e_robotics_1cam_configs
+  - _self_
+
+log_level: ${wizard.log_level}
+
+model:
+  model_type: pai_a2e_robotics
+  # driver_plugin_wizard_args sets the same path
+  checkpoint_path: "/mnt/drivers/pai-weights"
+  device: "cuda"
+  force_determinism: false
+  # numpy frames: the driver copies them into the worker's request
+  image_decode_device: cpu
+  num_trajectory_samples: 1
+  trajectory_selection:
+    strategy: ALWAYS_FIRST
+    max_num_distance_points: 8
+    skip_first_n_distance_points: 0
+
+host: "0.0.0.0"
+port: ???
+
+inference:
+  use_cameras:
+    - camera_front_wide_120fov
+  max_batch_size: 1
+  subsample_factor: 1
+  # 4 s at 10 Hz: the first prediction sees the frames of the whole force-GT prefix
+  context_length: 40
+
+# The model takes an instruction (indoor) or a goal point from the route (offroad), not a command
+route:
+  use_waypoint_commands: false
+
+output_dir: "/mnt/output/driver"
+
+trajectory_optimizer:
+  enabled: false
+
+plot_debug_images: false

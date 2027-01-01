@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lead drives 30 m ahead of Ego in its lane at Ego's speed and, at BrakeTime (after AlpaSim's force-GT
+     window), brakes to a stop at 6 m/s2.
+     Ego is the recorded drive: scripts/openscenario.py prepare replaces its box, start and path with the scene's, the
+     agents' boxes with their tracks' cuboids and the map with the scene's map.xodr (docs/openscenario.md). -->
+<OpenSCENARIO>
+  <FileHeader revMajor="1" revMinor="1" date="2000-01-01T00:00:00" description="Lead vehicle brakes ahead of the ego" author="sample-physical-ai-autonomous-vehicle-toolchain"/>
+  <ParameterDeclarations>
+    <ParameterDeclaration name="BrakeTime" parameterType="double" value="4.0"/>
+    <ParameterDeclaration name="Length" parameterType="double" value="10.0"/>
+  </ParameterDeclarations>
+  <CatalogLocations/>
+  <RoadNetwork>
+    <LogicFile filepath="straight_2lane.xodr"/>
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="Ego">
+      <Vehicle name="ego" vehicleCategory="car">
+        <BoundingBox><Center x="0" y="0" z="0.75"/><Dimensions width="1.9" length="4.6" height="1.5"/></BoundingBox>
+        <Performance maxSpeed="50" maxAcceleration="4" maxDeceleration="10"/>
+        <Axles>
+          <FrontAxle maxSteering="0.5" wheelDiameter="0.7" trackWidth="1.6" positionX="2.7" positionZ="0.35"/>
+          <RearAxle maxSteering="0" wheelDiameter="0.7" trackWidth="1.6" positionX="0" positionZ="0.35"/>
+        </Axles>
+        <Properties/>
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="Lead">
+      <Vehicle name="lead" vehicleCategory="car">
+        <BoundingBox><Center x="0" y="0" z="0.75"/><Dimensions width="1.9" length="4.6" height="1.5"/></BoundingBox>
+        <Performance maxSpeed="50" maxAcceleration="4" maxDeceleration="10"/>
+        <Axles>
+          <FrontAxle maxSteering="0.5" wheelDiameter="0.7" trackWidth="1.6" positionX="2.7" positionZ="0.35"/>
+          <RearAxle maxSteering="0" wheelDiameter="0.7" trackWidth="1.6" positionX="0" positionZ="0.35"/>
+        </Axles>
+        <Properties/>
+      </Vehicle>
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <Private entityRef="Lead">
+          <PrivateAction>
+            <TeleportAction>
+              <Position><RelativeLanePosition entityRef="Ego" dLane="0" ds="30" offset="0"/></Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsShape="step" value="0" dynamicsDimension="time"/>
+                <SpeedActionTarget><RelativeTargetSpeed entityRef="Ego" value="0" speedTargetValueType="delta" continuous="false"/></SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+    <Story name="LeadBrakeStory">
+      <Act name="LeadBrakeAct">
+        <ManeuverGroup name="LeadBrakeGroup" maximumExecutionCount="1">
+          <Actors selectTriggeringEntities="false"><EntityRef entityRef="Lead"/></Actors>
+          <Maneuver name="LeadBrakeManeuver">
+            <Event name="LeadBrake" priority="overwrite" maximumExecutionCount="1">
+              <Action name="LeadBrakeToStop">
+                <PrivateAction>
+                  <LongitudinalAction>
+                    <SpeedAction>
+                      <SpeedActionDynamics dynamicsShape="linear" value="6" dynamicsDimension="rate"/>
+                      <SpeedActionTarget><AbsoluteTargetSpeed value="0"/></SpeedActionTarget>
+                    </SpeedAction>
+                  </LongitudinalAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="AtBrakeTime" delay="0" conditionEdge="rising">
+                    <ByValueCondition><SimulationTimeCondition value="$BrakeTime" rule="greaterThan"/></ByValueCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
+        </ManeuverGroup>
+        <StartTrigger>
+          <ConditionGroup>
+            <Condition name="LeadBrakeActStart" delay="0" conditionEdge="none">
+              <ByValueCondition><SimulationTimeCondition value="0" rule="greaterThan"/></ByValueCondition>
+            </Condition>
+          </ConditionGroup>
+        </StartTrigger>
+      </Act>
+    </Story>
+    <StopTrigger>
+      <ConditionGroup>
+        <Condition name="End" delay="0" conditionEdge="rising">
+          <ByValueCondition><SimulationTimeCondition value="$Length" rule="greaterThan"/></ByValueCondition>
+        </Condition>
+      </ConditionGroup>
+    </StopTrigger>
+  </Storyboard>
+</OpenSCENARIO>

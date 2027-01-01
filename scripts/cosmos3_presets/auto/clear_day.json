@@ -1,0 +1,7 @@
+{
+  "name": "clear_day",
+  "mode": "auto",
+  "description": "Midday, clear sky, dry road",
+  "properties": {"time_of_day": "midday", "weather": "clear sky with bright sunlight", "road_surface": "dry asphalt"},
+  "seed": 1
+}

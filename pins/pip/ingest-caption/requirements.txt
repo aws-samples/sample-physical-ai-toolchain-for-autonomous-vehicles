@@ -1,0 +1,5 @@
+# The start part of the PhysicalAiAutoIngest jobs for auto-captions ([stages.captions] enabled, on by default, GPU
+# Batch) and anonymisation ([stages.anonymise] enabled = true); the aws CLI gets the runner and the models. torch and
+# the other packages in run_caption.sh are not in this set (see the caption and torch sets)
+awscli==1.46.1
+boto3==1.43.114

@@ -1,0 +1,80 @@
+#!/bin/bash
+# =============================================================================
+# sim-auto-drive: drive a world model. FlashDreams' Interactive Drive generates the camera video with
+# Cosmos3-Nano-Sim-Auto from NVIDIA's prepared scenes, as the car moves (W/S, A/D, Space; R restarts). Run it as
+# ubuntu on a desktop with a GPU of 80 GB or more (g7e); pai-gui sim-auto-drive (desktop open) starts it on the screen.
+#
+#   sim-auto-drive [--scene residential|rain|snow] [--views 1|4|7] [--no-ui]
+#
+# The Cosmos guardrails run in a worker of the pinned cosmos-framework (sim_auto_guard.py): the text check on the
+# prompts and captions of the 3 scenes before the start (the UI can switch scenes), and the face blur on every frame
+# before the browser gets it. A verdict other than pass stops the drive (docs/design/generative-simulation.md D18).
+# The server listens on 127.0.0.1:PORT only; Firefox on the desktop's screen opens it (WebRTC does not pass through
+# the SSM port forward). The app runs offline, without the Hugging Face token, from the files that pai-install
+# sim-auto pinned. First start: the map renderer compiles and 28 GB of weights load (minutes). Log: the pai-gui log.
+# =============================================================================
+set -uo pipefail
+SA_HOME="$HOME/.cache/pai-sim-auto"
+FD_SRC="$HOME/src/flashdreams"
+CF_SRC="$HOME/src/cosmos-framework"
+LIB="${PAI_LIB_DIR:-/usr/local/lib/pai}"
+PORT="${SIM_AUTO_PORT:-8092}"
+SA_MIN_MIB=80000
+die() { echo "sim-auto-drive: $*" >&2; exit 1; }
+[ "$(id -u)" != 0 ] || die "run it as ubuntu (not root)"
+
+SCENE=residential VIEWS=1 NO_UI=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --scene) SCENE="${2:-}"; shift 2 || die "--scene needs a value" ;;
+    --views) VIEWS="${2:-}"; shift 2 || die "--views needs a value" ;;
+    --no-ui) NO_UI=(--no-ui); shift ;;
+    -h|--help) sed -n '3,15p' "$0"; exit 0 ;;
+    *) die "unknown argument '$1' (sim-auto-drive [--scene residential|rain|snow] [--views 1|4|7] [--no-ui])" ;;
+  esac
+done
+case "$SCENE" in residential|rain|snow) ;; *) die "--scene takes residential, rain or snow (got '$SCENE')" ;; esac
+case "$VIEWS" in 1|4|7) ;; *) die "--views takes 1, 4 or 7 (got '$VIEWS')" ;; esac
+
+MIB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' ')
+[[ "$MIB" =~ ^[0-9]+$ ]] && [ "$MIB" -ge "$SA_MIN_MIB" ] \
+  || die "Cosmos 3 (Nano Sim-Auto) needs a GPU with 80 GB or more (this one: ${MIB:-none} MiB): start the desktop as g7e.4xlarge (desktop launch --types g7e.4xlarge)"
+DRV=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1 | tr -d ' ')
+[[ "${DRV%%.*}" =~ ^[0-9]+$ ]] && [ "${DRV%%.*}" -ge 580 ] || die "NVIDIA driver '${DRV:-none}' is below 580 (CUDA 13)"
+FD_PY="$FD_SRC/.venv/bin/python" CF_PY="$CF_SRC/.venv/bin/python"
+[ -x "$FD_PY" ] && [ -x "$CF_PY" ] && [ -s "$SA_HOME/.installed" ] || die "not installed: run pai-install sim-auto"
+# shellcheck disable=SC1091
+. "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}" && desktop_pins_load || die "cannot load the pins (pai desktop refresh)"
+CKPT="$SA_HOME/hf/hub/models--nvidia--Cosmos3-Nano-Sim-Auto/snapshots/$PIN_SIM_AUTO_HF_REV/model.safetensors.index.json"
+[ -s "$CKPT" ] || die "no checkpoint index at $CKPT: run pai-install sim-auto"
+(exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null && die "127.0.0.1:$PORT is in use (sim-auto-drive already runs? pai-gui logs sim-auto-drive)"
+
+# The map renderer's JIT build needs a CUDA 13 nvcc.
+for c in /usr/local/cuda-13* /usr/local/cuda "$FD_SRC/.venv/lib/python3.12/site-packages/nvidia/cu13"; do
+  [ -x "$c/bin/nvcc" ] && "$c/bin/nvcc" --version 2>/dev/null | grep -q 'release 13\.' && { CUDA_HOME="$c"; break; }
+done
+[ -n "${CUDA_HOME:-}" ] || die "no CUDA 13 toolkit (nvcc) for the map renderer"
+
+# Both processes run without the token and offline: every file is local and pinned
+GUARD_ENV=(HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" HF_HOME="$SA_HOME/guard-hf" HF_HUB_OFFLINE=1
+           UV_OFFLINE=1 COSMOS_TRAINING=0 COSMOS_INTERNAL=0 IMAGINAIRE_HF_CLI_ENVIRONMENT="$SA_HOME/hf-cli-env"
+           HF_MODULES_CACHE="$SA_HOME/guard-hf/modules")
+GARGS=(); for kv in "${GUARD_ENV[@]}"; do GARGS+=(--guard-env "$kv"); done
+cd "$FD_SRC" || die "no $FD_SRC"
+env -u HF_TOKEN -u HUGGING_FACE_HUB_TOKEN HF_HOME="$SA_HOME/hf" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 \
+    FLASHDREAMS_CACHE_DIR="$SA_HOME/flashdreams" CUDA_HOME="$CUDA_HOME" PATH="$CUDA_HOME/bin:$PATH" \
+    LD_LIBRARY_PATH="$CUDA_HOME/lib64:$CUDA_HOME/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    "$FD_PY" -I "$LIB/sim_auto_drive.py" --guard-python "$CF_PY" --guard-script "$LIB/sim_auto_guard.py" "${GARGS[@]}" \
+    --scene "$SCENE" --views "$VIEWS" --port "$PORT" --checkpoint "$CKPT" ${NO_UI[@]+"${NO_UI[@]}"} &
+PID=$!
+trap 'kill "$PID" 2>/dev/null' EXIT
+echo "sim-auto-drive: pid $PID, scene $SCENE, $VIEWS view(s), http://127.0.0.1:$PORT/ (the first start takes minutes)"
+for _ in $(seq 1 450); do
+  (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null && { firefox "http://127.0.0.1:$PORT/" & break; }
+  kill -0 "$PID" 2>/dev/null || break
+  sleep 2
+done
+wait "$PID"; RC=$?
+trap - EXIT
+echo "sim-auto-drive: ended with status $RC"
+exit "$RC"

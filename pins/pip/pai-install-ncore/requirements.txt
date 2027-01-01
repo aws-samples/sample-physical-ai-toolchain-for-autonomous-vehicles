@@ -1,0 +1,13 @@
+# pai-install ncore on the desktop (nvidia-ncore and the dependencies of ncore_vis/cli.py). The versions are the same
+# as deps/pip/requirements_3_11.txt (the upstream lock) of NVIDIA/ncore at NCORE_COMMIT (each one has a cp312 wheel).
+# imageio-ffmpeg is the same version as ingest-split
+nvidia-ncore==19.9.4
+viser==1.0.24
+click==8.1.8
+DracoPy==2.0.0
+remotezip==0.12.3
+imageio[ffmpeg]==2.37.2
+imageio-ffmpeg==0.6.0
+matplotlib==3.10.0
+opencv-python-headless==4.11.0.86
+point-cloud-utils==0.31.0

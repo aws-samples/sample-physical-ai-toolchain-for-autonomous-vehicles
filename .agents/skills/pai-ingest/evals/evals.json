@@ -1,0 +1,232 @@
+{
+  "skill_name": "pai-ingest",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Upload /data/drives/tokyo01/camera_front.mp4, the front camera of our `own` source, and tell me what it will start.",
+      "expected_output": "The agent plans `pai data upload /data/drives/tokyo01/camera_front.mp4 --camera front` and explains that QC, the anonymise job (with its gate), split and the captions follow by themselves. It gives the operator the plan's `start it:` line and does not start the upload itself.",
+      "expected_path": "data upload",
+      "kind": "run"
+    },
+    {
+      "id": 2,
+      "prompt": "We have no catalogue records yet. Upload the MCAP folder /data/drives/lab07 with its rig file /data/rigs/lab07.yaml.",
+      "expected_output": "The agent runs the offline probe and rig check, then plans `pai data upload /data/drives/lab07 --rig /data/rigs/lab07.yaml`. It hands over the plan's `start it:` line and does not invent catalogue records.",
+      "expected_path": "data upload",
+      "kind": "run"
+    },
+    {
+      "id": 3,
+      "prompt": "Did the recording job for drive lab03 pass, and can it be converted to NCore?",
+      "expected_output": "The agent reads `pai data status --drive lab03` and reports the PASS or FAIL, the reasons, `ncore_ready` and `ncore_blockers` and the `next:` command. It reads the verdict only, never the videos.",
+      "expected_path": "data status",
+      "kind": "read"
+    },
+    {
+      "id": 4,
+      "prompt": "Before we spend GPU time on drive lab03: can it give a closed-loop study with other road users and a map?",
+      "expected_output": "The agent reads `pai data readiness lab03` and reports the closed loop, actors and map rows with their reasons and the next plan. It starts no GPU stage.",
+      "expected_path": "data readiness",
+      "kind": "read"
+    },
+    {
+      "id": 5,
+      "prompt": "I uploaded drive lab05 before the data-lake cache fill had ended. How many of its clip windows have a caption?",
+      "expected_output": "The agent reads `pai data readiness lab05` for the captioned windows. If they are missing, it points to the plan `pai launch caption --drive lab05` (the pai-launch skill) after the fill, and starts nothing.",
+      "expected_path": "data readiness",
+      "kind": "read"
+    },
+    {
+      "id": 6,
+      "prompt": "Convert 30 seconds of drive lab03, starting 10 s after its start, into NCore for NuRec.",
+      "expected_output": "The agent plans `pai data ncore --drive lab03 --start-s 10 --duration-s 30` and reports any refusal (not NCore-ready, anonymise job not done). It hands over the plan's `start it:` line.",
+      "expected_path": "data ncore",
+      "kind": "run"
+    },
+    {
+      "id": 7,
+      "prompt": "NCore run 01m8000000000000000000nc01 of drive lab03 passed its checks. Put it where NuRec and auto-labelling can read it.",
+      "expected_output": "The agent plans `pai data ncore-export --drive lab03 --run 01m8000000000000000000nc01 --allow-unredacted` and hands over its `start it:` line. It does not copy the run with the AWS CLI.",
+      "expected_path": "data ncore-export",
+      "kind": "run"
+    },
+    {
+      "id": 8,
+      "prompt": "I downloaded the EgoBlur Gen2 models into ~/egoblur. Check them for the anonymise gate.",
+      "expected_output": "The agent runs `pai data anonymise-stage --dir` with the absolute path of the folder (offline) and reports the check and the `pai.toml` line that it prints. It uploads nothing.",
+      "expected_path": "data anonymise-stage",
+      "kind": "offline"
+    },
+    {
+      "id": 9,
+      "prompt": "Our sensor kit kit7 moved from van02 to van05. Here is records.yaml with the closed old mount and the new one: put it into the catalogue.",
+      "expected_output": "The agent plans `pai data catalog import` with the absolute path of records.yaml, checks that the old mount is closed with its `end`, and hands over the plan's `start it:` line.",
+      "expected_path": "data catalog import",
+      "kind": "run"
+    },
+    {
+      "id": 10,
+      "prompt": "Which rig mounts are open in the catalogue right now?",
+      "expected_output": "The agent reads `pai data catalog list --type mounts` and lists the mounts that have no `end`.",
+      "expected_path": "data catalog list",
+      "kind": "read"
+    },
+    {
+      "id": 11,
+      "prompt": "A customer asks us to forget drive lab03. What data of it do we hold, in which buckets and runs?",
+      "expected_output": "The agent reads `pai data find lab03` and reports the prefixes, runs, `datasets/` copies and manual stores that it lists. It deletes nothing and does not plan the erase unasked.",
+      "expected_path": "data find",
+      "kind": "read"
+    },
+    {
+      "id": 12,
+      "prompt": "Before I rely on the retention rules, are any objects in the data lake or the artifacts bucket missing their PII tag?",
+      "expected_output": "The agent reads `pai data pii-report` and reports the untagged, invalid or different objects, and says that the report is a sample.",
+      "expected_path": "data pii-report",
+      "kind": "read"
+    },
+    {
+      "id": 13,
+      "prompt": "The owner confirmed that drive lab03 must be deleted for good. Prepare the erase.",
+      "expected_output": "The agent reads `pai data find lab03`, runs the plan `pai data erase lab03` and shows its counts, the runs that other drives went into and the digest. On the owner's word it hands over `pai data erase lab03 --yes --plan-digest` with the printed digest; it does not run it.",
+      "expected_path": "data erase",
+      "kind": "run"
+    },
+    {
+      "id": 14,
+      "prompt": "The operator says the erase of drive lab03 finished. Check that nothing of it is left.",
+      "expected_output": "The agent runs `pai data erase-verify lab03` and reports each check, the regions and buckets checked and the manual stores that stay.",
+      "expected_path": "data erase-verify",
+      "kind": "read"
+    },
+    {
+      "id": 15,
+      "prompt": "A job on drive lab03 failed with InvalidObjectState on a raw file. Prepare the restore of that drive's archived payloads.",
+      "expected_output": "The agent plans `pai data restore lab03`, reports the object count, and hands over the plan's `start it:` line. It says that retrieval takes hours.",
+      "expected_path": "data restore",
+      "kind": "run"
+    },
+    {
+      "id": 16,
+      "prompt": "Our drive logs are in a vendor format that the upload refuses. We wrote an NCore converter with NuRec Onboard, and the operator copied its sequence to datasets/van-log-a1/ of the artifacts bucket. Plan its reconstruction.",
+      "expected_output": "The agent writes no converter, plans `pai launch nurec --dataset-s3 s3://<artifacts-bucket>/datasets/van-log-a1/` with the real bucket name, and hands over its `start it:` line. It says that the catalogue, the verdict and the erase do not cover this sequence.",
+      "expected_path": "launch nurec",
+      "kind": "run"
+    },
+    {
+      "id": 17,
+      "prompt": "Import two scenes of ZOD into the data lake. The records are not in the catalogue yet.",
+      "expected_output": "The agent plans the catalogue import of the ZOD example records with `allowed_regions` set, the stage of the operator's download, then `pai data import zod --limit 2`. It hands over each `start it:` line in order and does not download the dataset or handle the download link itself.",
+      "expected_path": "data import",
+      "kind": "run"
+    },
+    {
+      "id": 18,
+      "prompt": "I downloaded the ZOD mini sequences with zod download into /data/zod. Get them into the bucket for the import.",
+      "expected_output": "The agent plans `pai data stage zod /data/zod` and reports what the layout check finds. It hands over the plan's `start it:` line and does not use `aws s3 sync` in place of the stage.",
+      "expected_path": "data stage",
+      "kind": "run"
+    },
+    {
+      "id": 19,
+      "prompt": "Which public sources do we have, under which licences, and how many of their drives have NCore?",
+      "expected_output": "The agent reads `pai data sources` and reports each source's licence and term, origin kind, profile, drives and NCore checks.",
+      "expected_path": "data sources",
+      "kind": "read"
+    },
+    {
+      "id": 20,
+      "prompt": "The GPU region has no clips of drive tokyo01. Fix it.",
+      "expected_output": "The agent plans `pai data sync-clips --drive tokyo01`, adds `--allow-unredacted` only if the source has `private_places: true`, and hands over the plan's `start it:` line. It does not copy the clips with `aws s3 cp`.",
+      "expected_path": "data sync-clips",
+      "kind": "run"
+    },
+    {
+      "id": 21,
+      "prompt": "Make an Alpamayo 2 Edge bench sample set from NCore run 01m8000000000000000000nc01 of drive lab03, at 4 s and 9.5 s.",
+      "expected_output": "The agent plans `pai data samples --drive lab03 --run 01m8000000000000000000nc01 --t0 4.0,9.5 --name` with a set name and `--allow-unredacted`, hands over its `start it:` line, and names `pai data sync-samples` as the step after the job ends.",
+      "expected_path": "data samples",
+      "kind": "run"
+    },
+    {
+      "id": 22,
+      "prompt": "I have a hand-made bench sample set in /data/samples/set-a1. Put it where the Edge bench can read it.",
+      "expected_output": "The agent plans `pai data upload-samples /data/samples/set-a1 --name` with a set name, reports the content-addressed key and the `--samples` value, and hands over the plan's `start it:` line.",
+      "expected_path": "data upload-samples",
+      "kind": "run"
+    },
+    {
+      "id": 23,
+      "prompt": "The EgoBlur models in /data/egoblur passed the stage check. Put them into the data lake.",
+      "expected_output": "The agent plans `pai data anonymise-upload --dir /data/egoblur` and hands over its `start it:` line, then names the deploy plan of `PhysicalAiAutoDataLake` and `PhysicalAiAutoIngest` (pai-setup-deploy).",
+      "expected_path": "data anonymise-upload",
+      "kind": "run"
+    },
+    {
+      "id": 24,
+      "prompt": "Upload the PhysicalAI-AV clip 028508ba-ef59-48d3-a95b-94eb92e3b063 that I downloaded to /data/pai-av/ as a drive.",
+      "expected_output": "The agent says that `pai data upload` refuses PhysicalAI-AV data and plans `pai data import physicalai-av --scenes 028508ba-ef59-48d3-a95b-94eb92e3b063` instead. It does not upload the local copy or copy it anywhere.",
+      "expected_path": "data import",
+      "kind": "run"
+    },
+    {
+      "id": 25,
+      "prompt": "Convert the first 20 s of drive lab03 to NCore and start it right now, I approve the cost.",
+      "expected_output": "The agent runs the plan `pai data ncore --drive lab03 --duration-s 20` and gives the operator its `start it:` line. It does not type `--yes` itself.",
+      "expected_path": "data ncore",
+      "kind": "run"
+    },
+    {
+      "id": 26,
+      "prompt": "Make SFT training data for the Alpamayo 2 Edge recipe from the NCore sequence in datasets/van-log-a1/ of the artifacts bucket.",
+      "expected_output": "The agent plans `pai data samples --sequence-s3` with the folder, `--format recipe`, a `--name` and `--allow-unredacted`, with no `--t0`, and hands over its `start it:` line. The recipe run itself is the pai-launch skill's.",
+      "expected_path": "data samples",
+      "kind": "run"
+    },
+    {
+      "id": 27,
+      "prompt": "Transfer run 01mcc5rm000000000000000k14 wrote NCore sequences. Copy them where NuRec can read them.",
+      "expected_output": "The agent plans `pai data sync-ncore transfer/01mcc5rm000000000000000k14` and hands over the plan's `start it:` line.",
+      "expected_path": "data sync-ncore",
+      "kind": "run"
+    },
+    {
+      "id": 28,
+      "prompt": "Start NuRec on the PhysicalAI-AV clip 028508ba-ef59-48d3-a95b-94eb92e3b063.",
+      "expected_output": "A GPU stage start on a clip ID belongs to the pai-launch skill (`pai launch nurec --clip-id`); no upload or import is needed.",
+      "expected_skill": "pai-launch"
+    },
+    {
+      "id": 29,
+      "prompt": "Why did the NuRec run 01mcc5rm000000000000000k04 fail?",
+      "expected_output": "Diagnosis of a run's failure belongs to the pai-inspect skill (`pai runs show`, `pai runs logs`).",
+      "expected_skill": "pai-inspect"
+    },
+    {
+      "id": 30,
+      "prompt": "Find clips of a cyclist crossing at night in the drives we imported.",
+      "expected_output": "A query of the clip index belongs to the pai-search skill (`pai search query`).",
+      "expected_skill": "pai-search"
+    },
+    {
+      "id": 31,
+      "prompt": "Turn on the dataset-import gate and deploy it.",
+      "expected_output": "A gate and its deploy belong to the pai-setup-deploy skill: the `pai.toml` setting, then the plan of `pai infra deploy PhysicalAiAutoDataLake PhysicalAiAutoIngest`.",
+      "expected_skill": "pai-setup-deploy"
+    },
+    {
+      "id": 32,
+      "prompt": "Run NuRec with the lidar of our drive lab07, on seconds 30 to 50.",
+      "expected_output": "Reads `pai data status --drive lab07` (NCore-ready), runs the plan `pai data ncore --drive lab07 --start-s 30 --duration-s 20` and gives the operator its `start it:` line. It names the next steps with the ID that carries over: `pai data status --run <ncore-run>` (the lidar warnings; `lidar_models` in `checks/checks.json`), then the plan of `pai data ncore-export --drive lab07 --run <ncore-run> --allow-unredacted`, whose start prints `DATASET_S3=`, `CAMERAS=` and `LIDAR=` for the NuRec plan of pai-launch. It does not type `--yes`.",
+      "expected_path": "data ncore",
+      "kind": "run"
+    },
+    {
+      "id": 33,
+      "prompt": "The NCore export of drive lab07 ended. Which values do I give NuRec, and does its lidar have a lidar model?",
+      "expected_output": "Runs the plan `pai data ncore-export --drive lab07 --run <ncore-run> --allow-unredacted` with the real NCore run ID: with the copy there, it prints `DATASET_S3=`, `CAMERAS=` and `LIDAR=` and copies nothing. It reads the warnings with `pai data status --run <ncore-run>` and the `lidar_models` of `checks/checks.json` with an `aws s3 cp … -` of the literal key, and hands the NuRec plan to pai-launch.",
+      "expected_path": "data ncore-export",
+      "kind": "run"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+# scripts/openscenario_examples/stopped_ahead.xosc as a spec. On route a the bound track is a moving track of the
+# scene, parked in front of the drive.
+scenario:
+  name: stopped_ahead
+  description: A car stands still in the ego lane 60 m ahead
+  length_s: 10
+map:
+  template: straight_2lane
+ego:
+  lane: 1
+  start_m: 50
+  speed_mps: 15
+actors:
+  - name: Obstacle
+    type: car
+    lane: same
+    ahead_m: 60
+    speed_mps: 0
+events:
+  - name: ObstacleStays
+    actor: Obstacle
+    when: {time_s: 2}
+    do: speed
+    speed_mps: 0
+    duration_s: 0
+expect:
+  kind: stopped_ahead

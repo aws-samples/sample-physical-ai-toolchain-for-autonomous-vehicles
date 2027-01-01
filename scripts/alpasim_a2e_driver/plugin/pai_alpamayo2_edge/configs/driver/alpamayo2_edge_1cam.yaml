@@ -1,0 +1,42 @@
+# pai launch alpasim --driver alpamayo2_edge_1cam (docs/design/alpamayo2-edge.md D13)
+defaults:
+  - alpamayo2_edge_1cam_configs
+  - _self_
+
+log_level: ${wizard.log_level}
+
+model:
+  model_type: pai_alpamayo2_edge
+  # driver_plugin_wizard_args sets the same path
+  checkpoint_path: "/mnt/drivers/pai-weights"
+  device: "cuda"
+  force_determinism: false
+  # numpy frames: the driver copies them into the worker's request
+  image_decode_device: cpu
+  num_trajectory_samples: 1
+  trajectory_selection:
+    strategy: ALWAYS_FIRST
+    max_num_distance_points: 64
+    skip_first_n_distance_points: 0
+
+host: "0.0.0.0"
+port: ???
+
+inference:
+  use_cameras:
+    - camera_front_wide_120fov
+  max_batch_size: 1
+  subsample_factor: 1
+  # More than the rig's 2 s at 10 Hz, so the first plan's oldest frame has margin (frames.py)
+  context_length: 24
+
+# The driver makes navigation text from the route, as AlpaSim's Alpamayo (1.5) driver
+route:
+  use_waypoint_commands: false
+
+output_dir: "/mnt/output/driver"
+
+trajectory_optimizer:
+  enabled: false
+
+plot_debug_images: false

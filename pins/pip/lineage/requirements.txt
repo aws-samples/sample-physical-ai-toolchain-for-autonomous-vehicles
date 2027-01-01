@@ -1,0 +1,5 @@
+# The runner of PhysicalAiAutoLineage (python3.12 on AL2023)
+boto3==1.43.114
+requests==2.34.2
+pyiceberg[glue]==0.9.1
+pyarrow==26.0.0

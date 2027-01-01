@@ -1,0 +1,67 @@
+{
+  "schema_version": "v2",
+  "enums": {
+    "tag_weather": ["clear", "overcast", "rain", "snow", "fog", "haze", "unknown"],
+    "tag_time_of_day": ["dawn", "morning", "midday", "afternoon", "dusk", "night", "unknown"],
+    "tag_road_type": ["highway", "urban", "suburban", "residential", "intersection", "roundabout", "parking", "rural", "indoor", "unknown"],
+    "tag_ego_maneuver": ["straight", "left_turn", "right_turn", "lane_change_left", "lane_change_right", "stopping", "starting", "reversing", "u_turn", "stationary", "unknown"],
+    "tag_traffic_density": ["empty", "light", "moderate", "heavy", "unknown"],
+    "tag_junction": ["none", "t_junction", "crossroads", "roundabout", "merge", "diverge", "ramp", "unknown"],
+    "tag_lane_count": ["one", "two", "three_plus", "unknown"],
+    "tag_road_surface": ["dry", "wet", "standing_water", "snow", "ice", "gravel_or_unpaved", "unknown"],
+    "tag_road_edge": ["curb", "barrier", "soft_edge", "none_visible", "unknown"],
+    "tag_traffic_light_state": ["none", "red", "amber", "green", "flashing", "off", "unknown"],
+    "tag_lighting": ["daylight", "low_sun", "night_lit", "night_unlit", "artificial", "unknown"],
+    "tag_ego_lateral": ["lane_keeping", "turn_left", "turn_right", "lane_change_left", "lane_change_right", "merge", "u_turn", "roundabout", "pull_over", "unknown"],
+    "tag_ego_longitudinal": ["cruising", "accelerating", "decelerating", "stopping", "starting", "stationary", "reversing", "unknown"],
+    "tag_edge_case_kind": ["vru_in_ego_path", "close_interaction", "blocked_or_narrowed_path", "construction_constraint", "unusual_ego_manoeuvre", "degraded_visibility", "emergency_vehicle_active", "animal_on_road", "object_on_road", "level_crossing_active", "rule_violation_by_other", "sensor_artefact", "aggressive_manoeuvre", "other", "unknown"]
+  },
+  "multi": {
+    "tag_critical_objects": ["pedestrian", "cyclist", "motorcycle", "truck", "bus", "emergency_vehicle", "construction_zone", "animal", "debris", "road_obstruction", "low_obstacle"],
+    "tag_risk_indicators": ["near_miss", "traffic_violation", "sudden_braking", "erratic_driver", "pedestrian_crossing", "occluded_object", "wrong_way", "red_light_run"],
+    "tag_infrastructure": ["traffic_light", "stop_sign", "yield_sign", "crosswalk", "lane_markings", "median", "guardrail", "speed_bump", "toll_booth", "speed_limit_sign"],
+    "tag_special_structure": ["tunnel", "bridge", "toll_plaza", "railway_crossing", "parking_structure", "bus_stop", "school_zone", "doorway", "tram_tracks"],
+    "tag_temporary_structure": ["construction_zone", "cones", "barriers", "lane_closure", "detour_signs"],
+    "tag_visibility_limiter": ["sun_glare", "headlight_glare", "fog", "rain_spray", "smoke_or_dust", "occlusion_by_vehicle", "occlusion_by_structure", "dirty_lens", "bad_exposure", "motion_blur"],
+    "tag_road_users": ["car", "truck", "bus", "motorcycle", "cyclist", "pedestrian", "animal", "emergency_vehicle_active", "scooter_or_other", "road_worker", "school_bus", "fire_truck", "police_vehicle", "ambulance"]
+  },
+  "booleans": ["tag_has_pedestrians", "tag_has_cyclists", "tag_has_vulnerable_road_users", "tag_edge_case"],
+  "integers": {"tag_scene_complexity": [1, 10]},
+  "text": {"tag_description_one_line": 150, "tag_edge_case_reason": 150},
+  "relations": {
+    "tag_interactions": {
+      "max": 4,
+      "kinds": ["lead_braking", "cut_in", "cut_out", "merging_into_ego_lane", "oncoming_in_ego_lane", "crossing_ego_path", "overtaken_by", "ego_overtakes", "ego_passes_static_obstacle", "ego_yields", "yields_to_ego", "following_closely", "emergency_vehicle_approaching", "emerges_from_occlusion", "stopped_in_ego_path", "ego_swerves_around", "ego_brakes_for"],
+      "actor": "tag_road_users",
+      "index": "kinds"
+    },
+    "tag_events": {
+      "max": 4,
+      "kinds_of": ["tag_ego_lateral", "tag_ego_longitudinal", "tag_interactions", "tag_edge_case_kind"]
+    }
+  },
+  "aliases": {
+    "tag_ego_maneuver": {
+      "straight": {"tag_ego_lateral": "lane_keeping"},
+      "left_turn": {"tag_ego_lateral": "turn_left"},
+      "right_turn": {"tag_ego_lateral": "turn_right"},
+      "lane_change_left": {"tag_ego_lateral": "lane_change_left"},
+      "lane_change_right": {"tag_ego_lateral": "lane_change_right"},
+      "u_turn": {"tag_ego_lateral": "u_turn"},
+      "stopping": {"tag_ego_longitudinal": "stopping"},
+      "starting": {"tag_ego_longitudinal": "starting"},
+      "reversing": {"tag_ego_longitudinal": "reversing"},
+      "stationary": {"tag_ego_longitudinal": "stationary"}
+    }
+  },
+  "groups": {
+    "scenery": ["tag_road_type", "tag_junction", "tag_lane_count", "tag_special_structure", "tag_temporary_structure", "tag_road_surface", "tag_road_edge", "tag_infrastructure", "tag_traffic_light_state"],
+    "environment": ["tag_weather", "tag_time_of_day", "tag_lighting", "tag_visibility_limiter"],
+    "road_users": ["tag_traffic_density", "tag_critical_objects", "tag_road_users", "tag_has_pedestrians", "tag_has_cyclists", "tag_has_vulnerable_road_users"],
+    "ego": ["tag_ego_maneuver", "tag_ego_lateral", "tag_ego_longitudinal"],
+    "interactions": ["tag_interactions"],
+    "edge_case": ["tag_edge_case", "tag_edge_case_kind", "tag_edge_case_reason"],
+    "events": ["tag_events"],
+    "summary": ["tag_risk_indicators", "tag_scene_complexity", "tag_description_one_line"]
+  }
+}

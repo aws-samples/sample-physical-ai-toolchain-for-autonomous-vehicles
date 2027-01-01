@@ -1,0 +1,15 @@
+#!/bin/bash
+# pai-extend [<minutes>]: move this desktop's hard limit later. Use it, not shutdown -c: desktop-guard.timer
+# enforces the limit every minute.
+set -uo pipefail
+M="${1:-60}"
+[[ "$M" =~ ^[0-9]+$ ]] && [ "$M" -ge 1 ] && [ "$M" -le 1440 ] || { echo "usage: pai-extend <minutes 1-1440>"; exit 1; }
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$M"
+. /opt/desktop/lib.sh
+desktop_env_ok || { echo "desktop not configured"; exit 1; }
+now=$(date +%s); d=$(desktop_deadline) || d=$now
+[ "$d" -gt "$now" ] || d=$now
+desktop_set_deadline $(( d + M * 60 ))
+desktop_arm_deadline
+MSG="hard limit extended by $M min: $(date -d "@$(desktop_deadline)" '+%F %T %Z')"
+logger "desktop: $MSG"; echo "$MSG"

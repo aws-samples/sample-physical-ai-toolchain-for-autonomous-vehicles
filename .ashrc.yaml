@@ -1,0 +1,66 @@
+# ASH false positives in files that take no scanner marker: JSON, pins/ and the ASH_CONFIG_DEPLOYED files, where a
+# marker forces a redeploy (tests/test_repo_hygiene.py). One rule and one file or folder glob per entry, with a reason.
+# Fix a finding in the code first. Other files take the scanner's own marker: a line number here would move. Remove
+# and rotate a real credential, never suppress it.
+project_name: sample-physical-ai-autonomous-vehicle-toolchain
+fail_on_unknown_keys: true
+
+global_settings:
+  suppressions:
+    # detect-secrets
+    - path: pins/pins.toml
+      rule_id: SECRET-HEX-HIGH-ENTROPY-STRING
+      reason: >-
+        Public pins, no credentials. The git commits and Hugging Face revisions (40 hex), the sha256 values of
+        downloads and files (64 hex) and the fingerprints of public signing keys, each checked by the code that reads
+        it. A value changed in this file changes PIN_SOURCE_SHA256 of stacks/pins.py, and the file holds only such
+        values, so the rule is scoped to this file instead of a marker on each value
+    - path: pins/ci.toml
+      rule_id: SECRET-HEX-HIGH-ENTROPY-STRING
+      reason: >-
+        Public pins, no credentials. The sha256 of the tool archives and npm tarballs that the CI workflows and tools/
+        download, each checked by its download, and the public git commit of the Semgrep rules (SEMGREP_RULES_REF)
+    - path: pins/datasets/*.json
+      rule_id: SECRET-HEX-HIGH-ENTROPY-STRING
+      reason: >-
+        Public pins, no credentials. The release index of a fetched dataset: the sha256 of each scene's manifest of
+        public file names, sizes and ETags, written by the adapter's helper and checked by the import job. JSON takes
+        no comment, and a value changed here changes PIN_SOURCE_SHA256 of stacks/pins.py
+    - path: tests/snapshots/*.json
+      rule_id: SECRET-BASE64-HIGH-ENTROPY-STRING
+      reason: >-
+        Generated CloudFormation templates (pai dev snapshots). The strings are the logical IDs that CDK makes from a
+        construct path and a hash: names, not values. JSON takes no comment
+    - path: scripts/cosmos3/framework-interface.json
+      rule_id: SECRET-HEX-HIGH-ENTROPY-STRING
+      reason: >-
+        The public git commit of cosmos-framework (COSMOS_FRAMEWORK_REF) that the pin step records in this generated
+        file. JSON takes no comment
+    - path: tests/fixtures/data_sources.example.json
+      rule_id: SECRET-HEX-HIGH-ENTROPY-STRING
+      reason: >-
+        The sha256 of the tag schema in this made-up pai data sources --json output, a content hash. JSON takes no
+        comment
+    # checkov
+    - path: containers/search_runtime/Dockerfile
+      rule_id: CKV_DOCKER_2
+      reason: >-
+        Bedrock AgentCore Runtime checks the container through GET /ping of its HTTP contract (server.py) and runs no
+        Docker HEALTHCHECK. A marker comment would change the image and build it again with no change of behaviour
+    - path: containers/search_runtime/Dockerfile
+      rule_id: CKV_DOCKER_7
+      reason: >-
+        FROM ${BASE_IMAGE}: the stack gives the PYTHON_312_SLIM pin of stacks/pins.py (tag and sha256 digest) as the
+        build argument. A marker comment would change the image and build it again with no change of behaviour
+    - path: pins/images/*/Dockerfile
+      rule_id: CKV_DOCKER_2
+      reason: >-
+        A pin list that Dependabot and stacks/pins.py read. Nothing builds or runs it, so it has no container to
+        health-check. A value changed under pins/ changes PIN_SOURCE_SHA256; the rule is scoped to these pin lists,
+        so they take no marker
+    - path: pins/images/*/Dockerfile
+      rule_id: CKV_DOCKER_3
+      reason: >-
+        A pin list that Dependabot and stacks/pins.py read. Nothing builds or runs it, so no container user applies. A
+        value changed under pins/ changes PIN_SOURCE_SHA256; the rule is scoped to these pin lists, so they take no
+        marker

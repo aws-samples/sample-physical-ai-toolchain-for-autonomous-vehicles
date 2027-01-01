@@ -1,0 +1,77 @@
+#!/bin/bash
+# =============================================================================
+# pai-status [dashboard]: the state of the pipeline, or only the dashboard URL (read-only).
+# Instances, Batch and Step Functions need the read permissions of -c desktopTrigger=true.
+# =============================================================================
+set -uo pipefail
+PROJECT=pai-auto   # stacks/constants.py PAI_PROJECT
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+BUCKET="${BUCKET:-$(cat /etc/desktop-bucket 2>/dev/null)}"
+hdr() { printf '\n== %s ==\n' "$*"; }
+# The same URL as infra dashboard.
+dashboard_url() {
+  local d r="${REGION:-${AWS_REGION:-${AWS_DEFAULT_REGION:-}}}"
+  d=$(aws ssm get-parameter --name /pai-auto/ops/dashboard-name --query Parameter.Value --output text 2>/dev/null)
+  [ -n "$d" ] && [ "$d" != None ] && [ -n "$r" ] || return 1
+  echo "https://$r.console.aws.amazon.com/cloudwatch/home?region=$r#dashboards/dashboard/$d"
+}
+# pai-ui dashboard opens this URL.
+if [ "${1:-}" = dashboard ]; then dashboard_url; exit $?; fi
+denied() { grep -qE 'AccessDenied|UnauthorizedOperation|not authorized' <<<"$1"; }
+
+hdr "this desktop"
+# "<instance-id> <epoch> <boot-id>" (lib.sh desktop_set_deadline)
+if read -r _ d _ < "${DESKTOP_STATE:-/var/lib/desktop}/deadline" 2>/dev/null; then
+  left=$(( d - $(date +%s) ))
+  echo "hard limit: $(date -d "@$d" '+%F %T %Z') ($(( left / 3600 )) h $(( left % 3600 / 60 )) min left; extend: pai-extend <minutes>)"
+fi
+if [ "${IDLE_STOP:-1}" = 0 ]; then echo "idle shutdown: off (desktop launch --no-idle-stop): it runs until the hard limit"
+else echo "idle shutdown: after ${IDLE_MINUTES:-30} min without a DCV connection"; fi
+
+hdr "runs (newest 5 per stage)"
+# AWS CLI only: the desktop may have no repository.
+# shellcheck disable=SC1091
+. "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}"
+LAKE=$(aws ssm get-parameter --name /pai-auto/datalake/bucket --query Parameter.Value --output text 2>/dev/null) || LAKE=""
+[ "$LAKE" != None ] || LAKE=""
+LAKE_REGION="${SRC_REGION:-${REGION:-}}"
+prefixes() { aws s3 ls "s3://${2:-$BUCKET}/$1" ${3:+--region "$3"} 2>/dev/null | awk '$1 == "PRE" {sub("/$", "", $2); print $2}'; }
+# A ULID sorts by time.
+status_runs() {   # <stage>
+  local dt
+  for dt in $(prefixes "catalog/status/stage=$1/" "$LAKE" "$LAKE_REGION" | sort -r); do
+    aws s3 ls "s3://$LAKE/catalog/status/stage=$1/$dt/" ${LAKE_REGION:+--region "$LAKE_REGION"} 2>/dev/null \
+      | awk '{n = $4; sub(/\.json$/, "", n); if (n != "") print n}' | sort -r
+  done | head -5
+}
+for st in curate autolabel annotation autolabel-train nurec alpasim alpagym transfer; do
+  [ -z "$LAKE" ] || { L=$(status_runs "$st" | tr '\n' ' '); [ -z "$L" ] || printf '%-15s %s\n' "$st" "$L"; }
+done
+[ -n "$LAKE" ] || echo "no catalogue (the data lake bucket is not readable: /pai-auto/datalake/bucket)"
+
+hdr "Instances of the app (Project=$PROJECT, pending/running)"
+OUT=$(aws ec2 describe-instances --filters "Name=tag:Project,Values=$PROJECT" Name=instance-state-name,Values=pending,running \
+  --query 'Reservations[].Instances[].[InstanceId,InstanceType,InstanceLifecycle||`on-demand`,LaunchTime,Tags[?Key==`aws:ec2launchtemplate:id`]|[0].Value]' \
+  --output text 2>&1)
+if denied "$OUT"; then echo "(no permission: deploy PhysicalAiAutoDesktop with [tools.desktop] trigger = true)"
+else echo "${OUT:-none}"; fi
+
+for r in $(printf '%s\n' "${REGION:-}" "${SRC_REGION:-}" | awk 'NF && !s[$0]++'); do
+  hdr "Batch jobs in $r (RUNNING / FAILED)"
+  Q=$(aws batch describe-job-queues --region "$r" --query 'jobQueues[].jobQueueName' --output text 2>&1)
+  if denied "$Q"; then echo "(no permission: deploy PhysicalAiAutoDesktop with [tools.desktop] trigger = true)"; continue; fi
+  for q in $Q; do
+    for s in RUNNING FAILED; do
+      aws batch list-jobs --region "$r" --job-queue "$q" --job-status "$s" --max-items 5 \
+        --query 'jobSummaryList[].[jobName,jobId,statusReason]' --output text 2>/dev/null \
+        | grep -v '^None$' | sed "s|^|$q $s  |"
+    done
+  done
+done
+
+hdr "Step Functions (newest 3 per state machine; details: pai-sfn show <name>)"
+pai-sfn ls 3
+
+hdr "CloudWatch dashboard (PhysicalAiAutoOps)"
+dashboard_url || echo "(PhysicalAiAutoOps not deployed in this region, or [ops] enabled = false)"

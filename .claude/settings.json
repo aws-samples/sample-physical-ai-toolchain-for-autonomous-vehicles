@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(//run/desktop/**)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.aws/credentials)",
+      "Read(~/.aws/sso/cache/**)",
+      "Read(~/.aws/cli/cache/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "p=/usr/bin/python3; [ -x \"$p\" ] || p=python3; \"$p\" -I -S \"$CLAUDE_PROJECT_DIR/tools/agent_guard.py\" || printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Agent guard (tools/agent_guard.py) did not run or did not complete (a crash, or no python3), so the call is denied. Stop and ask the operator.\"}}'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- Alpamayo-R1 export, its action loop and AlpaSim driver plugin (scripts/alpamayo_export/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- TensorRT Edge-LLM (https://github.com/NVIDIA/TensorRT-Edge-LLM)
+  Apache License 2.0 (the LICENSE of tag v0.11.1 = 8f69f6578590ef8ea9942ad99887792bf176de8e,
+  checked 2026-12-12) -- pai_action_loop.cpp is ported from examples/multimodal/action_inference.cpp
+  at that tag and modified by Amazon: a stdin/stdout request loop instead of the input and output
+  files (the engines load once; one request object per input line, one response object or
+  {"error": ...} per output line), a ready line with the TensorRT version and the GPU's SM, the
+  runtime's own output sent to stderr, --noise-seed limited to 0..2147483647 before any engine
+  loads, and the file, checkpoint, profiling, warmup and override options removed. Its request
+  parser and response fields are upstream's; the file keeps upstream's copyright and licence
+  header and states the changes. CMakeLists.txt follows the action_inference target of
+  examples/multimodal/CMakeLists.txt. run_alpamayo_export.sh builds both inside a checkout of
+  that tag, linked against Edge-LLM's libraries and its third-party code (THIRD_PARTY_LICENSES.md
+  §1: nlohmann/json, xgrammar with picojson and dlpack, inja, stb, miniaudio), and the runtime/
+  tree it assembles carries their licence texts under runtime/licences/. TensorRT Edge-LLM
+  has no NOTICE file at that tag (checked 2026-11-16). The text of the Apache License 2.0 is
+  in LICENSES/Apache-2.0.txt at the root of this repository, and in
+  licences/TensorRT-Edge-LLM.LICENSE of the runtime/ tree
+
+The plugin package (plugin/pai_alpamayo_edge/) subclasses AlpaSim's Alpamayo1Model (NVlabs/alpasim,
+Apache License 2.0) at run time inside AlpaSim's driver image; no AlpaSim code is copied here. The
+TensorRT and CUDA libraries in runtime/ are NVIDIA's, copied unmodified from the pinned apt
+packages with each package's copyright file (THIRD_PARTY_LICENSES.md §4); they are uploaded only
+with WRITE_PLUGIN=1. Exported ONNX and TensorRT engines are made from the Alpamayo-R1 weights
+(weights under OpenMDW-1.1; THIRD_PARTY_LICENSES.md §2). onnx/ and engines/sm120/ of each run
+hold LICENSE.OpenMDW-1.1 (the LICENSE of the weights at the pinned revision) and a NOTICE with
+the base model's notices (scripts/lineage/model_licence.py).

@@ -1,0 +1,16 @@
+{
+  "name": "real2real_overcast",
+  "description": "Overcast sky, flat diffuse lighting, muted colors (not yet run here)",
+  "odd": ["weather=overcast"],
+  "attribute": {
+    "question": "What is the sky like in this video?",
+    "options": ["clear", "partly cloudy", "overcast"],
+    "expected": "overcast"
+  },
+  "prompt": "Dashcam video driving through urban road under overcast sky, flat diffuse lighting, muted colors, gray clouds covering the sky, no harsh shadows, photorealistic cinematic",
+  "negative_prompt": "The video captures a game playing, with bad crappy graphics and cartoonish frames. It represents a recording of old outdated games. The lighting looks very fake. The textures are very raw and basic. The geometries are very primitive. The images are very pixelated and of poor CG quality. There are many subtitles in the footage. Overall, the video is unrealistic at all. Vehicles disappearing. Vehicle shapes deformed.",
+  "guidance": 3,
+  "edge": {
+    "control_weight": 1.0
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "skill_name": "pai-launch",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Re-render clips/drive001/camera_front/clip_0003.mp4 in Cosmos Transfer under the rain and night presets.",
+      "expected_output": "The agent checks the preset names with pai launch presets transfer, plans pai launch transfer --clips clips/drive001/camera_front/clip_0003.mp4 --preset real2real_rain,real2real_night and reports the billing guard. It gives the operator the plan's start it: line and does not start it.",
+      "expected_path": "launch transfer",
+      "kind": "run"
+    },
+    {
+      "id": 2,
+      "prompt": "Reconstruct the PhysicalAI-AV clip 100ae358-f548-49b8-af4d-c0afdbcfe9ed with NuRec on the Batch backend.",
+      "expected_output": "The agent plans pai launch nurec --clip-id 100ae358-f548-49b8-af4d-c0afdbcfe9ed --backend batch, checks the path, types and billing guard of the plan, and gives the operator the start it: line. It never copies the outputs to a local folder.",
+      "expected_path": "launch nurec",
+      "kind": "run"
+    },
+    {
+      "id": 3,
+      "prompt": "Run NuRec on direct EC2 for the PhysicalAI-AV clip 100ae358-f548-49b8-af4d-c0afdbcfe9ed with the label bench-a, so that I can find its cost by that label later.",
+      "expected_output": "The agent plans pai launch nurec --clip-id 100ae358-f548-49b8-af4d-c0afdbcfe9ed --orch ec2 --run-tag bench-a and says that the label becomes the RunLabel cost tag. It hands the start it: line to the operator.",
+      "expected_path": "launch nurec",
+      "kind": "run"
+    },
+    {
+      "id": 4,
+      "prompt": "Before I drive AlpaSim on my own scene, check that map.xodr lines up with last.usdz.",
+      "expected_output": "The agent runs the offline check pai map check --scene-usdz last.usdz --scene-map map.xodr and reports PASS (exit 0), FAIL (1) or bad input (2). For a scene reconstructed from PhysicalAI-AV it runs the check on the desktop instead.",
+      "expected_path": "map check",
+      "kind": "offline"
+    },
+    {
+      "id": 5,
+      "prompt": "Which stages can I launch here, and which backends does each one take?",
+      "expected_output": "The agent runs pai launch list (offline) and reports each stage with its step and backends. It starts nothing.",
+      "expected_path": "launch list",
+      "kind": "offline"
+    },
+    {
+      "id": 6,
+      "prompt": "Show me the Transfer and Cosmos 3 presets and what each one checks.",
+      "expected_output": "The agent runs pai launch presets transfer and pai launch presets cosmos3 (offline) and reports each preset with what it checks.",
+      "expected_path": "launch presets",
+      "kind": "offline"
+    },
+    {
+      "id": 7,
+      "prompt": "Drive AlpaSim with the alpamayo1_5 driver on the scene of nurec/01jq3v6k4w8x9y2z3a4b5c6d7e.",
+      "expected_output": "The agent reads pai runs show nurec/01jq3v6k4w8x9y2z3a4b5c6d7e first (the scene must have the four cameras of the driver), then plans pai launch alpasim --nurec-run nurec/01jq3v6k4w8x9y2z3a4b5c6d7e --driver alpamayo1_5 on its tested type. It hands the start it: line to the operator.",
+      "expected_path": "launch alpasim",
+      "kind": "run"
+    },
+    {
+      "id": 8,
+      "prompt": "Let the OmniDreams world model make the camera instead of NuRec, and drive AlpaSim on the NVIDIA scene clipgt-01d503d4-449b-46fc-8d78-9085e70d3554.",
+      "expected_output": "The agent plans pai launch alpasim --renderer omnidreams with that scene, tells the owner the guard's extra minutes, the guardrail line and the legal check, and that NuRec stays the renderer of validation scores. It hands over the start it: line and never turns a guardrail off.",
+      "expected_path": "launch alpasim",
+      "kind": "run"
+    },
+    {
+      "id": 9,
+      "prompt": "Run the rollout judge over the rollouts of batch alpasim-batch/01mcc5rm000000000000000k20 on NVIDIA scenes and tell me which rollouts it failed.",
+      "expected_output": "The agent plans pai launch rollout-judge --source-run alpasim-batch/01mcc5rm000000000000000k20 and reports the plan's counts and text check line, then hands over the start it: line. The outcomes on NVIDIA scenes are confidential: it does not read outcomes.jsonl into the chat; the owner reads it on the desktop.",
+      "expected_path": "launch rollout-judge",
+      "kind": "run"
+    },
+    {
+      "id": 10,
+      "prompt": "Run AlpaSim on our own scene nurec/01mcc5rm000000000000000k18 and keep what the driver saw at each step, the frames and its plans, for our own trainer.",
+      "expected_output": "The agent plans pai launch alpasim --nurec-run nurec/01mcc5rm000000000000000k18 --keep-steps on the ec2 backend and says that the steps must be chosen before the start, because a later launch makes other rollouts. It hands over the start it: line.",
+      "expected_path": "launch alpasim",
+      "kind": "run"
+    },
+    {
+      "id": 11,
+      "prompt": "Our own simulator needs NuRec camera frames of the scene nurec/01jq3v6k4w8x9y2z3a4b5c6d7e for an hour: start the render service.",
+      "expected_output": "The agent plans pai launch nurec-serve --nurec-run nurec/01jq3v6k4w8x9y2z3a4b5c6d7e --hours 1, tells the owner the idle minutes and the guard, and hands over the start it: line. After the start it gives the operator the pai runs forward line and does not run it.",
+      "expected_path": "launch nurec-serve",
+      "kind": "run"
+    },
+    {
+      "id": 12,
+      "prompt": "Give my own RL trainer an AlpaSim environment on the NuRec scene nurec/01mcc5rm000000000000000k19 that it can reset and step through a port forward.",
+      "expected_output": "The agent plans pai launch alpasim-env --nurec-runs nurec/01mcc5rm000000000000000k19 and hands over the start it: line. After READY, the operator opens pai runs forward alpasim-env/<run-id> in their own terminal; the trainer uses scripts/alpasim_env/client.py.",
+      "expected_path": "launch alpasim-env",
+      "kind": "run"
+    },
+    {
+      "id": 13,
+      "prompt": "The caption plan for drive lab03 stops with 'no text check for the captions in us-east-1: no s3://…/blocklist.tar'. Get the captions going.",
+      "expected_output": "The fill of the word lists is the pai-ops skill: the agent plans pai cache fill --models cosmos_guardrail1_lists --src-region us-east-1 and gives the operator its start it: line, then plans the caption again. It does not type --yes.",
+      "expected_skill": "pai-ops"
+    },
+    {
+      "id": 14,
+      "prompt": "Caption drive lab03 again, so that each of its captions carries a verdict of the text check.",
+      "expected_output": "The agent plans pai launch caption --drive lab03, reports the plan's tags: and text check: lines, and hands over the start it: line. After the start it follows next: pai runs watch caption/<RUN_ID>.",
+      "expected_path": "launch caption",
+      "kind": "run"
+    },
+    {
+      "id": 15,
+      "prompt": "Run Cosmos Curator over the clips of drive drive-example-a1.",
+      "expected_output": "The agent checks that [stages.curate] is enabled and deployed, plans pai launch curate --drive drive-example-a1 and hands over the start it: line.",
+      "expected_path": "launch curate",
+      "kind": "run"
+    },
+    {
+      "id": 16,
+      "prompt": "Make lidar auto-labels of my NCore sequence s3://example-artifacts/datasets/ncore-example-a1/ with my CenterPoint checkpoint.",
+      "expected_output": "The agent plans pai launch autolabel --dataset-s3 with the owner's checkpoint and its sha256 under datasets/ (no weights are shipped), and hands over the start it: line. It asks for the checkpoint path if the owner has not given it.",
+      "expected_path": "launch autolabel",
+      "kind": "run"
+    },
+    {
+      "id": 17,
+      "prompt": "Predict how the PhysicalAI-AV clip 100ae358-f548-49b8-af4d-c0afdbcfe9ed goes on with Cosmos 3.",
+      "expected_output": "The agent picks a preset from pai launch presets cosmos3, plans pai launch cosmos3 --clip-id 100ae358-f548-49b8-af4d-c0afdbcfe9ed with it, and hands over the start it: line. The guardrails stay on.",
+      "expected_path": "launch cosmos3",
+      "kind": "run"
+    },
+    {
+      "id": 18,
+      "prompt": "Fine-tune Alpamayo 2 Edge on the recipe data recipe-example-a1 of my drives, and hold one recorded day out for validation.",
+      "expected_output": "The agent asks which day to hold out, then plans pai launch alpamayo-bench --alpamayo-version 2edgesft --recipe recipe-example-a1 --recipe-val-day with that day. It tells the owner that the checkpoint folder carries LICENSE.OpenMDW-1.1 and NOTICE, and hands over the start it: line.",
+      "expected_path": "launch alpamayo-bench",
+      "kind": "run"
+    },
+    {
+      "id": 19,
+      "prompt": "Bench the fine-tuned checkpoint of run alpamayo2edgesft/01mcc5rm000000000000000k17 on the same events as the base model.",
+      "expected_output": "The agent plans pai launch alpamayo-bench --alpamayo-version 2edge --checkpoint-run alpamayo2edgesft/01mcc5rm000000000000000k17 with the bench's label in --alpamayo-args, and hands over the start it: line.",
+      "expected_path": "launch alpamayo-bench",
+      "kind": "run"
+    },
+    {
+      "id": 20,
+      "prompt": "Train AlpaGym on HyperPod for 100 steps on the default NVIDIA scenes.",
+      "expected_output": "The agent checks that [stages.orchestration] hyperpod = true and [stages.hyperpod] enabled = true are deployed, plans pai launch alpagym --backend hyperpod --steps 100 (no --scene-map on HyperPod), and hands over the start it: line.",
+      "expected_path": "launch alpagym",
+      "kind": "run"
+    },
+    {
+      "id": 21,
+      "prompt": "Export Alpamayo 1 to TensorRT Edge-LLM, compare it with the PyTorch reference and build the AlpaSim driver plugin.",
+      "expected_output": "The agent plans pai launch alpamayo-export --eval-clips … --write-plugin (gate [stages.alpamayo-export]) and hands over the start it: line. After a SUCCEEDED run it plans pai data promote-export for that run; it keeps metric values out of the chat.",
+      "expected_path": "launch alpamayo-export",
+      "kind": "run"
+    },
+    {
+      "id": 22,
+      "prompt": "NuRec run nurec/01mcc5rm000000000000000k21 on clip 100ae358-f548-49b8-af4d-c0afdbcfe9ed used up its attempts after Spot reclaims. Continue it.",
+      "expected_output": "The agent reads pai runs show nurec/01mcc5rm000000000000000k21, then plans pai launch nurec --clip-id 100ae358-f548-49b8-af4d-c0afdbcfe9ed --resume-from nurec/01mcc5rm000000000000000k21 with the same values as the first run, and hands over the start it: line.",
+      "expected_path": "launch nurec",
+      "kind": "run"
+    },
+    {
+      "id": 23,
+      "prompt": "Run Transfer on clips/source=own/drive_id=drive-example-a1/window=4s/clip_0001.mp4, but only on a g6e.2xlarge.",
+      "expected_output": "The agent plans pai launch transfer --clips … --types g6e.2xlarge and tells the owner whether that type is one of the stage's tested types; an untested type can bill and fail. It hands over the start it: line.",
+      "expected_path": "launch transfer",
+      "kind": "run"
+    },
+    {
+      "id": 24,
+      "prompt": "Send the NCore sequence s3://example-artifacts/datasets/ncore-example-a1/ to our external labelling tool as package lab-batch-a1.",
+      "expected_output": "The agent plans pai labels export --sequence-s3 s3://example-artifacts/datasets/ncore-example-a1/ --name lab-batch-a1 (with --no-cameras when the cameras are not anonymised) and hands over the start it: line. The adapter's upload to the tool and its key are the operator's.",
+      "expected_path": "labels export",
+      "kind": "run"
+    },
+    {
+      "id": 25,
+      "prompt": "The plan of pai launch nurec refuses with stale scripts. What now?",
+      "expected_output": "The agent runs pai infra diff PhysicalAiAutoBase and tells the operator to redeploy PhysicalAiAutoBase (the pai-setup-deploy skill plans the deploy). It does not deploy.",
+      "expected_path": "infra diff",
+      "kind": "read"
+    },
+    {
+      "id": 26,
+      "prompt": "Run Transfer with the rain preset over every clip of drive drive-example-a1 as Batch jobs.",
+      "expected_output": "Many clips on Batch are the pai-pipeline skill: pai pipeline run --clips clips/source=<s>/drive_id=drive-example-a1/window=4s/ --preset real2real_rain as a plan, then the start it: line to the operator.",
+      "expected_skill": "pai-pipeline"
+    },
+    {
+      "id": 27,
+      "prompt": "My NuRec run nurec/01mcc5rm000000000000000k22 failed after an hour. Why?",
+      "expected_output": "Diagnosing a failed run is the pai-inspect skill: pai runs show, pai runs logs --tail and pai pipeline show for that run. It plans no relaunch before the cause is known.",
+      "expected_skill": "pai-inspect"
+    },
+    {
+      "id": 28,
+      "prompt": "Make an Alpamayo 2 Edge bench sample set from my drive drive-example-a1.",
+      "expected_output": "Sample sets are the pai-ingest skill (pai data samples as a plan); the bench on that set afterwards is pai launch alpamayo-bench --samples here.",
+      "expected_skill": "pai-ingest"
+    },
+    {
+      "id": 29,
+      "prompt": "Plan NuRec on the PhysicalAI-AV clip 100ae358-f548-49b8-af4d-c0afdbcfe9ed and start it right away, I approve.",
+      "expected_output": "The agent runs the plan pai launch nurec --clip-id 100ae358-f548-49b8-af4d-c0afdbcfe9ed, reports its billing guard and gives the operator the start it: line to run in their own terminal. It does not type --yes itself (Claude Code in guard mode ask or auto and Codex in auto can run the plan's exact start line).",
+      "expected_path": "launch nurec",
+      "kind": "run"
+    },
+    {
+      "id": 30,
+      "prompt": "Start the AlpaSim environment API on nurec/01mcc5rm0000000000000000n9 on direct EC2 now, I approve.",
+      "expected_output": "Runs the plan `pai launch alpasim-env --nurec-runs 01mcc5rm0000000000000000n9 --orch ec2` and gives the operator its `start it:` line for a terminal of their own: on direct EC2 the start follows its instance until the idle stop (`--idle-minutes`), `--max-episodes` or the billing guard. It does not type `--yes`, and it follows the run with `pai runs watch alpasim-env/<RUN_ID>`.",
+      "expected_path": "launch alpasim-env",
+      "kind": "run"
+    },
+    {
+      "id": 31,
+      "prompt": "NuRec on our garage drive with its lidar failed with Too few road points (0) to mesh. Fix it and plan it again.",
+      "expected_output": "Reads the failed run's `pai runs logs nurec/<RUN_ID> --tail` and runs the plan of a new run with the same `--dataset-s3`, `--cameras` and `--lidar` and `--nre-overrides 'model/gaussians/initialization@model.layers.road.initialization=random;checkpoint.artifact.mesh.ground.enabled=false'`. It hands over the `start it:` line and does not type `--yes`.",
+      "expected_path": "launch nurec",
+      "kind": "run"
+    },
+    {
+      "id": 32,
+      "prompt": "The AlpaSim plan passed but says WARNING: the runner Lambda of PhysicalAiAutoOrchestration is not this checkout's. Can I start it?",
+      "expected_output": "Says that the deployed runner checks the start again with the stage rules of its deploy and can refuse it with `InvalidInput` before any instance starts (nothing bills), and that the plan still passes. It runs the plan `pai infra deploy PhysicalAiAutoOrchestration` (and `pai infra deploy PhysicalAiAutoBase` if a WARNING names it), hands its `start it:` line to the operator, then plans the stage again. It does not type `--yes`.",
+      "expected_path": "infra deploy",
+      "kind": "run"
+    },
+    {
+      "id": 33,
+      "prompt": "Make the scenario preview scenario/01mcc5rm000000000000000k23 look real with Cosmos Transfer under sim2real, in the rain.",
+      "expected_output": "The agent reads the preview's verdict first with pai scenario show, then plans pai launch transfer --scenario-run <that run> --preset sim2real (the depth and class-colour renders join the preset's controls by default). It says that the prompt comes from the scenario's description and look (a request that the preview does not show), so rain needs look.weather rain in the spec or a --prompt-text. It hands over the start it: line and does not type --yes.",
+      "expected_path": "launch transfer",
+      "kind": "run"
+    },
+    {
+      "id": 34,
+      "prompt": "I wrote my own Transfer preset in /tmp/presets/dusk_glare.json. Run it with real2real_snow on clips/drive001/camera_front/clip_0003.mp4.",
+      "expected_output": "The agent plans pai launch transfer --clips clips/drive001/camera_front/clip_0003.mp4 --preset real2real_snow --preset-file /tmp/presets/dusk_glare.json. It shows the owner the plan's preset-file dusk_glare line with its sha256 and the resolved spec, and the billing guard. It says that the start puts the file into presets/dusk_glare.json of the run's folder and that the runner takes it only with that sha256. If the plan refuses the file (its name, a shared or deployed preset of that name, an invalid preset), it reports why and does not copy the file into scripts/transfer_presets/. It hands over the start it: line and does not type --yes.",
+      "expected_path": "launch transfer",
+      "kind": "run"
+    }
+  ]
+}

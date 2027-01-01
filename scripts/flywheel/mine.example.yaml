@@ -1,0 +1,24 @@
+# Failure-mining rules example: `pai flywheel mine alpasim-batch/<run-id> --rules scripts/flywheel/mine.example.yaml`.
+# The checks: load_rules of scripts/flywheel/mining.py. The limits are placeholders, not results: they are the owner's.
+# defaults: true starts from the default rules (the ego's own events above 0, a failed rollout, left_logged_path),
+# false from none (left_logged_path off unless set). On a rear_only rollout the progress and obstacle rules are
+# context: AlpaSim stops scoring at that contact.
+# worse_than: worse than the limit in the contract's direction. An event metric is 0 or 1: a limit from 0 to below 1.
+# fell_behind (off without it): progress_rel below the limit on a logged drive of at least MIN_GT_DISTANCE_M.
+# all_of: groups of 2 to 8 limits, one line each, a failure only when every limit breaks. A limit is a metric's
+# {worse_than: x}, fell_behind's {progress_rel_below: x}, or {is: true} of rear_only, left_logged_path or no_motion
+# (the ego stood still while the logged ego moved, with rollout-facts.json only). defaults: false and only groups
+# select combinations:
+#   - {name: at-fault-behind, limits: {collision_at_fault: {worse_than: 0}, fell_behind: {progress_rel_below: 0.5}}}
+mine_rules:
+  version: 2
+  defaults: true
+  failed_rollouts: true
+  left_logged_path: true                             # AlpaSim stopped scoring off the logged path (false: context)
+  metrics:
+    progress_clipped_rel: {worse_than: 0.5}          # higher is better: a failure below the limit
+    min_distance_to_obstacle_m: {worse_than: 1.0}    # higher is better: a failure closer than the limit
+    safety_monitor_triggered: {skip: true}           # no rule for this metric
+  fell_behind: {progress_rel_below: 0.5}             # progress_rel is about 1 when the ego keeps pace with the log
+  all_of:                                            # near the lane edge and off the logged path at once
+    - {name: edge-off-log, limits: {min_distance_to_lane_boundary_m: {worse_than: 0.3}, dist_to_gt_trajectory: {worse_than: 2.0}}}

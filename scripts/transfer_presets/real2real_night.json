@@ -1,0 +1,19 @@
+{
+  "name": "real2real_night",
+  "description": "Night driving, streetlights and headlight reflections (not yet run here)",
+  "odd": ["time_of_day=night"],
+  "attribute": {
+    "question": "What time of day is it in this video?",
+    "options": ["daytime", "sunrise or sunset", "night"],
+    "expected": "night",
+    "odd_key": "time_of_day",
+    "odd_values": {"daytime": ["morning", "midday", "afternoon"], "sunrise or sunset": ["dawn", "dusk"],
+                   "night": ["night"]}
+  },
+  "prompt": "Dashcam video driving through urban road at night, dark sky, headlights and streetlights casting reflections on road, vehicle headlights illuminating ahead, taillights glowing red, wet reflective road surface, city lights, photorealistic cinematic",
+  "negative_prompt": "The video captures a game playing, with bad crappy graphics and cartoonish frames. It represents a recording of old outdated games. The lighting looks very fake. The textures are very raw and basic. The geometries are very primitive. The images are very pixelated and of poor CG quality. There are many subtitles in the footage. Overall, the video is unrealistic at all. Vehicles disappearing. Vehicle shapes deformed.",
+  "guidance": 3,
+  "edge": {
+    "control_weight": 1.0
+  }
+}

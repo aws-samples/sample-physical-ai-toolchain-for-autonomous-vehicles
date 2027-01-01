@@ -1,0 +1,43 @@
+# Regression library example (docs/flywheel-ops.md): held-out NVIDIA scenes, the library of a component of your Spec.
+# Its batches are an approval's evidence and a relative gate's baseline. Plan it with `pai pipeline library <file>` or
+# `pai launch alpasim-batch <file>`. A start of the latter prints values: on NVIDIA scenes, start it in your own
+# terminal, not in an agent's chat. Every scene, uuid, start time and limit is a placeholder: they are the owner's.
+# The format: scripts/alpasim_library.example.yaml.
+library:
+  name: regression-core
+  version: 1            # raise on every change to a scenario, a driver entry or a gate
+  split: ../alpasim_split.example.csv   # relative to this file
+  set: gold             # every scenario's scene is in this set, so that no Policy trains on it
+defaults:
+  drivers: [alpamayo1_5]
+  # A trained Policy next to its base driver, for the batch that its approval names as evidence:
+  # drivers: [alpamayo1_5, {driver: alpamayo1_5, alpagym_run: <alpagym-run-id>}]
+  rollouts: 5           # 2 scenarios x 5 rollouts = 10 pairs per metric of gate_policy
+
+gates:
+  - metric: collision_at_fault
+    max: 0
+  - metric: progress_clipped_rel
+    min: 0.5
+
+# Against a baseline batch of the same file, split seal and metric contract (--baseline <batch-run-id> or approved).
+# Fewer than 10 pairs is INSUFFICIENT_EVIDENCE. NO-GO exits 3, INCONCLUSIVE 6.
+gate_policy:
+  version: 1
+  defaults: {tier: required, max_drop: 0}
+  metrics:
+    collision_at_fault: {stat: new_events}
+    progress_clipped_rel: {tier: supporting, max_drop: 0.05}
+
+runs:
+  # uuid: the scene's row in the pinned AlpaSim's data/scenes/clip_catalog.csv
+  - id: gold-scene-early
+    scenes: [clipgt-a1b2c3d4-0000-0000-0000-000000000000]
+    uuid: 5e6f7a8b-0000-0000-0000-000000000000
+    start_us: 1000000
+    odd: [road_type=intersection]
+  - id: gold-scene-late
+    scenes: [clipgt-a1b2c3d4-0000-0000-0000-000000000000]
+    uuid: 5e6f7a8b-0000-0000-0000-000000000000
+    start_us: 4000000
+    odd: [road_type=intersection]

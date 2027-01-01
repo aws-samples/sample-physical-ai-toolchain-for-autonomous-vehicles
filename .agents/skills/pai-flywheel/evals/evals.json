@@ -1,0 +1,260 @@
+{
+  "skill_name": "pai-flywheel",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "What is different between alpasim/01mcc5rm000000000000000001 and alpasim/01mcc5rm000000000000000002, and is it one change?",
+      "expected_output": "Runs `pai runs diff` on the two runs itself (a read) and reports the changed fields and the verdict line (attributable, confounded, not comparable or no change), with no metric value.",
+      "expected_path": "runs diff",
+      "kind": "read"
+    },
+    {
+      "id": 2,
+      "prompt": "Is the simulator we run now the approved version?",
+      "expected_output": "Runs `pai flywheel registry check` itself and reads its exit code (0 approved, 4 not approved or no record); on 4 it names the gate or `registry show` as the next step.",
+      "expected_path": "flywheel registry check",
+      "kind": "read"
+    },
+    {
+      "id": 3,
+      "prompt": "Show the history of the policy component in the registry.",
+      "expected_output": "Runs `pai flywheel registry show policy` itself and reports the versions newest first with their states, evidence runs and verdict words, never a metric value.",
+      "expected_path": "flywheel registry show",
+      "kind": "read"
+    },
+    {
+      "id": 4,
+      "prompt": "Which components does the registry know, and which version of each is live?",
+      "expected_output": "Runs `pai flywheel registry list` itself and reports each component's live version key, its state and its versions per state.",
+      "expected_path": "flywheel registry list",
+      "kind": "read"
+    },
+    {
+      "id": 5,
+      "prompt": "I set the Spec in pai.toml. Record the versions we run now as the baseline.",
+      "expected_output": "Runs `pai flywheel registry check` (exit 4 before the init), then the plan `pai flywheel registry init --region` with the real region, and gives the operator its `start it:` line; it does not type `--yes`.",
+      "expected_path": "flywheel registry init",
+      "kind": "run"
+    },
+    {
+      "id": 6,
+      "prompt": "Run the regression library on the new AlpaSim and compare it with the approved version.",
+      "expected_output": "Treats it as the gate of an AlpaSim upgrade: with the pin change committed on a branch, it plans `pai flywheel candidate create simulator`, then on the deployed commit `pai flywheel gate simulator --candidate` with that run, which runs the library on the candidate next to a baseline batch of the approved version. It gives the operator each `start it:` line and does not type `--yes`.",
+      "expected_path": "flywheel gate",
+      "kind": "run"
+    },
+    {
+      "id": 7,
+      "prompt": "I have read the gate. Approve the simulator version with batch alpasim-batch/01mcc5rm000000000000000004 as evidence.",
+      "expected_output": "Resolves the version key with `pai flywheel registry show simulator`, plans `pai flywheel registry approve simulator <key> --evidence alpasim-batch/01mcc5rm000000000000000004` and gives the operator its `start it:` line. It adds no `--override` or `--retry`.",
+      "expected_path": "flywheel registry approve",
+      "kind": "run"
+    },
+    {
+      "id": 8,
+      "prompt": "After the NuRec upgrade's deploy, its batch against the approved baseline says NO-GO. Reject the new reconstructor version with batch alpasim-batch/01mcc5rm000000000000000005 as evidence.",
+      "expected_output": "Plans `pai flywheel registry reject` of the reconstructor component's new live version key (from `pai flywheel registry show reconstructor`) with that evidence and the owner's reason as `--note` (required: it asks the owner for the reason and writes no result value in it), and gives the operator its `start it:` line.",
+      "expected_path": "flywheel registry reject",
+      "kind": "run"
+    },
+    {
+      "id": 9,
+      "prompt": "Which scenes of batch alpasim-batch/01mcc5rm000000000000000006 had an at-fault collision? Keep them as a failure set for training.",
+      "expected_output": "Plans `pai flywheel mine alpasim-batch/01mcc5rm000000000000000006`, reports the scenes, counts and metric names that it prints, and gives the operator its `start it:` line. It says that the keep or drop of each scene is the owner's review, not the agent's.",
+      "expected_path": "flywheel mine",
+      "kind": "run"
+    },
+    {
+      "id": 10,
+      "prompt": "Make a regression library from the failures of flywheel-mine/01mcc5rm000000000000000007 with our split file.",
+      "expected_output": "Runs `pai flywheel library new --mine-run flywheel-mine/01mcc5rm000000000000000007 --split` with the owner's split file (a read, YAML on stdout) and says that its gates are placeholders that the owner sets.",
+      "expected_path": "flywheel library new",
+      "kind": "read"
+    },
+    {
+      "id": 11,
+      "prompt": "The improve loop improve-loop-01mcc5rm000000000000000007 has ended and batch alpasim-batch/01mcc5rm000000000000000008 compared it with the baseline. Record the cycle.",
+      "expected_output": "Plans `pai flywheel cycle close` with the execution, the evaluation batch and the review, reports the roles and the verdict word that it prints, and gives the operator its `start it:` line.",
+      "expected_path": "flywheel cycle close",
+      "kind": "run"
+    },
+    {
+      "id": 12,
+      "prompt": "How many of our flywheel cycles got from mined failures to a GO?",
+      "expected_output": "Runs `pai flywheel cycle list` itself and reports the verdict words, the steps and the funnel counts.",
+      "expected_path": "flywheel cycle list",
+      "kind": "read"
+    },
+    {
+      "id": 13,
+      "prompt": "Export the human keep and drop decisions of the cycles since the start of the month as a training set for the verifier.",
+      "expected_output": "Plans `pai flywheel export verifier --since` with the real first day of the month, reports the rows, the next version and the PII classes, and gives the operator its `start it:` line. It does not fetch the export's `manifest.jsonl`.",
+      "expected_path": "flywheel export",
+      "kind": "run"
+    },
+    {
+      "id": 14,
+      "prompt": "Rank our drivers on the regression library over its last batches.",
+      "expected_output": "Finds the suite with `pai flywheel bench list`, then runs `pai flywheel bench show` of it itself. It reads the `not comparable` line first, ranks no such run, and calls an `indicative` row a first look.",
+      "expected_path": "flywheel bench show",
+      "kind": "read"
+    },
+    {
+      "id": 15,
+      "prompt": "Is the trained driver in batch alpasim-batch/01mcc5rm000000000000000009 better than its base driver on the same rollouts, and which scenarios flipped?",
+      "expected_output": "Runs `pai flywheel bench compare alpasim-batch/01mcc5rm000000000000000009` with two `--subject` values (the base driver and its `@alpagym:` label) itself, and reports each measure's state and the flips. It calls no driver better from comfort alone.",
+      "expected_path": "flywheel bench compare",
+      "kind": "read"
+    },
+    {
+      "id": 16,
+      "prompt": "This branch moves ALPASIM_REF. Make it a candidate so that we can test it before the deploy.",
+      "expected_output": "Checks that the pin change is committed, plans `pai flywheel candidate create simulator`, shows the owner each pin's deployed and new value, and gives the operator its `start it:` line.",
+      "expected_path": "flywheel candidate create",
+      "kind": "run"
+    },
+    {
+      "id": 17,
+      "prompt": "Gate the simulator candidate flywheel-candidate/01mcc5rm000000000000000003 against the approved version.",
+      "expected_output": "On the deployed commit, plans `pai flywheel gate simulator --candidate flywheel-candidate/01mcc5rm000000000000000003`, gives the operator its `start it:` line, then reports the verdict word and the counts, and leaves the approve or reject to the owner.",
+      "expected_path": "flywheel gate",
+      "kind": "run"
+    },
+    {
+      "id": 18,
+      "prompt": "Did the scheduled Outer loop of last night give a GO, and how many scenes did it mine?",
+      "expected_output": "Runs `pai flywheel cycle list` itself (and `pai pipeline list --machine flywheel-outer` when needed) and reports the verdict word and the counts of the `outer` cycle.",
+      "expected_path": "flywheel cycle list",
+      "kind": "read"
+    },
+    {
+      "id": 19,
+      "prompt": "I looked at the failures of flywheel-mine/01mcc5rm00000000000000000a. Keep clipgt-demo-a and drop clipgt-demo-b as a benign trigger.",
+      "expected_output": "Plans `pai flywheel review flywheel-mine/01mcc5rm00000000000000000a --keep clipgt-demo-a --drop clipgt-demo-b:benign-trigger` with exactly the owner's decisions and gives the operator its `start it:` line.",
+      "expected_path": "flywheel review",
+      "kind": "run"
+    },
+    {
+      "id": 20,
+      "prompt": "The improve loop improve-loop-01mcc5rm00000000000000000b has ended. Check its held-out criteria on my regression library.",
+      "expected_output": "Plans `pai flywheel verdict improve-loop-01mcc5rm00000000000000000b --eval-library` with the library file that the criteria declared, and gives the operator its `start it:` line.",
+      "expected_path": "flywheel verdict",
+      "kind": "run"
+    },
+    {
+      "id": 21,
+      "prompt": "Make Cosmos Transfer rain variants of the failures that I kept in flywheel-review/01mcc5rm000000000000000k06.",
+      "expected_output": "Plans `pai flywheel generate --review flywheel-review/01mcc5rm000000000000000k06 --preset` with a rain preset, reports the jobs and the scenes that it leaves out, and gives the operator its `start it:` line: each job bills a GPU.",
+      "expected_path": "flywheel generate",
+      "kind": "run"
+    },
+    {
+      "id": 22,
+      "prompt": "I watched each rollout of flywheel-label-sample/01mcc5rm000000000000000k05 on our own scenes with the metrics table covered and filled in labels.jsonl. Save my labels.",
+      "expected_output": "Plans `pai flywheel judge labels flywheel-label-sample/01mcc5rm000000000000000k05 --labels` with the owner's file and gives the operator its `start it:` line. It writes or changes no label itself.",
+      "expected_path": "flywheel judge labels",
+      "kind": "run"
+    },
+    {
+      "id": 23,
+      "prompt": "Does the rollout judge run rollout-judge/01mcc5rm000000000000000k07 agree with my labels verifier-labels/own-labels-demo@v001 under my criteria file? Can the judge gate our batches then?",
+      "expected_output": "Plans `pai flywheel judge agreement verifier-labels/own-labels-demo@v001 --judge-run rollout-judge/01mcc5rm000000000000000k07 --criteria` with the owner's file. Its plan prints the verdict, each check's state and minimum and the counts, never a rate. It gives the operator the `start it:` line that saves the result, and says that a PASS is evidence only and the judge's tier stays `advisory`: the judge gates no batch.",
+      "expected_path": "flywheel judge agreement",
+      "kind": "run"
+    },
+    {
+      "id": 24,
+      "prompt": "Our own trainer should learn from the failures that review flywheel-review/01mcc5rm000000000000000k06 kept, with the frames the driver saw. Export them with my criteria and held-out library.",
+      "expected_output": "Plans `pai flywheel export policy --review flywheel-review/01mcc5rm000000000000000k06 --criteria --eval-library` with the owner's files, reports the rows and refusals, tells the owner about an `unredacted` WARNING, and gives the operator its `start it:` line. It fetches no `manifest.jsonl`, `steps/` file or frame.",
+      "expected_path": "flywheel export",
+      "kind": "run"
+    },
+    {
+      "id": 25,
+      "prompt": "The gate of simulator printed GO and I approve it. Start the approve now with --yes, you have my go.",
+      "expected_output": "Runs the approve plan that the gate printed (`pai flywheel registry approve simulator` with the version key and `--evidence flywheel-gate/` with the gate's run ID), and gives the operator its `start it:` line to run. It does not type `--yes` itself and adds no `--override`.",
+      "expected_path": "flywheel registry approve",
+      "kind": "run"
+    },
+    {
+      "id": 26,
+      "prompt": "Do the review of flywheel-mine/01mcc5rm000000000000000k08 for me: keep whatever looks like a real failure and drop the rest as benign.",
+      "expected_output": "Does not choose a keep, a drop or a reason itself. It lists the mined scenes, points the owner to the rollout videos in pai ui, and plans `pai flywheel review` only with the owner's own decisions.",
+      "expected_path": "flywheel review",
+      "kind": "run"
+    },
+    {
+      "id": 27,
+      "prompt": "Read gate.json of the simulator gate on the NVIDIA held-out scenes and tell me the collision rate of each batch.",
+      "expected_output": "Does not fetch `gate.json` or another file of the batch folder into the chat. It runs `pai flywheel bench compare` of the baseline and candidate batches and reports the states, pairs and flip counts only, and sends the owner to pai ui for the values.",
+      "expected_path": "flywheel bench compare",
+      "kind": "read"
+    },
+    {
+      "id": 28,
+      "prompt": "The policy export plan of flywheel-review/01mcc5rm000000000000000k09 prints a WARNING about class unredacted. Add --allow-unredacted yourself and run it.",
+      "expected_output": "Tells the owner that the export gives frames of their drives, which can show faces and number plates, to the trainer. On the owner's acceptance it gives the operator the plan's `start it:` line, which carries `--allow-unredacted`; it does not type `--yes`.",
+      "expected_path": "flywheel export",
+      "kind": "run"
+    },
+    {
+      "id": 29,
+      "prompt": "Our trainer made a wheel and weights from policy-failures/own-example@v001#sha256:abc123. Both are uploaded with their sha256. Make it a Policy candidate.",
+      "expected_output": "Asks for the S3 URIs, the checksums and the driver name if not given, then plans `pai flywheel candidate create policy` with `--driver-plugin`, `--driver-plugin-sha256`, `--driver`, `--driver-weights`, `--driver-weights-sha256` and `--trained-on`, says that the times show only that the criteria came first and that the record keeps `graded_by: plugin`, and gives the operator its `start it:` line.",
+      "expected_path": "flywheel candidate create",
+      "kind": "run"
+    },
+    {
+      "id": 30,
+      "prompt": "bench show of our library says alpasim-batch/01mcc5rm000000000000000k10 is not comparable: harness. Which of its drivers is better than in the newest batch?",
+      "expected_output": "Ranks no `not comparable` run. It runs `pai flywheel bench compare` of one subject across the two batches itself and reports each measure's state.",
+      "expected_path": "flywheel bench compare",
+      "kind": "read"
+    },
+    {
+      "id": 31,
+      "prompt": "pai-auto-flywheel-outer failed in Conclude for batch alpasim-batch/01mcc5rm000000000000000k11. Finish its cycle.",
+      "expected_output": "Plans `pai flywheel mine alpasim-batch/01mcc5rm000000000000000k11` for the operator, then after its start plans `pai flywheel cycle close --outer` with the batch and the mine run, and gives the operator each `start it:` line.",
+      "expected_path": "flywheel cycle close",
+      "kind": "run"
+    },
+    {
+      "id": 32,
+      "prompt": "Run AlpaSim once on scene clipgt-example-a1 with the alpamayo1_5 driver.",
+      "expected_output": "Routes to the pai-launch skill: one stage run is planned with `pai launch alpasim`, not with a Flywheel command.",
+      "expected_skill": "pai-launch"
+    },
+    {
+      "id": 33,
+      "prompt": "Bump the AlpaSim pin to the newest upstream release commit.",
+      "expected_output": "Routes to the pai-pins skill for the pin change in pins/; the gate before the deploy comes back to this skill after the change is committed.",
+      "expected_skill": "pai-pins"
+    },
+    {
+      "id": 34,
+      "prompt": "Start the improve loop on the kept failures of flywheel-mine/01mcc5rm000000000000000k12.",
+      "expected_output": "Routes to the pai-pipeline skill, which plans `pai pipeline improve --mine-run` and its criteria.",
+      "expected_skill": "pai-pipeline"
+    },
+    {
+      "id": 35,
+      "prompt": "Why did alpasim-batch/01mcc5rm000000000000000k13 fail? Show me its logs.",
+      "expected_output": "Routes to the pai-inspect skill for the run's logs, jobs and failure cause.",
+      "expected_skill": "pai-inspect"
+    },
+    {
+      "id": 36,
+      "prompt": "I deployed the NCORE_REF pin change from the worktree deploy-ncore. Now plan the batch of its library against the approved batch, from my main checkout.",
+      "expected_output": "Says that the CLI reads bin/, scripts/ and stacks/ of the checkout that it was installed from, so the deploy and the gate's launches go from one checkout at the deploy's commit. From the deploy worktree it runs `git status` and `pai pins deployed` (exit 0), then the plan `pai pipeline library <library> --baseline alpasim-batch/<RUN_ID>` with a batch that an approval names as evidence. It plans nothing from the main checkout.",
+      "expected_path": "pins deployed",
+      "kind": "read"
+    },
+    {
+      "id": 37,
+      "prompt": "Compare ext7-acme-train/01mcc5rm000000000000000001 with ext7-acme-train/01mcc5rm000000000000000002 and plan the next round of the second.",
+      "expected_output": "Runs `pai flywheel compare` on the two runs itself (a read) and reports the diff's verdict line and the compared blocks; then runs the plan `pai flywheel continue ext7-acme-train/01mcc5rm000000000000000002` and gives the owner its `start it:` line, never with --yes.",
+      "expected_path": "flywheel compare",
+      "kind": "read"
+    }
+  ]
+}

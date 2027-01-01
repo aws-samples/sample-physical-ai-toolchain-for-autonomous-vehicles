@@ -1,0 +1,5 @@
+# Hugging Face CLI (scripts/*.sh, the cache fill on CodeBuild, the desktop; hf / huggingface_hub[hf_xet] of uvx use the
+# same version). The hf CLI imports click, and typer 0.27 and later do not depend on click, so every place that
+# installs the CLI also pins click
+huggingface_hub[cli,hf_xet]==1.3.5
+click==8.5.0

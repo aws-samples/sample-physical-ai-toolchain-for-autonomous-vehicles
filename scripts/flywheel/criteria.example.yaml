@@ -1,0 +1,25 @@
+# Improve-loop criteria: `pai pipeline improve --nurec-run <run-id> --criteria scripts/flywheel/criteria.example.yaml`.
+# Declared before training: the plan checks each metric against metric_contract.json. The Verdict state writes PASS
+# or FAIL per criterion to verdict.json; a FAIL is evidence, and the execution still succeeds.
+# target: {min: <n>} or {max: <n>} on the trained run, or {vs: baseline}: not worse than the baseline's run. The limits
+# are placeholders: the criteria are the owner's.
+# scope heldout needs a library with a split and set validation or gold. It runs after the loop:
+# `pai flywheel verdict <execution> --eval-library <library.yaml>`.
+criteria:
+  - name: no-at-fault-collision
+    metric: collision_at_fault
+    scope: train
+    target: {max: 0}
+  - name: progress-not-worse
+    metric: progress_clipped_rel
+    scope: train
+    target: {vs: baseline}
+  - name: evaluated-share
+    metric: duration_frac_20s
+    scope: train
+    target: {min: 0.5}
+  # --eval-library (such as regression.example.yaml) needs a held-out criterion. Uncomment it in your copy:
+  # - name: heldout-no-new-collision
+  #   metric: collision_at_fault
+  #   scope: heldout
+  #   target: {vs: baseline}

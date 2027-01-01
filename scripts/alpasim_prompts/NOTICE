@@ -1,0 +1,12 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- the default prompts of the AlpaSim world-model renderers (scripts/alpasim_prompts/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- NVlabs AlpaSim (https://github.com/NVlabs/alpasim)
+  Apache License 2.0 (LICENSE of 0fceec9ebc917a7f910811b677739ddebbabba51, ALPASIM_REF, checked
+  2026-12-15; "SPDX-License-Identifier: Apache-2.0, Copyright (c) 2026 NVIDIA Corporation" in
+  src/cosmos3_sim_auto/server.py) -- omnidreams.txt is the text_prompt_positive of
+  src/wizard/configs/deploy/managed_flashdreams.yaml at that commit, and sim-auto.txt is the built-in
+  prompt of src/cosmos3_sim_auto/server.py at that commit, each copied unmodified. The text of the
+  Apache License 2.0 is in LICENSES/Apache-2.0.txt at the root of this repository

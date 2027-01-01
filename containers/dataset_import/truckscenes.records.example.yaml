@@ -1,0 +1,54 @@
+# The source and licence records of MAN TruckScenes, and the vehicle record of its truck, for
+# `pai data catalog import` (docs/design/datasets.md D1).
+#
+# Each operator reads and accepts the licence for their own use: CC BY-NC-SA 4.0, as the Registry of Open Data entry
+# (https://registry.opendata.aws/man-truckscenes/) and the LICENSE file at the root of s3://man-truckscenes state it,
+# for non-commercial use. The licence record holds its name, its URL and the texts that the import carries with the
+# data (each clip's sidecar and the run records). The repository decides nothing from it.
+#   1. Copy this file, and set allowed_regions.
+#   2. pai data catalog import <your copy>    (the plan; the operator adds --yes)
+#   3. pai data import truckscenes --scenes scene-0044384af3d8494e913fb8b14915239e-3    (the plan; a scene of
+#      SCENES of adapter_truckscenes.py)
+# A record is written once. A changed text is a new licence record truckscenes-l002 with supersedes: truckscenes-l001.
+#
+# The provider blurs faces and licence plates and anonymises the time stamps (the dataset paper, Privacy), so the
+# source is pii redacted and goes to clips/ (D3). A detector can miss a face or a plate: to blur every frame with
+# EgoBlur as well, set pii: unredacted. [stages.anonymise] enabled = true then refuses --ncore, as the conversion
+# reads the zip's own frames. Keep the removal path (an erasure of the source's clips) for takedowns.
+#
+# The vehicle record is for information: its box is the adapter's VEHICLE_BBOX. It has no rig revision or mount: the
+# import takes each scene's calibration from the provider's tables.
+sources:
+  - source: truckscenes
+    licence: CC-BY-NC-SA-4.0 (catalog/licences/ holds the record)
+    pii: redacted                    # the provider blurs faces and licence plates (the dataset paper)
+    private_places: false
+    drive_id_format: opaque          # drive IDs come from the scene names (D2), not this field
+    metadata_policy: date-only       # shared records hold the date of a scene's own (anonymised) time stamps
+    allowed_regions: [us-east-2]     # the Regions of your data lake and of the artifacts buckets of --ncore
+
+licences:
+  - licence_record: truckscenes-l001  # <source>-l<NNN>: catalog/licences/truckscenes-l001.json
+    source: truckscenes
+    licence_id: CC-BY-NC-SA-4.0
+    url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+    expires_days: null               # the licence has no term
+    attribution: >-
+      MAN TruckScenes, MAN Truck & Bus SE, https://www.man.eu/truckscenes, licensed under CC BY-NC-SA 4.0
+      (https://creativecommons.org/licenses/by-nc-sa/4.0/). Changes: the camera JPEG frames are re-encoded to H.264
+      video and cut into 4 s clips; with --ncore, a scene is converted to NCore V4 (the four cameras, the six lidars'
+      scans with a lidar model measured on them, and the ego poses re-based to the first pose).
+    # The licence's non-commercial use and share-alike, and where to write
+    notice: >-
+      MAN TruckScenes is licensed for non-commercial use under CC BY-NC-SA 4.0. Adapted material is shared only for
+      non-commercial purposes, under CC BY-NC-SA 4.0 or a compatible licence. You may not imply that MAN Truck & Bus
+      SE endorses your use. Contact: truckscenes@man.eu.
+    citation: >-
+      F. Fent, F. Kuttenreich, F. Ruch, F. Rizwin, S. Juergens, L. Lechermann, C. Nissler, A. Perl, U. Voll, M. Yan,
+      M. Lienkamp, "MAN TruckScenes: A multimodal dataset for autonomous trucking in diverse conditions", NeurIPS 2024
+      Datasets and Benchmarks Track (arXiv:2407.07462).
+
+vehicles:
+  - vehicle_id: truckscenes-tractor  # the provider's truck, a semi-trailer tractor
+    platform: truck
+    vehicle_bbox: {centroid: [2.2, 0.0, 1.65], dim: [6.2, 2.5, 3.3]}   # in the vehicle frame (the rear axle, ground)

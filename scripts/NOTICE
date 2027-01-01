@@ -1,0 +1,59 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- runner scripts (scripts/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- AlpaSim (https://github.com/NVlabs/alpasim) and trajdata (https://github.com/NVlabs/trajdata)
+  Apache License 2.0 (licences checked at 0fceec9ebc91 and a0c1310, 2026-12-08) -- adapted
+  (re-implemented in standard-library Python) and modified by Amazon: map_check.py follows the
+  MAP route rule of AlpaSim 0fceec9ebc91 (RouteGeneratorMap and RouteGenerator.generate_route in
+  runtime/route_generator.py, with the route projection of utils_rs/src/polyline.rs and their
+  constants), the lane test of its off-road scorer (eval/scorers/offroad.py) and the OpenDRIVE
+  reading of trajdata a0c1310 (dataset_specific/xodr, maps; unchanged at 64b4baec, AlpaSim's
+  pin), function by function; its docstrings name the upstream function each part follows.
+  AlpaSim's files at 0fceec9ebc91 carry "Copyright (c) 2025-2026 NVIDIA Corporation"
+  (route_generator.py, offroad.py) and "Copyright (c) 2026 NVIDIA Corporation" (polyline.rs);
+  map_check.py keeps NVIDIA's line at its head. trajdata's files at a0c1310 carry no copyright
+  line. map_check.py remains under the Apache License 2.0 and says so at its head, with NVIDIA's
+  copyright line and a "modified by Amazon" notice. map_georef.py follows the georeference reading of trajdata
+  a0c1310 (get_t_rig_enu_from_ecef and ecef_2_enu_matrix of dataset_specific/xodr/geo_transform.py)
+  in alpasim_origin and EnuFrame, the same way; it remains under the Apache License 2.0 and says
+  so at its head, with a "modified by Amazon" notice.
+  Neither project is vendored here. Neither has a NOTICE file at these commits (AlpaSim
+  0fceec9ebc91, trajdata a0c1310). The text of the Apache License 2.0 is in
+  ../LICENSES/Apache-2.0.txt
+
+- Alpamayo 2 Edge for Robotics (https://github.com/NVlabs/alpamayo2-edge-robotics)
+  Apache License 2.0 (licence checked at 45f828be2a14, A2ER_REF, 2026-12-24) -- adapted
+  (re-implemented in Python with numpy) and modified by Amazon:
+  alpasim_a2er_driver/plugin/pai_a2e_robotics/steps.py follows the segment rule of
+  moving_segments in evaluation/VLN-CE/vlnce_eval/runner/adapter.py (segments(), SEGMENT_X_M,
+  SEGMENT_YAW_RAD) and the step sizes and step rule of the G1 executor
+  (evaluation/VLN-CE/vlnce_eval/g1/executor.py: STEP_M, STEP_RAD, and the 1 cm and 1 degree of
+  a partial step in PARTIAL_M and PARTIAL_RAD). Both upstream files at 45f828be2a14 carry
+  "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved."
+  The project is not vendored here and has no NOTICE file at this commit. The text of the
+  Apache License 2.0 is in ../LICENSES/Apache-2.0.txt
+
+- Alpamayo 2 Edge (https://github.com/NVlabs/alpamayo2-edge)
+  Apache License 2.0 (licence checked at 02f55a7aeabc, A2E_REF, 2026-12-24) -- adapted
+  (re-implemented in Python) and modified by Amazon:
+  alpasim_a2e_driver/plugin/pai_alpamayo2_edge/frames.py and alpamayo2edge/samples.py follow
+  the camera table (_CAMERAS), the request offsets (_FRONT_OFFSETS_US, _OTHER_OFFSETS_US) and
+  the frame rule (a frame at or before each request) of the loader
+  src/alpamayo2_edge/load_physical_aiavdataset.py. That file at 02f55a7aeabc carries
+  "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved."
+  The project is not vendored here and has no NOTICE file at this commit. The text of the
+  Apache License 2.0 is in ../LICENSES/Apache-2.0.txt
+
+The upstream projects these scripts clone and run at run time (AlpaSim, AlpaGym,
+Cosmos-Transfer2.5, cosmos-curate, NCore, OpenPCDet, InstantNuRec, Asset Harvester,
+gsplat, the Alpamayo repositories, awsome-distributed-ai, FlashDreams) are not vendored here;
+their pins and licences are in ../THIRD_PARTY_LICENSES.md section 1. Other NOTICE files below
+this directory: patches/ (the AlpaSim patches), autolabel/ (lidar auto-labelling),
+annotation/ (the auto-label review overlays), desktop/ and desktop/fiftyone/ (the desktop),
+transfer_ncore/ (the NCore inputs of Cosmos Transfer), alpamayo_export/ (the Alpamayo
+export), omnidreams_renderer/ (the OmniDreams renderer image of AlpaSim), sim_auto_renderer/
+(the Cosmos3-Nano-Sim-Auto renderer image of AlpaSim), alpasim_prompts/ (the default prompts of
+the AlpaSim world-model renderers) and transfer_presets/ (the negative prompt of the Cosmos Transfer
+presets).

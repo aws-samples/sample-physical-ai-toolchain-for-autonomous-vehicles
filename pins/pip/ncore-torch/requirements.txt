@@ -1,0 +1,5 @@
+# The CPU wheel of torch that nvidia-ncore needs (a separate pip command installs it first, and it satisfies the
+# second pip command). The NCore job of PhysicalAiAutoIngest (Fargate) and the NCore venv of scripts/run_annotation.sh,
+# colmap_to_ncore.sh and ncore_clip.sh (all the same version)
+--index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0

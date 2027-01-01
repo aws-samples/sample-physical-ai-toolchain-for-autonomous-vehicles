@@ -1,0 +1,4 @@
+# pai-install isaacsim on the desktop. The steps in the Isaac Sim documentation: install torch first from the CUDA 12.8
+# wheels, then isaacsim
+--index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0

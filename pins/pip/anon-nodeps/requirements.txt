@@ -1,0 +1,4 @@
+# egoblur for the anonymisation. It installs separately without dependencies (pip install --no-deps; --no-deps applies
+# to the whole pip command, so it is a separate set). The requirements that only the demo CLI uses (vrs / moviepy /
+# tqdm / av<14) are not installed (the detector class does not import av; decode and encode use av==19.0.1 of anon)
+egoblur==2.0.1

@@ -1,0 +1,50 @@
+#!/bin/bash
+# nurec-view <launch nurec run ID | path/to/last.usdz>: open a NuRec reconstructed scene in Isaac Sim.
+# Isaac Sim reads the NuRec USDZ through a reference from a .usda root stage: a .usdz added to the root directly fails.
+# The first start installs Isaac Sim (about 15 GB) and asks once to accept the NVIDIA EULA.
+set -uo pipefail
+ARG="${1:?usage: nurec-view <nurec-run-id | path/to/last.usdz>}"
+if [ -f "$ARG" ]; then USDZ="$(readlink -f "$ARG")"
+else
+  # shellcheck disable=SC1091
+  . /opt/desktop/lib.sh; USDZ=$(pai_nurec_usdz "$ARG")
+fi
+[ -n "$USDZ" ] && [ -f "$USDZ" ] || { echo "no last.usdz for '$ARG' (ls /mnt/runs/nurec/)"; exit 1; }
+# The install guide links the licence terms.
+EULA_URL="https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_python.html"
+CONSENT="$HOME/.config/pai/isaacsim-eula-accepted"
+if [ ! -f "$CONSENT" ]; then
+  MSG="Isaac Sim requires accepting the NVIDIA Omniverse License Agreement:\n$EULA_URL\n\nDo you accept it?"
+  if [ -n "${DISPLAY:-}" ] && command -v zenity >/dev/null; then
+    zenity --question --width=520 --title="Isaac Sim EULA" --text="$MSG" || { echo "EULA not accepted"; exit 1; }
+  elif [ -t 0 ]; then
+    printf '%b [y/N] ' "$MSG"; read -r a; [[ "$a" =~ ^[Yy] ]] || { echo "EULA not accepted"; exit 1; }
+  else
+    echo "EULA not accepted yet: run nurec-view once in a terminal or from the desktop"; exit 1
+  fi
+  mkdir -p "$(dirname "$CONSENT")"; date -u +%FT%TZ > "$CONSENT"
+fi
+export OMNI_KIT_ACCEPT_EULA=YES
+pai-install isaacsim || exit 1
+PY=$(pai-install --python isaacsim) || exit 1
+
+NAME=$(echo "$USDZ" | sed 's|.*/nurec/\([^/]*\)/.*|\1|; s|/|_|g')
+mkdir -p "$HOME/nurec-view"; ROOT="$HOME/nurec-view/$NAME.usda"
+cat > "$ROOT" <<USDA
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+def Xform "World"
+{
+    def Xform "NuRec" (
+        prepend references = @$USDZ@
+    )
+    {
+    }
+}
+USDA
+echo "opening $USDZ (root stage $ROOT)"
+exec "$PY" /usr/local/lib/pai/nurec_view.py "$ROOT" </dev/null

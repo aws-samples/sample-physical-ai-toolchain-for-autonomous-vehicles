@@ -1,0 +1,23 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+
+approval_policy = "on-request"
+default_permissions = "physical-ai-repository"
+
+[features]
+hooks = true
+
+[permissions.physical-ai-repository]
+description = "Repository work with the agent guard and no network from local commands."
+extends = ":workspace"
+
+[permissions.physical-ai-repository.filesystem.":workspace_roots"]
+".claude/settings.json" = "read"
+".claude/settings.local.json" = "read"
+"tools/agent_guard.py" = "read"
+"tools/agent_autonomy.py" = "read"
+"tools/kiro_guard.py" = "read"
+".kiro/hooks/agent-guard.json" = "read"
+".kiro/settings" = "read"
+
+[permissions.physical-ai-repository.network]
+enabled = false

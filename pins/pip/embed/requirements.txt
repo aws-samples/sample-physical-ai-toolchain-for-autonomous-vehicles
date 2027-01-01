@@ -1,0 +1,6 @@
+# run_embed.sh / run_query.sh. transformers is 4.x.
+# av is 19.0.1, the same as the other jobs
+transformers==4.57.6
+einops==0.8.2
+av==19.0.1
+pillow==13.0.0

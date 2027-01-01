@@ -1,0 +1,426 @@
+#!/bin/bash
+# =============================================================================
+# pai-fiftyone: view autolabel runs and search results in FiftyOne (on the desktop as ubuntu; UI on 127.0.0.1:5151 only)
+#
+#   pai-fiftyone load <autolabel run ID | clip UUID | <dir>/pai_<clip>.json | s3://<artifacts-bucket>/datasets/…/>
+#       Make the FiftyOne dataset pai-autolabel-<id> from an autolabel run (cuboids.json, detections.jsonl and
+#       manifest.json in the run's folder) and the NCore (V4) clip that the run read (the same HF commit):
+#       slice lidar = points with 3D boxes; one slice per camera = images with projected 2D boxes.
+#       A clip alone gives no boxes (ground_truth if the clip has ground-truth cuboids).
+#       env: CAMERAS=all|cam1,cam2 (default all) FRAME_STEP=N MAX_FRAMES=N MIN_SCORE=S NO_LIDAR=1 NAME=<dataset>
+#   pai-fiftyone videos <annotation run ID>     the run's videos (<run folder>/*.mp4) -> pai-annotation-<id>
+#   pai-fiftyone search "<query>" [K=10] [MODE=hybrid|vector|keyword] [FILTER=tag_weather=rain|snow,…]
+#       bin/search.sh query, as the CLI's search query. Only the operator can start a search instance (the desktop
+#       role cannot), so run it with AWS_PROFILE=<your profile>. Then search-load runs.
+#   pai-fiftyone search-load <search run ID>    result.json of the search-query run and the hit clips -> pai-search-<id>
+#       (read-only; the desktop role reads them with [stages.search] enabled = true and [storage] data_lake_read = true)
+#   pai-fiftyone search-runs                    the search-query runs in the data lake
+#   pai-fiftyone cds-search "<text>" [K=10]     this desktop's CDS (pai-cds search, 127.0.0.1) -> pai-cds-clips
+#       (the host copies of the videos from pai-cds sync; rank, score, clip_key, embedding ce1_224p; replaced each time)
+#   pai-fiftyone app [<dataset>]                FiftyOne on 127.0.0.1:5151 (with the search, tag filter and load plugin)
+#   pai-fiftyone ls | rm <dataset>
+#   pai-fiftyone generate <dataset> <clip key>… [PRESET=…] [MAX_PARALLEL=…] [CLIPS_PER_JOB=…] (env)
+#       The plugin's "Generate variants": a desktop dialog shows the plan of pipeline run --clips <key> … (no --yes).
+#       Only Start runs it with --yes (pai-auto-transfer) and writes the execution name to generation_execution
+#   pai-fiftyone variants <execution>           summary.json and output videos of the child jobs of one execution
+#       (the runs of its input's jobs[i].run_id, which needs
+#       [tools.desktop] trigger = true and [stages.orchestration] enabled = true) -> pai-variants-<name> (preset,
+#       verdict, guardrail, source clip; read-only)
+#   pai-fiftyone confirm "<text>" pai-fiftyone [args…] | <repo>/.venv/bin/python -I -m pipeline_cli launch annotation|pipeline run [args…]
+#       Run that argv only when the operator clicks Start in a dialog (zenity) on the desktop's screen. The plugin's
+#       billed actions (search query, launch annotation) go through it. No screen, a timeout or Cancel starts nothing.
+#   pai-fiftyone review <dataset>               send the lidar frames and autolabel cuboids to this desktop's CVAT
+#       (pai-cvat up, 127.0.0.1:8080) as a 3D task (copied to reviewed). Correct them in CVAT, set the jobs to completed
+#   pai-fiftyone review-load <dataset> <cvat_…>  when every job is completed, load the corrected labels into reviewed
+#   pai-fiftyone evaluate <dataset> [GT=auto|ground_truth|reviewed] [IOU=0.5] (env)
+#       compare autolabel with the ground truth (evaluate_detections) -> ~/pai-fiftyone/eval/<dataset>-eval_<gt>.json
+#   pai-fiftyone brain <dataset> [THRESHOLD=0.2] (env)  uniqueness, near duplicates and t-SNE on the CDS embedding
+#       ce1_224p (pai-cds-clips; a dataset without embeddings is refused)
+#   pai-fiftyone labels-export <set> <dataset>=train|eval …
+#       write the reviewed frames (after review-load) as a label set to s3://<artifacts-bucket>/runs/desktop/labels/<set>/
+#       (refused if it exists). Training reads the copy that the operator puts in datasets/labels/<set>/:
+#       launch autolabel-train --labels-s3 s3://<artifacts-bucket>/datasets/labels/<set>/
+# Data: MongoDB and the frames are on the local EBS (~/.fiftyone, ~/pai-fiftyone). S3 Files (/mnt/runs) is read-only.
+# Runs: runs/stage=<stage>/dt=<dt>/run_id=<id>/ (layout.py).
+# Caution: datasets, images and points made from PhysicalAI-AV clips fall under the NVIDIA AV Dataset License. Keep them
+#    on the desktop: do not export, share or publish them. desktop image keeps ~/pai-fiftyone, ~/.fiftyone out of AMIs.
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+export PATH="$HOME/.local/bin:$PATH"
+REPO="${PAI_REPO:-$HOME/sample-physical-ai-autonomous-vehicle-toolchain}"
+# -I: do not load files from the working directory.
+PY="$REPO/.venv/bin/python"
+cli() { "$PY" -I -m pipeline_cli "$@"; }
+need_cli() { [ -x "$PY" ] || die "no pipeline CLI at $REPO/.venv (\`desktop launch\` uploads the checkout and installs it)"; }
+BUCKET="${BUCKET:-$(cat /etc/desktop-bucket 2>/dev/null)}"
+WORK="${PAI_FIFTYONE_HOME:-$HOME/pai-fiftyone}"
+LIB="${PAI_LIB:-/usr/local/lib/pai}"
+DESKTOP_DIR="${PAI_DESKTOP_DIR:-/opt/desktop}"
+PLUGINS="${PAI_FIFTYONE_PLUGINS:-/opt/desktop/fiftyone/plugins}"
+# The same path as pai-ui fiftyone.
+export FIFTYONE_DATABASE_DIR="${FIFTYONE_DATABASE_DIR:-$HOME/.fiftyone/var/lib/mongo}"
+export FIFTYONE_PLUGINS_DIR="$PLUGINS"
+die() { echo "ERROR: $*" >&2; exit 1; }
+# shellcheck disable=SC1091
+. "$DESKTOP_DIR/lib/frames.sh" || die "cannot load $DESKTOP_DIR/lib/frames.sh"
+CONFIRM_TIMEOUT_S=300   # then nothing starts
+ANNO_RE='^cvat_[0-9]{8}_[0-9]{6}$'   # the same as pai_commands.ANNO_KEY_RE
+CVAT_PWF="${DESKTOP_RUN:-/run/desktop}/cvat-password"   # from pai-cvat up (tmpfs)
+
+fo_py() { pai-install fiftyone >/dev/null || die "pai-install fiftyone failed"; echo "$HOME/venvs/fiftyone/bin/python"; }
+
+cmd_load() {
+  frames_extract "${1:?usage: pai-fiftyone load <autolabel run ID | clip UUID | pai_<clip>.json | s3://…/datasets/…/>}" \
+    "$WORK/frames"
+  local force=()
+  [ "${FORCE:-0}" = 1 ] && force=(--force)   # replace a dataset reviewed in CVAT only with FORCE=1
+  "$(fo_py)" "$LIB/fo_dataset.py" autolabel --frames "$FRAMES_DIR/frames.json" --name "$FRAMES_NAME" \
+    --info "$FRAMES_DIR/info.json" --overwrite ${force[@]+"${force[@]}"} || die "fo_dataset.py failed"
+  echo "dataset $FRAMES_NAME — open it with: pai-fiftyone app $FRAMES_NAME"
+}
+
+cmd_videos() {
+  local run="${1:?usage: pai-fiftyone videos <annotation run ID>}" d f
+  [[ "$run" =~ $RUN_RE ]] || die "bad run ID"
+  if ! d=$(pai_run_mounted annotation "$run"); then
+    pai_run_paths || exit 1
+    f=$(pai_find_run artifacts annotation "$run" "$BUCKET") || die "no annotation run $run in s3://$BUCKET/runs/"
+    d="$WORK/runs/annotation/$run"; mkdir -p "$d"
+    aws s3 sync "s3://$BUCKET/$f" "$d/" --only-show-errors --exclude "*" --include "*.mp4" --include "render.json" \
+      || die "cannot read s3://$BUCKET/$f"
+  fi
+  ls "$d"/*.mp4 >/dev/null 2>&1 || die "no videos in the annotation run $run (\`launch annotation --autolabel-run …\` first)"
+  "$(fo_py)" "$LIB/fo_dataset.py" videos --dir "$d" --name "pai-annotation-$run" --overwrite
+}
+
+lake_bucket() {
+  local b
+  b=$(aws ssm get-parameter --name /pai-auto/desktop/search-results-bucket --query Parameter.Value --output text 2>/dev/null)
+  [ -n "$b" ] && [ "$b" != None ] \
+    || die "this desktop cannot read search results: deploy PhysicalAiAutoDesktop with [stages.search] enabled = true and [storage] data_lake_read = true"
+  echo "$b"
+}
+
+cmd_search_runs() {
+  local b p; b=$(lake_bucket) || exit 1
+  pai_run_paths || exit 1
+  # Oldest first: pai-ui and the plugin reverse the list. --output json joins all pages before --query.
+  p=runs/stage=search-query/
+  aws s3api list-objects-v2 --bucket "$b" --prefix "$p" --output json \
+    --query "Contents[?ends_with(Key, '/result.json')].[Key, LastModified]" | python3 -I -c '
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("layout", sys.argv[2])
+L = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(L)
+text, dec, i, rows = sys.stdin.read(), json.JSONDecoder(), 0, []
+while True:   # one JSON list (or null) per prefix
+    while i < len(text) and text[i].isspace():
+        i += 1
+    if i >= len(text):
+        break
+    doc, i = dec.raw_decode(text, i)
+    rows += doc or []
+runs = [got["run_id"] for got in (L.parse_run_folder("datalake", k) for k, _ in sorted(rows, key=lambda r: r[1]))
+        if got and got["stage"] == "search-query" and got["path"] == "result.json"]
+print("\n".join(runs[-int(sys.argv[1]):]))
+' "${N:-20}" "$LAYOUT_PY"
+}
+
+cmd_search_load() {
+  local run="${1:?usage: pai-fiftyone search-load <search run ID>}" b d
+  [[ "$run" =~ $RUN_RE ]] || die "bad run ID"
+  b=$(lake_bucket) || exit 1
+  pai_run_paths || exit 1
+  d="$WORK/search/$run"; mkdir -p "$d" "$WORK/clipcache"
+  pai_run_file datalake search-query "$run" "$b" result.json "$d/result.json" >/dev/null \
+    || die "no result.json of the search run $run in s3://$b/ (runs/stage=search-query/dt=…/run_id=$run/)"
+  # Cache only hit clips under clips/.
+  python3 -I - "$d/result.json" "$b" <<'PY' | while read -r key; do
+import json, sys
+for h in json.load(open(sys.argv[1])).get("hits") or []:
+    u = h.get("clip_s3") or ""
+    head = f"s3://{sys.argv[2]}/clips/"
+    if u.startswith(head) and ".." not in u:
+        print(u[len(f"s3://{sys.argv[2]}/"):])
+PY
+    [ -f "$WORK/clipcache/$key" ] || aws s3 cp "s3://$b/$key" "$WORK/clipcache/$key" --quiet || echo "WARN: cannot read s3://$b/$key" >&2
+  done
+  "$(fo_py)" "$LIB/fo_dataset.py" search --result "$d/result.json" --clips-dir "$WORK/clipcache" --name "pai-search-$run" --overwrite
+}
+
+cmd_search() {
+  local q="${1:-${QUERY:-}}" log rid
+  [ -n "$q" ] || die 'usage: pai-fiftyone search "<query>" [K=10] [MODE=hybrid] [FILTER=…]'
+  [ -x "$REPO/bin/search.sh" ] || die "no repository checkout at $REPO (\`desktop launch\` uploads one)"
+  log=$(mktemp "${TMPDIR:-/tmp}/pai-search.XXXXXX")
+  echo "search query (bin/search.sh query) with ${AWS_PROFILE:+profile $AWS_PROFILE}${AWS_PROFILE:-the desktop role}; SYNC=${SYNC:-0} (read-only)" >&2
+  QUERY="$q" K="${K:-10}" MODE="${MODE:-hybrid}" FILTER="${FILTER:-}" SYNC="${SYNC:-0}" \
+    bash "$REPO/bin/search.sh" query 2>&1 | tee "$log"
+  # bin/search.sh prints one RUN_ID=<id> line, a lower-case ULID.
+  rid=$(sed -n 's/^RUN_ID=//p' "$log" | head -1)
+  [[ "$rid" =~ ^[0-7][0-9a-hjkmnp-tv-z]{25}$ ]] || rid=""
+  if [ -z "$rid" ]; then
+    grep -qE 'AccessDenied|UnauthorizedOperation|not authorized' "$log" \
+      && echo "The desktop role cannot start \`search query\` (operator only: the desktop role only reads the results). Run it with your own credentials (AWS_PROFILE=…) or on your machine, then: pai-fiftyone search-load <run>" >&2
+    rm -f "$log"; exit 1
+  fi
+  rm -f "$log"
+  cmd_search_load "$rid"
+}
+
+# Billed work from the App needs Start on the desktop's screen, which a web page cannot answer. --no-markup shows the
+# values as they are.
+confirm_billed() {   # <text>
+  if [ -z "${DISPLAY:-}" ]; then
+    echo "not started: no desktop display to confirm on (open the FiftyOne App in the DCV session, or start it with pai-run)" >&2
+    return 1
+  fi
+  zenity --question --no-markup --title "Physical AI: start billed work?" --text "$1" --width 640 \
+      --ok-label "Start (billed)" --cancel-label Cancel --timeout "$CONFIRM_TIMEOUT_S" >/dev/null 2>&1 \
+    || { echo "not started: not confirmed on the desktop display" >&2; return 1; }
+}
+
+# Accept only pai-fiftyone, or the clone's CLI with -I for the two commands that the plugin uses.
+cmd_confirm() {   # <text> <argv…>: confirm, then run the argv without a shell
+  [ $# -ge 2 ] || die "usage: pai-fiftyone confirm <text> pai-fiftyone [args…] | $PY -I -m pipeline_cli launch annotation|pipeline run [args…]"
+  local text="$1"; shift
+  case "$1" in
+    pai-fiftyone) ;;
+    "$PY") [ $# -ge 6 ] && [ "$2" = -I ] && [ "$3" = -m ] && [ "$4" = pipeline_cli ] \
+             && { { [ "$5" = launch ] && [ "$6" = annotation ]; } || { [ "$5" = pipeline ] && [ "$6" = run ]; }; } \
+             || die "pai-fiftyone confirm runs the CLI's launch annotation or pipeline run only" ;;
+    *) die "pai-fiftyone confirm runs pai-fiftyone or the CLI ($PY -I -m pipeline_cli) only" ;;
+  esac
+  confirm_billed "$text" || exit 3
+  exec "$@"
+}
+
+cmd_cds_search() {
+  local q="${1:-}" d="$WORK/cds"
+  [ -n "$q" ] || die 'usage: pai-fiftyone cds-search "<text>" [K=10]'
+  ( umask 077; mkdir -p "$d" )
+  pai-cds search "$q" K="${K:-10}" RECONSTRUCT=1 > "$d/response.json" || die "pai-cds search failed (see above)"
+  "$(fo_py)" "$LIB/fo_dataset.py" cds --response "$d/response.json" --clips-dir "$HOME/pai-cds/data" --query "$q" \
+    --name pai-cds-clips --overwrite
+}
+
+# The child run IDs, one a line: jobs[i].run_id of the execution's input.
+execution_run_ids() {   # <execution name>
+  local sm inp
+  sm=$(aws ssm get-parameter --name /pai-auto/orchestration/transfer-state-machine-arn --query Parameter.Value \
+    --output text 2>/dev/null) && [[ "$sm" == arn:*:states:*:stateMachine:* ]] \
+    || { echo "no Transfer state machine to read its input (PhysicalAiAutoOrchestration)" >&2; return 1; }
+  inp=$(aws stepfunctions describe-execution --execution-arn "${sm/:stateMachine:/:execution:}:$1" --query input \
+    --output text 2>&1) \
+    || { echo "cannot read the input of $1 (deploy PhysicalAiAutoDesktop with [tools.desktop] trigger = true and [stages.orchestration] enabled = true): ${inp:0:200}" >&2; return 1; }
+  python3 -I -c '
+import json, re, sys
+try:
+    jobs = json.loads(sys.argv[1]).get("jobs") or []
+except (ValueError, AttributeError):
+    jobs = []
+ids = [j.get("run_id") for j in jobs if isinstance(j, dict)]
+ids = [i for i in ids if isinstance(i, str) and re.fullmatch("[0-7][0-9a-hjkmnp-tv-z]{25}", i)]
+if not ids:
+    sys.exit(f"the input of {sys.argv[2]} names no child run IDs (pai pipeline show {sys.argv[2]} on your computer)")
+print("\n".join(ids))
+' "$inp" "$1"
+}
+
+# Download only the videos that fo_dataset.py variant_samples accepts.
+cmd_variants() {
+  local name="${1:-}" d j f key jobs="" ids=""
+  [[ "$name" =~ ^[A-Za-z0-9_-]{1,80}$ ]] || die "usage: pai-fiftyone variants <pai-auto-transfer execution name>"
+  pai_run_paths || exit 1
+  d="$WORK/variants/$name"; rm -rf "$d"; mkdir -p "$d"
+  ids=$(execution_run_ids "$name") || exit 1
+  for j in $ids; do
+    if f=$(pai_run_mounted transfer "$j"); then jobs+="runs/${f#"$PAI_RUNS"/}/ "
+    elif f=$(pai_find_run artifacts transfer "$j" "$BUCKET"); then jobs+="$f "
+    else echo "WARN: no run folder of $j yet (the job has not started)" >&2; fi
+  done
+  [ -n "$jobs" ] || die "no child jobs of $name yet (pai-sfn show $name)"
+  for f in $jobs; do
+    mkdir -p "$d/$f"
+    if [ -f "$PAI_RUNS/${f#runs/}summary.json" ]; then cp "$PAI_RUNS/${f#runs/}summary.json" "$d/$f"
+    else aws s3 cp "s3://$BUCKET/${f}summary.json" "$d/${f}summary.json" --quiet 2>/dev/null \
+      || echo "WARN: no ${f}summary.json (the job failed or has not ended)" >&2
+    fi
+  done
+  # shellcheck disable=SC2086   # the run IDs are ULIDs (one word each)
+  python3 -I "$LIB/fo_dataset.py" variants --dir "$d" --bucket "$BUCKET" --execution "$name" --run-ids $ids --keys \
+    | while read -r key; do
+    mkdir -p "$(dirname "$d/$key")"
+    aws s3 cp "s3://$BUCKET/$key" "$d/$key" --quiet </dev/null || echo "WARN: cannot read s3://$BUCKET/$key" >&2
+  done
+  # shellcheck disable=SC2086
+  "$(fo_py)" "$LIB/fo_dataset.py" variants --dir "$d" --bucket "$BUCKET" --execution "$name" --run-ids $ids \
+    --name "pai-variants-$name" --overwrite
+}
+
+# The CVAT credentials go only to the environment of the review python, never to the App or argv.
+cvat_ready() {
+  [ "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H 'Host: localhost' http://127.0.0.1:8080/api/server/about)" = 200 ] \
+    || die "CVAT is not running on this desktop: pai-cvat up"
+  [ -r "$CVAT_PWF" ] || die "no CVAT password for this launch ($CVAT_PWF): pai-cvat up"
+}
+
+cmd_review() {
+  local ds="${1:-}" key py
+  [[ "$ds" =~ $RUN_RE ]] || die "usage: pai-fiftyone review <dataset>"
+  cvat_ready
+  py=$(fo_py) || exit 1
+  key="cvat_$(date -u +%Y%m%d_%H%M%S)"
+  FIFTYONE_CVAT_USERNAME=pai-admin FIFTYONE_CVAT_PASSWORD="$(cat "$CVAT_PWF")" \
+    "$py" "$LIB/fo_dataset.py" review --name "$ds" --anno-key "$key" || die "fo_dataset.py review failed"
+  echo "annotation run $key: correct the cuboids in the desktop's Firefox (http://localhost:8080, user pai-admin),"
+  echo "  set every job to completed, then: pai-fiftyone review-load $ds $key"
+}
+
+cmd_review_load() {
+  local ds="${1:-}" key="${2:-}" py
+  [[ "$ds" =~ $RUN_RE ]] && [[ "$key" =~ $ANNO_RE ]] || die "usage: pai-fiftyone review-load <dataset> <cvat_YYYYMMDD_HHMMSS>"
+  cvat_ready
+  py=$(fo_py) || exit 1
+  FIFTYONE_CVAT_USERNAME=pai-admin FIFTYONE_CVAT_PASSWORD="$(cat "$CVAT_PWF")" \
+    "$py" "$LIB/fo_dataset.py" review-load --name "$ds" --anno-key "$key" || die "fo_dataset.py review-load failed"
+}
+
+cmd_evaluate() {
+  local ds="${1:-}" gt="${GT:-auto}" iou="${IOU:-0.5}"
+  [[ "$ds" =~ $RUN_RE ]] || die "usage: pai-fiftyone evaluate <dataset> [GT=auto|ground_truth|reviewed] [IOU=0.5]"
+  case "$gt" in auto|ground_truth|reviewed) ;; *) die "GT must be auto, ground_truth or reviewed" ;; esac
+  [[ "$iou" =~ ^0?\.[0-9]{1,3}$ ]] || die "IOU must be a number in (0, 1), e.g. 0.5"
+  "$(fo_py)" "$LIB/fo_dataset.py" evaluate --name "$ds" --gt "$gt" --iou "$iou" --out-dir "$WORK/eval"
+}
+
+cmd_brain() {
+  local ds="${1:-}" th="${THRESHOLD:-0.2}"
+  [[ "$ds" =~ $RUN_RE ]] || die "usage: pai-fiftyone brain <dataset> [THRESHOLD=0.2]"
+  [[ "$th" =~ ^[01]?\.[0-9]{1,3}$ ]] || die "THRESHOLD must be a number in (0, 2), e.g. 0.2"
+  "$(fo_py)" "$LIB/fo_dataset.py" brain --name "$ds" --threshold "$th"
+}
+
+# labels.json goes last: it marks the set complete. The training role cannot read runs/desktop/ (D12).
+cmd_labels_export() {
+  local set="${1:-}" d item ds split code py cvat iid key
+  [[ "$set" =~ ^[A-Za-z0-9._-]{1,128}$ ]] && [[ "$set" =~ [^.] ]] && [ $# -ge 2 ] \
+    || die "usage: pai-fiftyone labels-export <set> <dataset>=train|eval … (set: [A-Za-z0-9._-])"
+  shift
+  [ -n "$BUCKET" ] || die "no artifacts bucket (/etc/desktop-bucket)"
+  key="runs/desktop/labels/$set"
+  ! aws s3api head-object --bucket "$BUCKET" --key "$key/labels.json" >/dev/null 2>&1 \
+    || die "s3://$BUCKET/$key/ exists: a label set is never replaced, choose another name"
+  code=$(code_dir autolabel reviewed_labels.py) || exit 1
+  cvat=$(python3 -I "$LIB/compose_guard.py" get --stack cvat --pins "${PAI_COMPOSE_PINS:-/opt/desktop/compose_pins.json}" \
+    version) || die "no CVAT version in compose_pins.json"
+  d="$WORK/labels/$set"; rm -rf "$d"; ( umask 077; mkdir -p "$d" ) || die "cannot create $d"
+  py=$(fo_py) || exit 1
+  for item in "$@"; do
+    ds="${item%=*}"; split="${item##*=}"
+    [[ "$item" == *=* ]] && [[ "$ds" =~ $RUN_RE ]] && { [ "$split" = train ] || [ "$split" = eval ]; } \
+      || die "expected <dataset>=train or <dataset>=eval, got: $item"
+    "$py" "$LIB/fo_dataset.py" labels-export --name "$ds" --split "$split" --set "$set" --cvat-version "$cvat" \
+      --out-dir "$d" || die "fo_dataset.py labels-export failed for $ds"
+  done
+  # Training reads the observations with the same from_dict.
+  "$(nc_py)" -c 'import json, sys
+from ncore.data import CuboidTrackObservation
+for f in sys.argv[1:]:
+    for o in json.load(open(f))["cuboid_track_observations"]:
+        CuboidTrackObservation.from_dict(o)' "$d"/*/cuboids.json || die "NCore rejects an observation (above)"
+  iid=$(cat /run/desktop/iid 2>/dev/null)
+  python3 -I "$code/reviewed_labels.py" build --dir "$d" --set "$set" --bucket "$BUCKET" --desktop "$iid" \
+    || die "the label set breaks the format (above)"
+  for item in "$d"/*/cuboids.json; do
+    aws s3 cp "$item" "s3://$BUCKET/$key/${item#"$d"/}" --quiet || die "cannot upload ${item#"$d"/}"
+  done
+  aws s3 cp "$d/labels.json" "s3://$BUCKET/$key/labels.json" --quiet || die "cannot upload labels.json"
+  echo "label set $set: s3://$BUCKET/$key/ (reviewed frames only; confidential when it comes from PhysicalAI-AV)"
+  echo "the operator checks it and copies it for training (the training role reads datasets/, not runs/desktop/):"
+  echo "  aws s3 cp --recursive s3://$BUCKET/$key/ s3://$BUCKET/datasets/labels/$set/"
+  echo "  \`launch autolabel-train --labels-s3 s3://$BUCKET/datasets/labels/$set/\`"
+}
+
+tell() {   # <info|error> <text>, no wait
+  [ -n "${DISPLAY:-}" ] || return 0
+  zenity --"$1" --no-markup --title "Physical AI: Generate variants" --width 560 --text "$2" >/dev/null 2>&1 &
+}
+
+# The dialog shows only the plan lines. After Start, the same command runs with --yes.
+cmd_generate() {
+  local ds="${1:-}" out rc name text v args
+  [[ "$ds" =~ $RUN_RE ]] && [ $# -ge 2 ] \
+    || die "usage: pai-fiftyone generate <dataset> <clip key>… (PRESET, MAX_PARALLEL, CLIPS_PER_JOB from the environment)"
+  shift
+  need_cli
+  # --flag=value: a value that starts with - stays a value.
+  args=(pipeline run)
+  for v in "$@"; do args+=("--clips=$v"); done
+  [ -z "${PRESET:-}" ] || args+=("--preset=$PRESET")
+  [ -z "${MAX_PARALLEL:-}" ] || args+=("--max-parallel=$MAX_PARALLEL")
+  [ -z "${CLIPS_PER_JOB:-}" ] || args+=("--clips-per-job=$CLIPS_PER_JOB")
+  echo "plan: ${args[*]}"
+  out=$(cli "${args[@]}" 2>&1); rc=$?
+  printf '%s\n' "$out"
+  if [ "$rc" != 0 ]; then
+    tell error "No plan, nothing started:
+$(printf '%s\n' "$out" | grep -E '^ERROR' | tail -n 3)"
+    exit 1
+  fi
+  text="$(printf '%s\n' "$out" | grep -E '^(Stage 5 Transfer|plan|note):')
+Clips ($#):
+$(printf '  %s\n' "$@")
+This starts pai-auto-transfer: GPU jobs on AWS Batch, billed until each job ends."
+  confirm_billed "$text" || exit 3
+  out=$(cli "${args[@]}" --yes 2>&1); rc=$?
+  printf '%s\n' "$out"
+  name=$(printf '%s\n' "$out" | sed -n 's/^started: arn:[^ ]*:execution:[^:]*:\([A-Za-z0-9_-]\{1,80\}\)$/\1/p' | head -n 1)
+  if [ "$rc" != 0 ] || [ -z "$name" ]; then
+    tell error "The start failed (log: ~/pai-fiftyone/logs/):
+$(printf '%s\n' "$out" | tail -n 3)"
+    exit 1
+  fi
+  local py
+  py=$(fo_py) && "$py" "$LIB/fo_dataset.py" mark --name "$ds" --execution "$name" "$@" \
+    || echo "WARN: $name was not recorded on the samples of $ds" >&2
+  echo "execution $name: pai-sfn show $name; when it ends, Load variants ($name) or \`pipeline summary $name\`"
+  tell info "Started $name.
+Follow it: pai-sfn show $name
+When it ends: Load variants → $name"
+}
+
+cmd_app() {
+  local py; py=$(fo_py) || exit 1
+  echo "FiftyOne on http://localhost:5151 (127.0.0.1 only; plugins: $PLUGINS)"
+  if [ -n "${1:-}" ]; then
+    exec "$py" -c 'import sys, fiftyone as fo
+s = fo.launch_app(fo.load_dataset(sys.argv[1]), remote=True, address="127.0.0.1", port=5151)
+s.wait(-1)' "$1"
+  fi
+  exec "$HOME/venvs/fiftyone/bin/fiftyone" app launch --remote --address 127.0.0.1 --port 5151 --wait -1
+}
+
+case "${1:-}" in
+  load) shift; cmd_load "$@" ;;
+  videos) shift; cmd_videos "$@" ;;
+  search) shift; cmd_search "$@" ;;
+  search-load) shift; cmd_search_load "$@" ;;
+  search-runs) cmd_search_runs ;;
+  cds-search) shift; cmd_cds_search "$@" ;;
+  app) shift; cmd_app "$@" ;;
+  confirm) shift; cmd_confirm "$@" ;;
+  generate) shift; cmd_generate "$@" ;;
+  variants) shift; cmd_variants "$@" ;;
+  review) shift; cmd_review "$@" ;;
+  review-load) shift; cmd_review_load "$@" ;;
+  evaluate) shift; cmd_evaluate "$@" ;;
+  brain) shift; cmd_brain "$@" ;;
+  labels-export) shift; cmd_labels_export "$@" ;;
+  ls) "$(fo_py)" -c 'import fiftyone as fo; print("\n".join(d for d in fo.list_datasets() if d.startswith("pai-")))' ;;
+  rm) [[ "${2:-}" =~ ^pai-[A-Za-z0-9._-]+$ ]] || die "usage: pai-fiftyone rm pai-<…>"
+      "$(fo_py)" -c 'import sys, fiftyone as fo; fo.delete_dataset(sys.argv[1]); print("deleted", sys.argv[1])' "$2" ;;
+  *) sed -n '3,43p' "$0"; exit 1 ;;
+esac

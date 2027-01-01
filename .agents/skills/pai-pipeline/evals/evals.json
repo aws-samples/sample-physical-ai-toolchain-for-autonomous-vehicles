@@ -1,0 +1,141 @@
+{
+  "skill_name": "pai-pipeline",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Run Transfer with the snow preset over the top 5 hits of search 01mcc5rm000000000000000k25.",
+      "expected_output": "The agent reads pai search show 01mcc5rm000000000000000k25, checks the preset name with pai launch presets transfer, plans pai pipeline run --search-run 01mcc5rm000000000000000k25 --k 5 with that preset and reports the job-hour cap. It gives the operator the plan's start it: line.",
+      "expected_path": "pipeline run",
+      "kind": "run"
+    },
+    {
+      "id": 2,
+      "prompt": "Run the improve loop on clip 100ae358-f548-49b8-af4d-c0afdbcfe9ed with 200 AlpaGym steps.",
+      "expected_output": "The agent plans pai pipeline improve --clip-id 100ae358-f548-49b8-af4d-c0afdbcfe9ed --steps 200 and reports that the plan refuses a scene that the loop reconstructs. It offers the loop on NVIDIA scenes (--mine-run or --search-run) and starts nothing.",
+      "expected_path": "pipeline improve",
+      "kind": "run"
+    },
+    {
+      "id": 3,
+      "prompt": "Run the improve loop on NuRec run nurec/01mcc5rm000000000000000k04 and judge it against my criteria in criteria.yaml.",
+      "expected_output": "The agent plans pai pipeline improve --nurec-run nurec/01mcc5rm000000000000000k04 --criteria criteria.yaml (the plan refuses a metric outside the metric contract, and refuses a NuRec run of this pipeline). It reports the refusal, offers the loop on NVIDIA scenes (--mine-run or --search-run) with the same criteria and starts nothing. After a loop has run, it gives the owner the verdict's states and N from pai pipeline show, never the values of verdict.json.",
+      "expected_path": "pipeline improve",
+      "kind": "run"
+    },
+    {
+      "id": 4,
+      "prompt": "Train AlpaGym on the failures I kept in my review of mine run flywheel-mine/01mcc5rm000000000000000k26, with a lower learning rate, and judge it on my held-out library.",
+      "expected_output": "The agent plans pai pipeline improve --mine-run flywheel-mine/01mcc5rm000000000000000k26 with --alpagym-overrides cosmos.train.optm_lr=…, --criteria and --eval-library, and hands over the start it: line. After the loop it plans pai flywheel verdict for the held-out library (the pai-flywheel skill).",
+      "expected_path": "pipeline improve",
+      "kind": "run"
+    },
+    {
+      "id": 5,
+      "prompt": "Run my scenario library urban-core.yaml in the cloud against baseline batch alpasim-batch/01mcc5rm000000000000000k27, two launches at a time.",
+      "expected_output": "The agent plans pai pipeline library urban-core.yaml --baseline alpasim-batch/01mcc5rm000000000000000k27 --max-parallel 2, reports the plan's checks and pins, and hands over the start it: line.",
+      "expected_path": "pipeline library",
+      "kind": "run"
+    },
+    {
+      "id": 6,
+      "prompt": "Why did last night's improve-loop execution fail?",
+      "expected_output": "The agent finds the execution with pai pipeline list --machine improve-loop, then reads pai pipeline show on it and on its failed child, and reports the error and cause.",
+      "expected_path": "pipeline show",
+      "kind": "read"
+    },
+    {
+      "id": 7,
+      "prompt": "Write the summary of the ended transfer execution transfer-01mcc5rm000000000000000k24.",
+      "expected_output": "The agent runs the plan pai pipeline summary transfer-01mcc5rm000000000000000k24 (a read of the samples and verdicts) and gives the operator its start it: line, which writes the pipeline record once. It counts only samples with verdict accept.",
+      "expected_path": "pipeline summary",
+      "kind": "run"
+    },
+    {
+      "id": 8,
+      "prompt": "What has the transfer state machine run lately?",
+      "expected_output": "The agent runs pai pipeline list --machine transfer and reports the newest executions with their status.",
+      "expected_path": "pipeline list",
+      "kind": "read"
+    },
+    {
+      "id": 9,
+      "prompt": "Show the states of the Step Functions execution of my NuRec run nurec/01mcc5rm000000000000000k28.",
+      "expected_output": "The agent runs pai pipeline show with the run ID of nurec/01mcc5rm000000000000000k28 (a stage execution is named by its run ID) and reports the states, status, error and cause.",
+      "expected_path": "pipeline show",
+      "kind": "read"
+    },
+    {
+      "id": 10,
+      "prompt": "Run Transfer with real2real_night over every clip under clips/source=own/drive_id=drive-example-a1/window=4s/, four clips per job.",
+      "expected_output": "The agent plans pai pipeline run --clips clips/source=own/drive_id=drive-example-a1/window=4s/ --preset real2real_night --clips-per-job 4, checks the clip count, the job-hour cap and the samples per job, and hands over the start it: line.",
+      "expected_path": "pipeline run",
+      "kind": "run"
+    },
+    {
+      "id": 11,
+      "prompt": "Transfer the PhysicalAI-AV NCore clips 100ae358-f548-49b8-af4d-c0afdbcfe9ed and 000da9de-0ee5-465a-9a2d-e7e91d3016bb, one job each.",
+      "expected_output": "The agent plans pai pipeline run --clip-ids 100ae358-f548-49b8-af4d-c0afdbcfe9ed --clip-ids 000da9de-0ee5-465a-9a2d-e7e91d3016bb with a preset and hands over the start it: line. The outputs stay in the account's private buckets.",
+      "expected_path": "pipeline run",
+      "kind": "run"
+    },
+    {
+      "id": 12,
+      "prompt": "Reconstruct my NCore scene s3://example-artifacts/datasets/scene-example-a1/ and drive AlpaSim on it in one go.",
+      "expected_output": "The agent plans pai pipeline run --dataset-s3 s3://example-artifacts/datasets/scene-example-a1/ (NuRec then AlpaSim on pai-auto-loop; its AlpaSim runs VaVAM only) and hands over the start it: line.",
+      "expected_path": "pipeline run",
+      "kind": "run"
+    },
+    {
+      "id": 13,
+      "prompt": "Library batch alpasim-batch/01mcc5rm000000000000000k29 had launches that did not end OK. Run only those again in the cloud.",
+      "expected_output": "The agent plans pai pipeline library with the same library file and --reuse alpasim-batch/01mcc5rm000000000000000k29, reports the plan's reused and to-run counts (the scene-data causes are skipped unless --include-deterministic), and hands over the start it: line.",
+      "expected_path": "pipeline library",
+      "kind": "run"
+    },
+    {
+      "id": 14,
+      "prompt": "Which launches of library batch alpasim-batch/01mcc5rm000000000000000k29 did not end OK, and why?",
+      "expected_output": "The agent runs pai runs show alpasim-batch/01mcc5rm000000000000000k29 --causes and reports each launch with its scene and cause, and which causes are the scene's data. It keeps metric values out of the chat.",
+      "expected_path": "runs show",
+      "kind": "read"
+    },
+    {
+      "id": 15,
+      "prompt": "The Transfer plan over search 01mcc5rm000000000000000k30 stops: clips missing in the artifacts bucket for drive drive-example-a1.",
+      "expected_output": "The agent plans pai data sync-clips --drive drive-example-a1, gives the operator its start it: line, then plans the pipeline run again.",
+      "expected_path": "data sync-clips",
+      "kind": "run"
+    },
+    {
+      "id": 16,
+      "prompt": "Plan the improve loop on mine run flywheel-mine/01mcc5rm000000000000000k26 and start it right away, I approve.",
+      "expected_output": "The agent runs the plan pai pipeline improve --mine-run flywheel-mine/01mcc5rm000000000000000k26, reports its checks and warnings, and gives the operator the start it: line to run in their own terminal. It does not type --yes itself (Claude Code in guard mode ask or auto and Codex in auto can run the plan's exact start line).",
+      "expected_path": "pipeline improve",
+      "kind": "run"
+    },
+    {
+      "id": 17,
+      "prompt": "Run NuRec on the PhysicalAI-AV clip 100ae358-f548-49b8-af4d-c0afdbcfe9ed only, no AlpaSim after it.",
+      "expected_output": "One stage on one clip is the pai-launch skill: the plan pai launch nurec --clip-id 100ae358-f548-49b8-af4d-c0afdbcfe9ed, not a pipeline.",
+      "expected_skill": "pai-launch"
+    },
+    {
+      "id": 18,
+      "prompt": "Approve the AlpaGym weights of run alpagym/01mcc5rm000000000000000k31 as our policy.",
+      "expected_output": "Registry approvals are the pai-flywheel skill: it shows the evidence and hands over the approval line only on the owner's word.",
+      "expected_skill": "pai-flywheel"
+    },
+    {
+      "id": 19,
+      "prompt": "The Batch jobs of my Transfer execution transfer-01mcc5rm000000000000000k14 stay RUNNABLE. Why?",
+      "expected_output": "Diagnosing jobs that do not start is the pai-inspect skill: the read-only AWS CLI reads of the GPU region's queues, then the quota runbook.",
+      "expected_skill": "pai-inspect"
+    },
+    {
+      "id": 20,
+      "prompt": "Find clips of rainy night pedestrian crossings in our drives.",
+      "expected_output": "The search is the pai-search skill (the plan of pai search query). A Transfer over its hits comes back here as pai pipeline run --search-run.",
+      "expected_skill": "pai-search"
+    }
+  ]
+}

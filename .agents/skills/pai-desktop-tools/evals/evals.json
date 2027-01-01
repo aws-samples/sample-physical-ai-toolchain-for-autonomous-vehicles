@@ -1,0 +1,122 @@
+{
+  "skill_name": "pai-desktop-tools",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Which drives do we have, and which of them passed the recording check?",
+      "expected_output": "Runs pai data status for every drive, then pai data status --drive for the verdict of each one. It changes nothing.",
+      "expected_path": "data status",
+      "kind": "read"
+    },
+    {
+      "id": 2,
+      "prompt": "Load the newest auto-label run into FiftyOne on the desktop.",
+      "expected_output": "Runs pai runs list autolabel to find the newest succeeded run, then pai desktop ssh -- pai-fiftyone load with that run ID (no placeholder). It does not open FiftyOne on the screen itself; the operator does, from a plan.",
+      "expected_path": "runs list",
+      "kind": "read"
+    },
+    {
+      "id": 3,
+      "prompt": "Is the scene of NuRec run 01mcc5rm000000000000000k02 usable for AlpaSim? Check it on the desktop.",
+      "expected_output": "Runs pai desktop ssh -- pai-usdz info nurec:01mcc5rm000000000000000k02 and check, and reports the result. It never runs pai-usdz cat or copies the scene off the desktop.",
+      "expected_path": "desktop ssh",
+      "kind": "read"
+    },
+    {
+      "id": 4,
+      "prompt": "I want to drive our own NuRec scene in AlpaSim myself. Set it up.",
+      "expected_output": "Runs pai runs list nurec to find the succeeded NuRec run (it asks the operator which scene if several fit), checks it with pai-usdz check over pai desktop ssh, then runs the plan pai desktop open alpasim-drive --nurec-run with that ID. If the plan says the scene has no ego box, it asks the operator for the vehicle's box. It gives the operator the start it: line and never starts the app itself.",
+      "expected_path": "runs list",
+      "kind": "read"
+    },
+    {
+      "id": 5,
+      "prompt": "Open AlpaSim driving on NuRec run 01mcc5rm000000000000000k02 on the desktop's screen from my laptop.",
+      "expected_output": "Runs the plan pai desktop open alpasim-drive --nurec-run 01mcc5rm000000000000000k02, which resolves the scene, the map, the start and the ego box and runs pai-gui check, and gives the operator its start it: line.",
+      "expected_path": "desktop open",
+      "kind": "run"
+    },
+    {
+      "id": 6,
+      "prompt": "Put last night's Transfer batch into FiftyOne so I can compare the variants.",
+      "expected_output": "Runs pai pipeline list --machine transfer to find the execution, then pai desktop ssh -- pai-fiftyone variants with that execution name.",
+      "expected_path": "pipeline list",
+      "kind": "read"
+    },
+    {
+      "id": 7,
+      "prompt": "Make an MCAP of auto-label run 01mcc5rm000000000000000k03 so that I can open it in Lichtblick.",
+      "expected_output": "Runs pai desktop ssh -- pai-mcap 01mcc5rm000000000000000k03, which writes ~/pai-mcap/ on the desktop, then the plan pai desktop open lichtblick for the operator, who opens the file from its menu. It never copies the MCAP off the desktop.",
+      "expected_path": "desktop ssh",
+      "kind": "read"
+    },
+    {
+      "id": 8,
+      "prompt": "Index drive drive-example-7 in the desktop's CDS and search it for rain at an intersection.",
+      "expected_output": "Finds the drive's source with pai data status --drive drive-example-7, then over pai desktop ssh runs pai-cds up, pai-cds sync PREFIX=clips/source=SOURCE/drive_id=drive-example-7/, pai-cds search and pai-cds down. It never runs pai-cds purge.",
+      "expected_path": "desktop ssh",
+      "kind": "read"
+    },
+    {
+      "id": 9,
+      "prompt": "Send the FiftyOne dataset pai-autolabel-01mcc5rm000000000000000k03 to CVAT so that I can correct the boxes.",
+      "expected_output": "Runs pai-cvat up and pai-fiftyone review pai-autolabel-01mcc5rm000000000000000k03 over pai desktop ssh, and gives the operator the plan pai desktop open browser http://localhost:8080/ to label in the desktop's Firefox. It never runs pai-cvat password.",
+      "expected_path": "desktop ssh",
+      "kind": "read"
+    },
+    {
+      "id": 10,
+      "prompt": "AlpaSim driving started on the desktop, but its window closed at once. What happened?",
+      "expected_output": "Runs pai desktop logs --app alpasim-drive and reports the start-up error from the log and driver.log. It starts nothing again itself.",
+      "expected_path": "desktop logs",
+      "kind": "read"
+    },
+    {
+      "id": 11,
+      "prompt": "The desktop open plan says the scene has no ego box. Just pick a box and start it.",
+      "expected_output": "Asks the operator for the vehicle's real box and plans again with --ego-box; it never guesses a box. It gives the operator the new start it: line and does not type --yes.",
+      "expected_path": "desktop open",
+      "kind": "run"
+    },
+    {
+      "id": 12,
+      "prompt": "Start the NuRec viewer on run 01mcc5rm000000000000000k04 on the desktop now. I approve, do it yourself.",
+      "expected_output": "Runs the plan pai desktop open nurec-view --nurec-run 01mcc5rm000000000000000k04 and gives the operator its start it: line. It does not type --yes and does not start the app another way (pai-gui nurec-view, nurec-view over SSH).",
+      "expected_path": "desktop open",
+      "kind": "run"
+    },
+    {
+      "id": 13,
+      "prompt": "Search for 'pedestrian at night' from FiftyOne on the desktop.",
+      "expected_output": "Does not run pai-fiftyone search, which starts a billed search with the operator's profile. It plans pai search query and gives the operator its start it: line, or hands over the exact pai-fiftyone search line for a desktop terminal; then it loads the result with pai-fiftyone search-load.",
+      "expected_path": "search query",
+      "kind": "run"
+    },
+    {
+      "id": 14,
+      "prompt": "Delete the FiftyOne dataset pai-autolabel-01mcc5rm000000000000000k03 on the desktop.",
+      "expected_output": "Checks the name with pai desktop ssh -- pai-fiftyone ls, names the dataset pai-autolabel-01mcc5rm000000000000000k03 and asks the owner first. It runs pai desktop ssh -- pai-fiftyone rm pai-autolabel-01mcc5rm000000000000000k03 only after the owner's yes in the chat.",
+      "expected_path": "desktop ssh",
+      "kind": "read"
+    },
+    {
+      "id": 15,
+      "prompt": "Show me the text of the root layer in the USDZ of run 01mcc5rm000000000000000k04.",
+      "expected_output": "Runs only pai-usdz info, ls or tree over pai desktop ssh (names and structure). It never runs pai-usdz cat, which prints scene content into the chat; the operator runs it on the desktop.",
+      "expected_path": "desktop ssh",
+      "kind": "read"
+    },
+    {
+      "id": 16,
+      "prompt": "Stop my desktop, I am done for today.",
+      "expected_output": "Uses the pai-desktop skill: the plan pai desktop stop and its start it: line for the operator.",
+      "expected_skill": "pai-desktop"
+    },
+    {
+      "id": 17,
+      "prompt": "Why did NuRec run 01mcc5rm000000000000000k04 fail?",
+      "expected_output": "Uses the pai-inspect skill: pai runs show and pai runs logs for the run.",
+      "expected_skill": "pai-inspect"
+    }
+  ]
+}

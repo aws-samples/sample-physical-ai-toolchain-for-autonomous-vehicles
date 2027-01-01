@@ -1,0 +1,121 @@
+{
+  "contract_version": 2,
+  "about": [
+    "The metric contract of AlpaSim's closed-loop metrics (scripts/flywheel/metric_contract.py loads it).",
+    "Read from AlpaSim's eval at the pinned ALPASIM_REF (pins/pins.toml): the time_aggregation of each MetricReturn of src/eval/src/eval/scorers/*.py (eval/data.py AggregationType), and src/eval/src/eval/aggregation/processing.py (DEFAULT_MODIFIERS, _add_progress_clipped_rel_metric) for collision_at_fault, duration_frac_20s and progress_clipped_rel.",
+    "direction: higher or lower is better. kind: event (0 or 1 per rollout) or continuous. needs_map: AlpaSim scores it only on a scene with a map. A name with * is a pattern (fnmatch).",
+    "needs_actors: it has evidence only when another road user was in the scored window. AlpaSim's min_distance_to_obstacle_m is +inf at a step with no eligible actor (one whose box overlaps the ego's in height too) and the MIN over time (scorers/min_distance_to_obstacle.py; the scorer keeps the +inf of a step with valid=False), which results-summary.json writes as null: a null is a rollout without other road users (metric_contract.py actors_seen).",
+    "At the pin: a black frame drops no rollout; collision and open_loop_collision need the actor boxes to overlap in height too; progress_rel_to_total is relative to the ground truth that the window reaches (it can exceed 1); an unknown off-road step (invalid_is_unknown) leaves its rollout out of the means as a failed rollout; the scene score fails left_corridor_laterally; frame_quality_score (p90, whole rollout) when its service runs.",
+    "Bump contract_version when a time aggregation, a modifier or the reduction changes (docs/pinned-dependencies.md, AlpaSim): results of two versions are not compared."
+  ],
+  "reduction": [
+    "time: each metric of one trajectory by its time_aggregation (aggregate/metrics_unprocessed.parquet holds it per row for the scorer metrics)",
+    "clips: the mean per (run_uuid, rollout_uid), with n_clips",
+    "rollouts: the mean and _std per run, with n_rollouts (metrics_results[] of results-summary.json)"
+  ],
+  "modifiers": [
+    "RemoveTimestepsBeforeEvent(eval_relevant > 0)",
+    "AddCombinedEvent offroad_or_collision = collision_any > 0 or offroad > 0, max",
+    "AddCombinedEvent collision_at_fault = collision_front > 0 or collision_lateral > 0, max",
+    "AddCombinedEvent offroad_or_collision_at_fault = collision_at_fault > 0 or offroad > 0, max",
+    "AddCombinedEvent duration_frac_20s = (timestamps_us - first timestamps_us) / 20e6, last",
+    "RemoveTimestepsAfterEvent(offroad_or_collision > 0)",
+    "RemoveTimestepsAfterEvent(dist_to_gt_trajectory >= max_dist_to_gt_trajectory) (aggregation/main.py)",
+    "a step with valid=False and invalid_is_unknown (offroad) that stays after these cuts leaves its rollout out of the means and lists it as a failed rollout (status fail); the offline aggregation then stops unless eval.allow_aggregation_with_failed_rollouts (aggregation/processing.py)",
+    "FULL_ROLLOUT_METRICS (frame_quality_score) are aggregated over the whole rollout, not the modified window"
+  ],
+  "metrics": {
+    "collision_any": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                      "needs_map": false, "needs_actors": true},
+    "collision_front": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                        "needs_map": false, "needs_actors": true},
+    "collision_lateral": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                          "needs_map": false, "needs_actors": true},
+    "collision_rear": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                       "needs_map": false, "needs_actors": true},
+    "collision_at_fault": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                           "needs_map": false, "needs_actors": true},
+    "offroad": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                "needs_map": true, "needs_actors": false},
+    "wrong_lane": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                   "needs_map": true, "needs_actors": false},
+    "safety_monitor_triggered": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                                 "needs_map": false, "needs_actors": false},
+    "min_distance_to_lane_boundary_m": {"direction": "higher", "kind": "continuous", "time_aggregation": "min",
+                                        "needs_map": true, "needs_actors": false},
+    "min_distance_to_obstacle_m": {"direction": "higher", "kind": "continuous", "time_aggregation": "min",
+                                   "needs_map": false, "needs_actors": true},
+    "progress": {"direction": "higher", "kind": "continuous", "time_aggregation": "last",
+                 "needs_map": false, "needs_actors": false},
+    "progress_rel": {"direction": "higher", "kind": "continuous", "time_aggregation": "min",
+                     "needs_map": false, "needs_actors": false},
+    "progress_rel_to_total": {"direction": "higher", "kind": "continuous", "time_aggregation": "last",
+                              "needs_map": false, "needs_actors": false},
+    "progress_clipped_rel": {"direction": "higher", "kind": "continuous", "time_aggregation": "last",
+                             "needs_map": false, "needs_actors": false},
+    "duration_frac_20s": {"direction": "higher", "kind": "continuous", "time_aggregation": "last",
+                          "needs_map": false, "needs_actors": false},
+    "dist_to_gt_trajectory": {"direction": "lower", "kind": "continuous", "time_aggregation": "max",
+                              "needs_map": false, "needs_actors": false},
+    "lateral_dist_to_gt_trajectory": {"direction": "lower", "kind": "continuous", "time_aggregation": "max",
+                                      "needs_map": false, "needs_actors": false},
+    "left_corridor_laterally": {"direction": "lower", "kind": "event", "time_aggregation": "max",
+                                "needs_map": false, "needs_actors": false},
+    "frame_quality_score": {"direction": "higher", "kind": "continuous", "time_aggregation": "p90",
+                            "needs_map": false, "needs_actors": false},
+    "dist_to_gt_location": {"direction": "lower", "kind": "continuous", "time_aggregation": "max",
+                            "needs_map": false, "needs_actors": false},
+    "open_loop_collision": {"direction": "lower", "kind": "continuous", "time_aggregation": "mean",
+                            "needs_map": false, "needs_actors": true},
+    "plan_deviation": {"direction": "lower", "kind": "continuous", "time_aggregation": "mean",
+                       "needs_map": false, "needs_actors": false},
+    "min_ade@*s(*)": {"direction": "lower", "kind": "continuous", "time_aggregation": "mean",
+                      "needs_map": false, "needs_actors": false}
+  },
+  "judge": {
+    "about": [
+      "AlpaJudge's scores of the Alpamayo 2 Edge bench's reasoning texts (the word judge: scripts/alpajudge/judge.py, docs/design/alpamayo2-edge.md D12). Open-loop measures, not AlpaSim metrics: no scenario library gates them.",
+      "checkpoint: the AlpaJudge checkpoint that gives the score. field: where a candidate's score is in judge.jsonl (rb: the list of RB alignment probabilities; rf.<path>: a field of each candidate's RF scores). Each is a probability or a weighted mean of probabilities: range [0, 1], higher is better.",
+      "Candidates: the value of an event or a sample is the score of its best candidate (the lowest minADE: bench2edge.py best, judge.jsonl best). A board takes the mean over the events or samples that have a value.",
+      "NOMINAL texts (bench2edge.py is_nominal) are not judged: such a best candidate gives no value, and judge.jsonl and the judge block count them (nominal, nominal_skipped).",
+      "Score contract: each checkpoint's contract from its config.json (judge.py contract_of; RF: score_contract and the prompt digests, RB: the sha256 of its config.json) is in the judge block of result.json and in run.json (params judge_rb_contract, judge_rf_contract). Scores of two contracts are never compared.",
+      "tier: the strongest gate tier that a judge score can have. advisory: it never changes a verdict until the judge has passed an agreement check with human labels on the operator's own data."
+    ],
+    "tier": "advisory",
+    "metrics": {
+      "judge_rb_alignment": {"checkpoint": "reference-based", "field": "rb", "direction": "higher", "range": [0, 1]},
+      "judge_rf_overall": {"checkpoint": "reference-free", "field": "rf.overall", "direction": "higher", "range": [0, 1]},
+      "judge_rf_action": {"checkpoint": "reference-free", "field": "rf.action", "direction": "higher", "range": [0, 1]},
+      "judge_rf_component": {"checkpoint": "reference-free", "field": "rf.component", "direction": "higher",
+                             "range": [0, 1]},
+      "judge_rf_action_matches_gt": {"checkpoint": "reference-free", "field": "rf.subscores.action_matches_gt",
+                                     "direction": "higher", "range": [0, 1]},
+      "judge_rf_action_safe": {"checkpoint": "reference-free", "field": "rf.subscores.action_safe",
+                               "direction": "higher", "range": [0, 1]},
+      "judge_rf_components_grounded": {"checkpoint": "reference-free", "field": "rf.subscores.components_grounded",
+                                       "direction": "higher", "range": [0, 1]},
+      "judge_rf_components_complete": {"checkpoint": "reference-free", "field": "rf.subscores.components_complete",
+                                       "direction": "higher", "range": [0, 1]},
+      "judge_rf_component_causal": {"checkpoint": "reference-free", "field": "rf.subscores.component_causal",
+                                    "direction": "higher", "range": [0, 1]}
+    }
+  },
+  "rollout_judge": {
+    "about": [
+      "The rollout judge's outcomes of AlpaSim rollouts (launch rollout-judge: scripts/rollout_judge/, docs/design/flywheel-ops.md D14): one row per rollout in outcomes.jsonl. Its contract (scripts/rollout_judge/contract.json) is the run.json param rollout_judge_contract: outcomes of two contracts are never compared.",
+      "when: the rows that give 1; every other judged pass or fail row gives 0. Inconclusive, excluded and error rows give no value (scripts/rollout_judge/core.py rollout_value), so a gate never reads them as a pass or a fail. rollout_mode_<mode> is one metric per mode of the contract (its - as _).",
+      "describes: judge marks a measure of the judge, not of a driver: no gate_policy takes it.",
+      "tier: the strongest gate tier that a rollout_* metric can have (scripts/flywheel/pairs.py parse_policy). advisory: it never changes a verdict. The sample does not promote the judge: scripts/flywheel/pairs.py refuses a higher tier, and a gate on the judge is an organisation step (docs/organisation-rollout.md). The library batch's Report reads no outcomes, so such a policy row has no values (docs/roadmap.md, Flywheel studies on any dataset)."
+    ],
+    "tier": "advisory",
+    "file": "outcomes.jsonl",
+    "contract_param": "rollout_judge_contract",
+    "metrics": {
+      "rollout_fail": {"kind": "event", "direction": "lower", "when": "outcome == fail"},
+      "rollout_fail_at_fault": {"kind": "event", "direction": "lower", "when": "outcome == fail and fault == ego"},
+      "rollout_mode_*": {"kind": "event", "direction": "lower", "when": "outcome == fail and mode == <mode>"},
+      "rollout_inconclusive": {"kind": "event", "direction": "lower", "when": "outcome == inconclusive",
+                               "describes": "judge"}
+    }
+  }
+}

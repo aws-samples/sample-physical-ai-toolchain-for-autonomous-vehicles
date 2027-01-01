@@ -1,0 +1,3 @@
+# The input of the hash lock requirements.txt of the scenario preview image (pins/pins.toml [lock] SCENARIO_LOCK): the
+# versions of the pip set pins/pip/scenario
+-r ../../pins/pip/scenario/requirements.txt

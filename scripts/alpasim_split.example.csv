@@ -1,0 +1,17 @@
+# Scene split example (placeholders): every drive sits in one set (train, validation or gold), every scene under one
+# drive. A library with `split: alpasim_split.example.csv` and `set: gold` may list only gold scenes (`set: train`:
+# only train scenes, a training batch with no gates), and
+# `launch alpagym` / `pipeline improve` --scene-split scripts/alpasim_split.example.csv refuse validation and gold scenes.
+# Scenes: clipgt-<id> (NVIDIA scene), nurec:<run-id> (or s3://<artifacts-bucket>/runs/nurec/<run-id>/...),
+# clip:<uuid> (PhysicalAI-AV NCore clip, the source a NuRec run.json names), datasets/<path> (NCore sequence of
+# your drive).
+# List each drive's every form: its NuRec runs, its clip or dataset, and its NVIDIA scene ID when it has one.
+# A drive of your own is its catalogue drive ID, and a Transfer variant goes under its source drive: the check finds
+# the drive of each of your NuRec scenes from its runs and refuses a drive in two sets or a scene under another drive.
+drive,set,scene
+drive-a,train,clip:00000000-0000-4000-8000-00000000000a
+drive-a,train,nurec:01hz8q3m7k9v2x4n6p5r1s0wtd
+drive-b,validation,clip:00000000-0000-4000-8000-00000000000b
+drive-c,gold,clipgt-a1b2c3d4-0000-0000-0000-000000000000
+drive-c,gold,clip:a1b2c3d4-0000-0000-0000-000000000000
+drive-d,gold,datasets/drive-d

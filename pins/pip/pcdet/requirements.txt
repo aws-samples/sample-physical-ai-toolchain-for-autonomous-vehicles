@@ -1,0 +1,19 @@
+# PY_PINS, spconv and nvidia-ncore of scripts/autolabel/pcdet_env.sh (installed with the pcdet-torch versions as
+# constraints). pcdet.datasets (once) imports cv2. nvidia-ncore and numpy are the same versions as ingest-ncore
+# (tests/test_recording.py)
+numpy==1.26.4
+scipy==1.13.1
+numba==0.60.0
+easydict==1.13
+pyyaml==6.0.2
+scikit-image==0.24.0
+tqdm==4.67.1
+tensorboardX==2.6.2.2
+pyquaternion==0.9.9
+SharedArray==3.2.4
+ninja==1.11.1.1
+opencv-python-headless==4.10.0.84
+spconv-cu126==2.3.8
+nvidia-ncore==19.9.4
+# the top-down PNG and GIF of an auto-label run (scripts/autolabel/topdown_views.py); the same version as pai-install-ncore
+matplotlib==3.10.0

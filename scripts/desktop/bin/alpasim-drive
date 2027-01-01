@@ -1,0 +1,166 @@
+#!/bin/bash
+# alpasim-drive: drive AlpaSim by hand (W/A/S/D or arrows, SPACE stops, ESC quits). A pygame window shows the camera.
+#   alpasim-drive --scene clipgt-<uuid>             an NVIDIA scene (from Hugging Face, kept in the shared cache)
+#   alpasim-drive --nurec-run <nurec run ID>        a NuRec scene of your own (…/last.usdz of its run folder)
+#   alpasim-drive --usdz s3://…/last.usdz           any USDZ under runs/ (a /mnt/runs/… path is also accepted)
+#   More arguments are extra wizard overrides (for example the camera and vehicle size of a monocular robot).
+#   Scene edit (opt-in): SCENE_EDIT=1 ASSET_SWAP=4:12 EXCLUDE_OBJECTS=107 alpasim-drive --nurec-run <id>
+#     runs in the patched tree ~/alpasim-scene-edit (pai-install alpasim-scene-edit, docs/alpasim-scene-edit.md).
+#   Map and rollout start of a scene of your own: SCENE_MAP=<s3://<artifacts bucket>/datasets|runs|maps/…/map.xodr | a local .xodr>
+#     START_OFFSET_US=<µs after the first rig pose> alpasim-drive --nurec-run <id> (docs/nurec-alpasim-extras.md §8)
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+BUCKET="${BUCKET:-$(cat /etc/desktop-bucket)}"
+# A local map path is made absolute before cd ~/alpasim.
+if [ -n "${SCENE_MAP:-}${START_OFFSET_US:-}" ] && [ "${1:-}" = --scene ]; then
+  echo "SCENE_MAP / START_OFFSET_US are for scenes of your own (--nurec-run / --usdz): NVIDIA scenes carry their own map"; exit 1
+fi
+if [[ "${SCENE_MAP:-}" == s3://* ]]; then
+  # shellcheck disable=SC1091
+  source /opt/own_scene.sh || exit 1
+  declare -F own_scene_map_uri_ok >/dev/null \
+    || { echo "/opt/own_scene.sh differs from this checkout: deploy PhysicalAiAutoBase, then \`desktop refresh\` on your computer"; exit 1; }
+  own_scene_map_uri_ok "$BUCKET" "$SCENE_MAP" \
+    || { echo "SCENE_MAP must be an .xodr under s3://$BUCKET/datasets/ or s3://$BUCKET/runs/ ([A-Za-z0-9._/-], no '..') or a local .xodr"; exit 1; }
+elif [ -n "${SCENE_MAP:-}" ]; then
+  [[ "$SCENE_MAP" == *.xodr ]] && [ -f "$SCENE_MAP" ] || { echo "SCENE_MAP: no local .xodr file '$SCENE_MAP'"; exit 1; }
+  SCENE_MAP=$(realpath "$SCENE_MAP")
+fi
+cd ~/alpasim || exit 1
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+MODE="${1:-}"; ARG="${2:-}"; shift 2 2>/dev/null || { sed -n '2,10p' "$0"; exit 1; }
+# NVIDIA scenes come from a gated dataset. NuRec scenes of this pipeline need no token.
+# shellcheck disable=SC1091
+. /opt/hf_token.sh && hf_token_export || echo "WARNING: no Hugging Face token (see above): NVIDIA scenes (--scene) cannot be downloaded"
+# The token must not go into the shared cache.
+export HF_TOKEN_PATH="$HOME/.cache/huggingface/token"
+writable() { mkdir -p "$1" 2>/dev/null && touch "$1/.w.$$" 2>/dev/null && rm -f "$1/.w.$$"; }
+# Root runners also write /mnt/cache. If ubuntu cannot write hub and .locks, use the local cache.
+if mountpoint -q /mnt/cache && writable /mnt/cache/hf/hub && writable /mnt/cache/hf/hub/.locks; then
+  export HF_HOME=/mnt/cache/hf
+fi
+SCENE_CACHE=""
+mountpoint -q /mnt/cache && writable /mnt/cache/alpasim/nre-artifacts && SCENE_CACHE=/mnt/cache/alpasim/nre-artifacts
+# The renderer is the NuRec run image in private ECR (`pai cache fill --fill nurec`), in place of upstream's image.
+# shellcheck disable=SC1091
+. "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}" && desktop_pins_load || exit 1
+NI=$(mktemp) && aws s3 cp "s3://$BUCKET/code/scripts/nurec_images.sh" "$NI" --quiet && . "$NI" \
+  || { rm -f "$NI"; echo "cannot load s3://$BUCKET/code/scripts/nurec_images.sh (pai infra deploy PhysicalAiAutoBase)"; exit 1; }
+rm -f "$NI"
+echo "pull the NuRec run image (private ECR)"
+NUREC_DOCKER=docker nurec_images_pull run || { echo "$NUREC_IMAGES_ERR"; exit 1; }
+# An edit value without SCENE_EDIT=1 stops. NAV_TEXT is for Alpamayo 1.5, so manual driving stops on it.
+SE_CACHE="$HOME/.cache/pai-scene-edit"; SCENE_EDIT_ARGS=()
+if [ "${SCENE_EDIT:-0}" != 0 ] || [ -n "${ASSET_SWAP:-}${ASSET_SWAP_SCALE:-}${EXCLUDE_OBJECTS:-}${NAV_TEXT:-}" ]; then
+  mkdir -p "$SE_CACHE"
+  # scene_edit.sh needs the pins (PIN_*).
+  # shellcheck disable=SC1091
+  . "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}" && desktop_pins_load || exit 1
+  aws s3 cp "s3://$BUCKET/code/scripts/scene_edit.sh" "$SE_CACHE/scene_edit.sh" --quiet && . "$SE_CACHE/scene_edit.sh" \
+    || { echo "cannot load s3://$BUCKET/code/scripts/scene_edit.sh (pai infra deploy PhysicalAiAutoBase)"; exit 1; }
+  scene_edit_validate manual || exit 1
+  pai-install alpasim-scene-edit || exit 1
+  cd ~/alpasim-scene-edit || exit 1
+fi
+SCENE=()
+case "$MODE" in
+  --scene) SCENE=("scenes.clip_ids=['$ARG']")
+           [ -n "$SCENE_CACHE" ] && SCENE+=("scenes.scene_cache=$SCENE_CACHE") ;;
+  --nurec-run|--usdz)
+    U="$ARG"
+    [[ "$U" == /mnt/runs/* ]] && U="s3://$BUCKET/runs/${U#/mnt/runs/}"   # S3 Files path -> S3 URL
+    if [ "$MODE" = --nurec-run ]; then
+      # Without the /mnt/runs mount, list the run's folder in S3.
+      # shellcheck disable=SC1091
+      . "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}"
+      K=""
+      if L=$(pai_nurec_usdz "$ARG"); then K="runs/${L#"$PAI_RUNS"/}"
+      elif pai_run_paths && F=$(pai_find_run artifacts nurec "$ARG" "$BUCKET"); then
+        K=$(aws s3 ls "s3://$BUCKET/${F}output/" --recursive \
+            | awk '/(artifacts|usd-out)\/last\.usdz$/ {print $4; exit}')
+      fi
+      if [ -z "$K" ]; then
+        echo "no artifacts/last.usdz for $ARG (the run failed or has not finished). Runs with a scene:"
+        aws s3 ls "s3://$BUCKET/runs/stage=nurec/" --recursive \
+          | sed -nE 's#^.* runs/stage=nurec/dt=[^/]+/run_id=([^/]+)/output/[^/]+/(artifacts|usd-out)/last[.]usdz$#  \1#p' \
+          | sort -u
+        exit 1
+      fi
+      U="s3://$BUCKET/$K"
+    fi
+    # shellcheck disable=SC1091
+    source /opt/own_scene.sh || exit 1
+    # The /opt copy comes from the desktop's launch and can lack own_scene_start_check.
+    if [ -n "${SCENE_MAP:-}${START_OFFSET_US:-}" ] && ! declare -F own_scene_start_check >/dev/null; then
+      echo "/opt/own_scene.sh differs from this checkout: deploy PhysicalAiAutoBase, then \`desktop refresh\` on your computer"; exit 1
+    fi
+    # The map check runs in a home-folder venv that later drives use again.
+    if [ -n "${SCENE_MAP:-}" ]; then
+      # shellcheck disable=SC1091
+      . "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}" && desktop_pins_load && . /opt/fetch_verified.sh \
+        && declare -F install_map_tools >/dev/null \
+        || { echo "/opt/fetch_verified.sh has no install_map_tools: deploy PhysicalAiAutoBase, then refresh the desktop's tools (\`desktop refresh\` on your computer)"; exit 1; }
+      install_map_tools "$HOME/.local/share/pai-map-tools" && export MAP_TOOLS_PYTHON || exit 1
+    fi
+    # "$@" comes after the own_scene.sh overrides, so prepare_own_scene stops on a value that sets the start again.
+    prepare_own_scene "$U" "$HOME/own-usdz" "$@" || exit 1
+    # A scene without an ego box needs the vehicle in the arguments.
+    [ "${OWN_EGO_BOX:-1}" = 1 ] || { echo "add the ego box as an argument: '++runtime.simulation_config.vehicle={aabb_x_m:…,aabb_y_m:…,aabb_z_m:…,aabb_x_offset_m:…}' (docs/nurec-alpasim-extras.md §13)"; exit 1; }
+    SCENE=("${OWN_SCENE_ARGS[@]}")
+    # This edits only the copy in ~/own-usdz, not the USDZ in S3.
+    if [ "${SCENE_EDIT:-0}" = 1 ]; then
+      scene_edit_prepare_usdz "$HOME/own-usdz/scene.usdz" "$SE_CACHE/scene_edit_usdz.py" || exit 1
+    fi ;;
+  *) sed -n '2,10p' "$0"; exit 1 ;;
+esac
+if [ "${SCENE_EDIT:-0}" = 1 ]; then
+  scene_edit_wizard_args "$PWD" || exit 1
+  echo "scene edit: ${SCENE_EDIT_ARGS[*]}"
+fi
+LOGDIR="$HOME/drives/$(date +%Y%m%dT%H%M%S)"; mkdir -p "$LOGDIR"
+# pai-gui logs finds the driver log from this line.
+echo "driver log: $LOGDIR/driver.log"
+echo "manual driver window opens first; the simulator connects to it on localhost:6789"
+# As the runner does, give Hydra an absolute --config-path.
+uv run --project src/driver python -m alpasim_driver.main --config-path="$PWD/src/driver/configs" --config-name=manual \
+  > "$LOGDIR/driver.log" 2>&1 &
+DRV=$!; trap 'kill $DRV 2>/dev/null' EXIT
+# The first start syncs the dependencies. Without this wait, the runtime gives up after 2 minutes and the wizard
+# shows only a compose failure.
+WAIT_S="${DRIVER_WAIT_S:-300}"
+for i in $(seq 1 "$WAIT_S"); do
+  kill -0 "$DRV" 2>/dev/null || { echo "ERROR: the manual driver exited ($LOGDIR/driver.log):"; tail -20 "$LOGDIR/driver.log"; exit 1; }
+  (exec 3<>/dev/tcp/127.0.0.1/6789) 2>/dev/null && break
+  [ "$i" -lt "$WAIT_S" ] || { echo "ERROR: the manual driver is not listening on localhost:6789 after $WAIT_S s ($LOGDIR/driver.log)"; exit 1; }
+  sleep 1
+done
+# On the compose bridge, localhost is the container: give the host's IP. The driver listens on 0.0.0.0, but the
+# desktop has no inbound rule, so only this instance can reach port 6789.
+HOST_IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+[ -n "$HOST_IP" ] || { echo "ERROR: cannot find this host's IP address for the driver (hostname -I)"; exit 1; }
+# IMDS hop limit 2 lets a bridged container get the desktop role: drop its forwarded IMDS traffic. Host processes
+# (the OUTPUT chain) are not affected. The rule stays until the desktop stops.
+IMDS_RULE=(DOCKER-USER -d 169.254.169.254/32 -m comment --comment pai-alpasim-drive -j DROP)
+sudo iptables -C "${IMDS_RULE[@]}" 2>/dev/null || sudo iptables -I "${IMDS_RULE[@]}" \
+  || { echo "ERROR: cannot block IMDS for the AlpaSim containers (iptables DOCKER-USER): nothing started"; exit 1; }
+# Keep the renderer's CUDA kernel caches (about 1 minute to compile on an L4) on the host. An override replaces the
+# whole list, so repeat upstream's 2 volumes (src/wizard/configs/base_config.yaml).
+RC_DIR="$HOME/.cache/pai-renderer"
+mkdir -p "$RC_DIR/nv" "$RC_DIR/torchinductor" && chmod 1777 "$RC_DIR/nv" "$RC_DIR/torchinductor" 2>/dev/null
+RENDERER_VOLUMES="services.renderer.volumes=['\${scenes.scene_cache}:/mnt/nre-data','\${ego_hoods.banks}:/mnt/ego-hoods','$RC_DIR/nv:/tmp/.nv','$RC_DIR/torchinductor:/tmp/torchinductor']"
+WIZ_ARGS=(deploy=local topology=1gpu driver=manual driver_source=external_static
+  "++services.driver.environments=[HF_TOKEN]" "wizard.external_services.driver=['$HOST_IP:6789']" "$RENDERER_VOLUMES"
+  "services.renderer.image='$NUREC_RUN_IMAGE'"
+  "${SCENE[@]}" ${SCENE_EDIT_ARGS[@]+"${SCENE_EDIT_ARGS[@]}"} "$@")
+# START_OFFSET_US: AlpaSim 0fceec9 starts the scene at its suite row's event_t0_us, which needs this config's
+# force_gt_duration_us, and a short scene a lower n_sim_steps. These come last, so nothing after them changes them.
+if [ "${OWN_START_PENDING:-0}" = 1 ]; then
+  own_scene_start_resolve uv run --project src/wizard python -- "${WIZ_ARGS[@]}" || exit 1
+  WIZ_ARGS+=(${OWN_START_ARGS[@]+"${OWN_START_ARGS[@]}"})
+fi
+uv run --project src/wizard alpasim_wizard "${WIZ_ARGS[@]}" wizard.log_dir="$LOGDIR"
+RC=$?
+echo "logs and results: $LOGDIR"
+# The terminal window shows the exit code: return the wizard's, not the echo's.
+exit "$RC"

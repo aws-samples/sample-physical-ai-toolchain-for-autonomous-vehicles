@@ -1,0 +1,88 @@
+diff --git a/src/driver/src/alpasim_driver/rectification.py b/src/driver/src/alpasim_driver/rectification.py
+index 1b579b9..5cff1c6 100644
+--- a/src/driver/src/alpasim_driver/rectification.py
++++ b/src/driver/src/alpasim_driver/rectification.py
+@@ -135,6 +135,51 @@ class _PinholeCamera:
+         return rays / norms
+ 
+ 
++def _inverse_table(
++    pixeldist_to_angle: np.ndarray,
++    principal_point: np.ndarray,
++    linear_matrix: np.ndarray,
++    resolution_hw: Tuple[int, int],
++    max_angle: float | None,
++) -> tuple[np.ndarray, np.ndarray]:
++    """(theta, radius): a table of the inverse of pixeldist_to_angle_poly, for np.interp.
++
++    Modified by Amazon (sample-physical-ai-autonomous-vehicle-toolchain): a camera can carry only
++    pixeldist_to_angle_poly (reference_poly PIXELDIST_TO_ANGLE), and the projection needs the
++    angle-to-pixel-distance direction. The table samples the stored polynomial from the principal
++    point to the farthest image corner, or to max_angle if the camera gives one. It refuses a
++    polynomial that does not rise over that range, and logs its largest round-trip error in pixels.
++    """
++    height, width = resolution_hw
++    corners = np.array(
++        [[-0.5, -0.5], [width - 0.5, -0.5], [-0.5, height - 0.5], [width - 0.5, height - 0.5]],
++        dtype=np.float64,
++    )
++    offsets = (corners - principal_point) @ np.linalg.inv(linear_matrix).T
++    corner_radius = float(np.linalg.norm(offsets, axis=1).max())
++    radius = np.linspace(0.0, corner_radius, 8192)
++    theta = np.polynomial.polynomial.polyval(radius, pixeldist_to_angle)
++    if max_angle is not None:
++        # The table ends at the first sample at max_angle, the field of view.
++        reached = np.flatnonzero(theta >= max_angle)
++        if reached.size:
++            radius, theta = radius[: reached[0] + 1], theta[: reached[0] + 1]
++    if radius.size < 16 or not np.all(np.diff(theta) > 0.0):
++        raise ValueError(
++            "pixeldist_to_angle_poly does not rise from the principal point to the image corner or max_angle"
++        )
++    middle = (radius[:-1] + radius[1:]) / 2.0
++    error = np.abs(np.interp(np.polynomial.polynomial.polyval(middle, pixeldist_to_angle), theta, radius) - middle)
++    logger.info(
++        "f-theta angle-to-pixel-distance from pixeldist_to_angle_poly: up to %.4f rad, %.0f px, "
++        "largest round-trip error %.4f px",
++        float(theta[-1]),
++        float(radius[-1]),
++        float(error.max()),
++    )
++    return theta, radius
++
++
+ class _FthetaCamera:
+     """Projects unit rays into pixel coordinates using theta→radius polynomials."""
+ 
+@@ -164,6 +209,16 @@ class _FthetaCamera:
+             dtype=np.float64,
+         )
+         self._source_resolution = resolution_hw
++        # Modified by Amazon (sample-physical-ai-autonomous-vehicle-toolchain): see _inverse_table.
++        self._inverse = None
++        if not self._angle_to_pixeldist.size and len(intrinsics.pixeldist_to_angle_poly):
++            self._inverse = _inverse_table(
++                np.asarray(intrinsics.pixeldist_to_angle_poly, dtype=np.float64),
++                self._principal_point,
++                self._linear_matrix,
++                resolution_hw,
++                self._max_angle,
++            )
+ 
+     def ray_to_pixel(self, rays: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+         """Project rays (N,3) into pixel coordinates.
+@@ -184,7 +239,13 @@ class _FthetaCamera:
+         else:
+             within_fov = theta <= self._max_angle + 1e-6
+ 
+-        radii = np.polynomial.polynomial.polyval(theta, self._angle_to_pixeldist)
++        if self._inverse is None:
++            radii = np.polynomial.polynomial.polyval(theta, self._angle_to_pixeldist)
++        else:
++            # Modified by Amazon (sample-physical-ai-autonomous-vehicle-toolchain): a ray past the
++            # table's last angle has no pixel of this camera.
++            radii = np.interp(theta, *self._inverse)
++            within_fov &= theta <= self._inverse[0][-1]
+         # Avoid division by zero for rays along the optical axis.
+         with np.errstate(divide="ignore", invalid="ignore"):
+             scales = np.divide(

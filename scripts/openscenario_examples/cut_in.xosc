@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cutter starts beside Ego in the lane to its left, 2 m/s faster, and overtakes. At 4 s it changes into Ego's
+     lane over 5 s while it eases to Ego's speed over the same 5 s, about 7 m ahead (bumper to bumper) when Ego keeps
+     its speed; then it slows to 2 m/s below Ego's speed over 1.5 s. A recorded drive that speeds up in the first 4 s
+     meets it closer, or at its side.
+     Ego is the recorded drive: scripts/openscenario.py prepare replaces its box, start and path with the scene's, the
+     agents' boxes with their tracks' cuboids and the map with the scene's map.xodr (docs/openscenario.md). -->
+<OpenSCENARIO>
+  <FileHeader revMajor="1" revMinor="1" date="2000-01-01T00:00:00" description="Faster vehicle overtakes and cuts in ahead of the ego" author="sample-physical-ai-autonomous-vehicle-toolchain"/>
+  <ParameterDeclarations>
+    <ParameterDeclaration name="Length" parameterType="double" value="14.0"/>
+  </ParameterDeclarations>
+  <CatalogLocations/>
+  <RoadNetwork>
+    <LogicFile filepath="straight_2lane.xodr"/>
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="Ego">
+      <Vehicle name="ego" vehicleCategory="car">
+        <BoundingBox><Center x="0" y="0" z="0.75"/><Dimensions width="1.9" length="4.6" height="1.5"/></BoundingBox>
+        <Performance maxSpeed="50" maxAcceleration="4" maxDeceleration="10"/>
+        <Axles>
+          <FrontAxle maxSteering="0.5" wheelDiameter="0.7" trackWidth="1.6" positionX="2.7" positionZ="0.35"/>
+          <RearAxle maxSteering="0" wheelDiameter="0.7" trackWidth="1.6" positionX="0" positionZ="0.35"/>
+        </Axles>
+        <Properties/>
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="Cutter">
+      <Vehicle name="cutter" vehicleCategory="car">
+        <BoundingBox><Center x="0" y="0" z="0.75"/><Dimensions width="1.9" length="4.6" height="1.5"/></BoundingBox>
+        <Performance maxSpeed="50" maxAcceleration="4" maxDeceleration="10"/>
+        <Axles>
+          <FrontAxle maxSteering="0.5" wheelDiameter="0.7" trackWidth="1.6" positionX="2.7" positionZ="0.35"/>
+          <RearAxle maxSteering="0" wheelDiameter="0.7" trackWidth="1.6" positionX="0" positionZ="0.35"/>
+        </Axles>
+        <Properties/>
+      </Vehicle>
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <Private entityRef="Cutter">
+          <PrivateAction>
+            <TeleportAction>
+              <Position><RelativeLanePosition entityRef="Ego" dLane="1" ds="-1.5" offset="0"/></Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsShape="step" value="0" dynamicsDimension="time"/>
+                <SpeedActionTarget><RelativeTargetSpeed entityRef="Ego" value="2" speedTargetValueType="delta" continuous="false"/></SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+    <Story name="CutInStory">
+      <Act name="CutInAct">
+        <ManeuverGroup name="CutInGroup" maximumExecutionCount="1">
+          <Actors selectTriggeringEntities="false"><EntityRef entityRef="Cutter"/></Actors>
+          <Maneuver name="CutInManeuver">
+            <Event name="CutterCutsIn" priority="parallel" maximumExecutionCount="1">
+              <Action name="CutterLaneChange">
+                <PrivateAction>
+                  <LateralAction>
+                    <LaneChangeAction>
+                      <LaneChangeActionDynamics dynamicsShape="sinusoidal" value="5" dynamicsDimension="time"/>
+                      <LaneChangeTarget><RelativeTargetLane entityRef="Ego" value="0"/></LaneChangeTarget>
+                    </LaneChangeAction>
+                  </LateralAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="AtCutInTime" delay="0" conditionEdge="rising">
+                    <ByValueCondition><SimulationTimeCondition value="4" rule="greaterThan"/></ByValueCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+            <Event name="CutterMatchesSpeed" priority="parallel" maximumExecutionCount="1">
+              <Action name="CutterToEgoSpeed">
+                <PrivateAction>
+                  <LongitudinalAction>
+                    <SpeedAction>
+                      <SpeedActionDynamics dynamicsShape="linear" value="5" dynamicsDimension="time"/>
+                      <SpeedActionTarget><RelativeTargetSpeed entityRef="Ego" value="0" speedTargetValueType="delta" continuous="false"/></SpeedActionTarget>
+                    </SpeedAction>
+                  </LongitudinalAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="AtMergeTime" delay="0" conditionEdge="rising">
+                    <ByValueCondition><SimulationTimeCondition value="4" rule="greaterThan"/></ByValueCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+            <Event name="CutterSlows" priority="parallel" maximumExecutionCount="1">
+              <Action name="CutterSlowsDown">
+                <PrivateAction>
+                  <LongitudinalAction>
+                    <SpeedAction>
+                      <SpeedActionDynamics dynamicsShape="linear" value="1.5" dynamicsDimension="time"/>
+                      <SpeedActionTarget><RelativeTargetSpeed entityRef="Ego" value="-2" speedTargetValueType="delta" continuous="false"/></SpeedActionTarget>
+                    </SpeedAction>
+                  </LongitudinalAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="CutterInLane" delay="0" conditionEdge="rising">
+                    <ByValueCondition>
+                      <StoryboardElementStateCondition storyboardElementType="action" storyboardElementRef="CutterLaneChange" state="endTransition"/>
+                    </ByValueCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
+        </ManeuverGroup>
+        <StartTrigger>
+          <ConditionGroup>
+            <Condition name="CutInActStart" delay="0" conditionEdge="none">
+              <ByValueCondition><SimulationTimeCondition value="0" rule="greaterThan"/></ByValueCondition>
+            </Condition>
+          </ConditionGroup>
+        </StartTrigger>
+      </Act>
+    </Story>
+    <StopTrigger>
+      <ConditionGroup>
+        <Condition name="End" delay="0" conditionEdge="rising">
+          <ByValueCondition><SimulationTimeCondition value="$Length" rule="greaterThan"/></ByValueCondition>
+        </Condition>
+      </ConditionGroup>
+    </StopTrigger>
+  </Storyboard>
+</OpenSCENARIO>

@@ -1,0 +1,36 @@
+# The files that run on a maintainer's computer with the maintainer's rights, or that decide what CI checks: the agent
+# guard and its hooks (AGENTS.md "Agent guard", "Codex", "Kiro"), the git hooks of pre-commit and the code that they
+# run from the checkout, the gitleaks allowlists, and the workflows. A pull request that changes one needs the review
+# of an owner, in a disposable clone with no agent trust (CONTRIBUTING.md "Pull requests that change the agent guard").
+# The guard-files workflow fails on such a pull request, and on one that adds a file at the top
+# level (a pattern here cannot tell a new file from a changed one).
+#
+# The owners are the maintainers' team of the aws-samples organisation. GitHub asks for its review only while the team
+# is visible and has write access to the repository; a merge waits for it only when the default branch requires the
+# review of code owners and the guard-files check (docs/organisation-rollout.md "Code owners and the guard-files check").
+/tools/                        @aws-samples/aws-idp-team
+/.claude/                      @aws-samples/aws-idp-team
+# .codex/ at any depth: the Codex hook runs the adapter of the nearest .codex/ above its directory
+.codex/                        @aws-samples/aws-idp-team
+/.kiro/                        @aws-samples/aws-idp-team
+/.github/                      @aws-samples/aws-idp-team
+/.pre-commit-config.yaml       @aws-samples/aws-idp-team
+# The pins-check git hook imports pins from the checkout, with what it imports and loads (with any suffix, and the
+# folder pins/: Python can import one of these in place of the .py file)
+/pipeline_cli/__init__.*       @aws-samples/aws-idp-team
+/pipeline_cli/core/            @aws-samples/aws-idp-team
+/pipeline_cli/lib/__init__.*   @aws-samples/aws-idp-team
+/pipeline_cli/lib/pins.*       @aws-samples/aws-idp-team
+/pipeline_cli/lib/pins/        @aws-samples/aws-idp-team
+/stacks/pins.py                @aws-samples/aws-idp-team
+# pipeline_cli/core/contract.py loads it at import
+/stacks/constants.py           @aws-samples/aws-idp-team
+# pipeline_cli/core/prefixes.py loads it at import
+/stacks/layout.py              @aws-samples/aws-idp-team
+# The gitleaks allowlists: the secrets workflow scans a pull request with the copies of its base branch
+/.gitleaks.toml                @aws-samples/aws-idp-team
+/.gitleaksignore               @aws-samples/aws-idp-team
+# The CI scans' tool pins and ignores, and the rules folder of the semgrep git hook
+/pins/ci.toml                  @aws-samples/aws-idp-team
+/.trivyignore.yaml             @aws-samples/aws-idp-team
+/.semgrep-rules/               @aws-samples/aws-idp-team

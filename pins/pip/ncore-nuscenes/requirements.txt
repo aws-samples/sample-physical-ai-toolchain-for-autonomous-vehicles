@@ -1,0 +1,11 @@
+# NVIDIA NCore's nuScenes converter in the dataset import job (pai data import nuscenes --ncore; python:3.12-slim on
+# Fargate), beside the ncore-torch and ingest-ncore sets: the job definition installs it only when the import names it
+# (IMPORT_NCORE_SET; stacks/ingest_stack.py). The versions of NCore's own lock at NCORE_NUSCENES_REF
+# (deps/pip/requirements_3_11.txt): the devkit and pyquaternion that the converter imports, click and tqdm (the same
+# versions as ncore-av2). The devkit's own dependencies (matplotlib, scikit-learn, scipy, shapely, pycocotools and
+# others) resolve at start time; its numpy<2 and opencv-python-headless keep the versions of
+# ingest-ncore
+nuscenes-devkit==1.2.0
+pyquaternion==0.9.9
+click==8.1.8
+tqdm==4.67.1

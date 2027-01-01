@@ -1,0 +1,69 @@
+# Flywheel Spec: the components that the Flywheel registry tracks. Copy it, set [tools.flywheel] spec in pai.toml,
+# then run `pai flywheel registry check` and `pai flywheel registry init`.
+# A component names pin names (never values) or an artefact. A pin is in one component at most, except in one
+# repository of several models: each then names its checkpoint. A gating library has a split (set validation or gold)
+# and a gate_policy, relative to this file (docs/nurec-alpasim-extras.md). The components are placeholders.
+flywheel:
+  name: my-flywheel
+  version: 1            # raise on every change to a component, its pins or its library
+
+components:
+  # Its version is the sha256 of these pins' values
+  - name: simulator
+    role: simulator
+    pins: [ALPASIM_REF, ALPASIM_PATCHES_BASE, ALPASIM_PATCHES]
+    library: ../alpasim_library.example.yaml
+  # The NuRec commit of the images that `pai cache fill --fill nurec` builds. No run overrides it: approve a new
+  # version after its deploy, with a batch against the approved one
+  - name: reconstructor
+    role: reconstructor
+    pins: [NUREC_SRC_REF]
+  # An AlpaGym run's trained driver, approved with the batch that evaluated it. For your own driver model, set
+  # artefact: driver_plugin (docs/flywheel-ops.md). A change of the kind raises the Spec's version
+  - name: policy
+    role: policy
+    artefact: alpagym_run
+    library: ../alpasim_library.example.yaml
+  # A Policy of an external Training stage (docs/design/external-stages.md): its version is the run and its models'
+  # digest. continue: the tool's command that plans a run's next round; options: the operator's extra words. Keep the
+  # Spec writable by you only: continue refuses it otherwise. Remove the # to use it
+  # - name: own-policy
+  #   role: policy
+  #   artefact: external_run
+  #   stage: ext7-<name>
+  #   continue: [<cli>, <group>, <command>]
+  #   options: [--<option>=<value>]
+  # The Stage 4 embedding model
+  - name: selector
+    role: selector
+    pins: [EMBED_MODEL_REVISION]
+  # Cosmos-Transfer2.5-2B, its code and checkpoint. Cosmos 3 would be a component of its own
+  - name: generator
+    role: generator
+    pins: [TRANSFER_REF, COSMOS_TRANSFER25_REV]
+  # The NCore converter of NCORE_CONVERTER=nvidia. The other converters and the eval code have no pin: run.json's
+  # harness names their version
+  - name: ncore-converter
+    role: converter
+    pins: [NCORE_REF]
+  # The quality gate's attribute check model. The Alpamayo driver and the Curator captions share the pin, so an
+  # upgrade of it for them is a new version here too
+  - name: video-verifier
+    role: verifier
+    pins: [R2_REV]
+  # The same model with its own contract, whose sha256 is part of its version: a prompt change is a new version.
+  # Advisory: pairs.py refuses a higher tier
+  - name: rollout-judge
+    role: verifier
+    pins: [R2_REV]
+    contract: rollout_judge/contract.json
+  # AlpaJudge's two checkpoints share one repository, so each names its checkpoint. Advisory scores
+  # (docs/design/alpamayo2-edge.md D12)
+  - name: reasoning-judge-rb
+    role: verifier
+    pins: [ALPAJUDGE_REF, ALPAJUDGE_REV]
+    checkpoint: reference-based
+  - name: reasoning-judge-rf
+    role: verifier
+    pins: [ALPAJUDGE_REF, ALPAJUDGE_REV]
+    checkpoint: reference-free

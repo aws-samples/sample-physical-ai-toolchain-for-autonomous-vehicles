@@ -1,0 +1,40 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- the Cosmos3-Nano-Sim-Auto renderer of AlpaSim (scripts/sim_auto_renderer/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- NVlabs AlpaSim (https://github.com/NVlabs/alpasim)
+  Apache License 2.0 (LICENSE of 0fceec9ebc917a7f910811b677739ddebbabba51, ALPASIM_REF, checked
+  2026-12-08; "SPDX-License-Identifier: Apache-2.0, Copyright (c) 2026 NVIDIA Corporation" in the files
+  below) -- Dockerfile is ported from src/cosmos3_sim_auto/Dockerfile at that commit and modified by
+  Amazon: the FlashDreams and cosmos-framework checkouts come from the host at exactly the pinned
+  commits (SIM_AUTO_FLASHDREAMS_REF and SIM_AUTO_COSMOS_FRAMEWORK_REF, which fetch.py checks against
+  the commits that AlpaSim's Dockerfile names) instead of a network fetch in the build; the nvidia/cuda
+  base is pinned by digest (pins/images/ngc/Dockerfile omnidreams_cuda_base) instead of a tag; the host's
+  pinned uv instead of ghcr.io/astral-sh/uv; no AWS tooling; the system Python 3.12 for the Ludus
+  environment; a build step that makes the generator's server listen on 127.0.0.1 instead of every
+  address (and stops the build unless that is the one bind of the file); the cosmos-framework guardrail
+  environment of the desktop drive's worker; a second hf CLI environment for it; and a non-root user.
+  The image holds AlpaSim's src/cosmos3_sim_auto/*.py (the adapter: server.py, ludus_server.py, launch.py,
+  forecast_controls.py) and cosmos-framework-block-preview.patch unmodified except for that one bind,
+  and compiles AlpaSim's common.proto, sensorsim.proto and video_model.proto; none of these files is
+  copied into this repository. The text of the Apache License 2.0 is in LICENSES/Apache-2.0.txt at the
+  root of this repository
+- NVIDIA FlashDreams (https://github.com/NVIDIA/flashdreams)
+  Apache License 2.0 ("NVIDIA FlashDreams, Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES"; the
+  LICENSE and NOTICE of 0a24875d741ad4ef446ac5ed0ada4e76b402e7db, the commit that AlpaSim's Dockerfile
+  names): its workspace holds the Ludus map renderer, which the image installs unmodified. FlashDreams'
+  NOTICE lists BSD-3-Clause and Zlib parts of that renderer (THIRD_PARTY_LICENSES.md §1)
+- NVIDIA cosmos-framework (https://github.com/NVIDIA/cosmos-framework)
+  OpenMDW-1.1 (the LICENSE of both commits; pyproject.toml: "OpenMDW-1.1 AND Apache-2.0"; checked
+  2026-12-08): the generator at 0822f1d1f79f0e75a249ddddcb77c929932e881e with AlpaSim's block-preview patch,
+  and the guardrail worker's environment at COSMOS_FRAMEWORK_REF, both unmodified besides that patch
+
+sim_auto_proxy.py runs the guard_proxy.py of scripts/omnidreams_renderer/ (this repository) with AlpaSim's
+generated stubs of video_model.proto; no upstream code is copied into it.
+
+The image is built from the checkouts on the AlpaSim instance only and is never pushed: it keeps the
+entire nvidia/cuda container (NVIDIA Deep Learning Container License). The
+Cosmos3-Nano-Sim-Auto weights (nvidia/Cosmos3-Nano-Sim-Auto, OpenMDW-1.1), the tokenizer files of
+Qwen/Qwen3-VL-8B-Instruct and the Wan2.2 VAE (Apache-2.0) are downloaded at run time and never
+bundled (THIRD_PARTY_LICENSES.md §2).

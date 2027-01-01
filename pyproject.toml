@@ -1,0 +1,69 @@
+# The operator CLI (pipeline_cli/) is the one package; the CDK app (app.py, stacks/) is not packaged and runs from the
+# checkout. Install: pip install -e . into the repo venv. Runtime deps of the CDK app: requirements.txt; dev deps:
+# requirements-dev.txt
+[build-system]
+# 77 or newer: the first setuptools that reads an SPDX expression in project.license (PEP 639)
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pipeline-cli"
+version = "0.1.0"
+description = "Operator CLI of the Physical AI Toolchain for Autonomous Vehicles on AWS (plans by default, starts with --yes)"
+readme = "README.md"
+authors = [{name = "Amazon Web Services"}]
+requires-python = ">=3.12"
+# The licence of the repository (LICENSE)
+license = "Apache-2.0"
+# boto3 at the stacks/pins.py BOTO3 pin; defusedxml at the map-tools set's (pins/pip/map-tools: `pai map check|georef`
+# and the OpenSCENARIO check of `pai launch alpasim` run scripts/map_check.py and openscenario.py with this Python)
+dependencies = ["click==8.5.1", "boto3==1.43.114", "defusedxml==0.7.1"]
+
+[project.scripts]
+pai = "pipeline_cli.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/aws-samples/sample-physical-ai-toolchain-for-autonomous-vehicles"
+Repository = "https://github.com/aws-samples/sample-physical-ai-toolchain-for-autonomous-vehicles"
+Issues = "https://github.com/aws-samples/sample-physical-ai-toolchain-for-autonomous-vehicles/issues"
+Changelog = "https://github.com/aws-samples/sample-physical-ai-toolchain-for-autonomous-vehicles/blob/main/CHANGELOG.md"
+
+# Flat layout: setuptools' auto-discovery refuses a root with several top-level packages
+[tool.setuptools.packages.find]
+include = ["pipeline_cli*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+# ruff format (.pre-commit-config.yaml) sets the layout of the Python code: ruff's defaults with lines of up to 120
+# characters, as in the rest of the repository
+[tool.ruff]
+line-length = 120
+
+# ruff check --fix (.pre-commit-config.yaml): ruff's classic default rules (pycodestyle E4, E7, E9 and pyflakes F),
+# without E401, E701, E702, E731 and E741. flake8-bugbear (B) is not selected: most of its findings here are zip()
+# without strict=, and to add it would change behaviour.
+# The flake8-bandit (S) rules that find the same lines as the Bandit tests of the hook (B102 B104 B314 B324 B602, and
+# the tests that Bandit rates HIGH), so that the fast check names the line first. Not here: S105-S107 and S310, which
+# also flag what Bandit does not (a comparison of a subscript, a urllib Request object), and S405 (preview only);
+# Bandit checks them. A security fix changes behaviour, so no S rule is fixed automatically
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+extend-select = ["S102", "S104", "S201", "S304", "S312", "S314", "S321", "S324", "S501", "S502", "S505", "S507",
+                 "S602", "S609", "S701"]
+ignore = ["E401", "E701", "E702", "E731", "E741"]
+unfixable = ["S"]
+
+[tool.ruff.lint.per-file-ignores]
+# The pytest fixtures that these files import (from test_desktop_session.py, test_gpu_regions.py) and take as
+# parameters
+"tests/test_desktop_app.py" = ["F811"]
+"tests/test_desktop_auth.py" = ["F811"]
+"tests/test_desktop_tools.py" = ["F811"]
+"tests/test_run_id_line.py" = ["F811"]
+
+# Bandit (.pre-commit-config.yaml, `bandit -c pyproject.toml`): these tests at every severity and confidence. The hook
+# runs Bandit a second time with every test at HIGH severity
+[tool.bandit]
+tests = ["B102", "B104", "B105", "B106", "B107", "B310", "B314", "B324", "B405", "B602"]

@@ -1,0 +1,3 @@
+# The input of the hash lock requirements.txt of the render service's client example (pins/pins.toml [lock]
+# NUREC_SERVE_CLIENT_LOCK): the versions of the pip set pins/pip/nurec-serve-client
+-r ../../pins/pip/nurec-serve-client/requirements.txt

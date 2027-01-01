@@ -1,0 +1,10 @@
+[Unit]
+Description=Physical AI desktop: shut down (terminate, or stop with PERSIST=1) when no DCV client is connected and nothing is busy for IDLE_MINUTES
+Wants=desktop-session.service
+After=dcvserver.service desktop-session.service
+[Service]
+ExecStart=/bin/bash /opt/desktop/session-watcher.sh
+Restart=on-failure
+RestartSec=10
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,1231 @@
+{
+  "sources": [
+    {
+      "source": "argoverse2",
+      "record": true,
+      "pii": "redacted",
+      "allowed_regions": [
+        "us-east-2"
+      ],
+      "licence": {
+        "licence_record": "argoverse2-l001",
+        "licence_id": "Example-Non-Commercial-1.0",
+        "url": "https://example.com/licences/argoverse2",
+        "attribution": "Made-up attribution of the Argoverse 2 data.",
+        "citation": "Made-up citation of the Argoverse 2 paper.",
+        "expires_days": 365,
+        "term_end": "2027-10-30",
+        "ended": false
+      },
+      "profile": {
+        "declared": {
+          "cameras": [
+            {
+              "id": "ring_front_center",
+              "lens": "pinhole",
+              "width": 1550,
+              "height": 2048,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            },
+            {
+              "id": "ring_front_left",
+              "lens": "pinhole",
+              "width": 2048,
+              "height": 1550,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            },
+            {
+              "id": "ring_front_right",
+              "lens": "pinhole",
+              "width": 2048,
+              "height": 1550,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            },
+            {
+              "id": "ring_side_left",
+              "lens": "pinhole",
+              "width": 2048,
+              "height": 1550,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            },
+            {
+              "id": "ring_side_right",
+              "lens": "pinhole",
+              "width": 2048,
+              "height": 1550,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            },
+            {
+              "id": "ring_rear_left",
+              "lens": "pinhole",
+              "width": 2048,
+              "height": 1550,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            },
+            {
+              "id": "ring_rear_right",
+              "lens": "pinhole",
+              "width": 2048,
+              "height": 1550,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            },
+            {
+              "id": "stereo_front_left",
+              "lens": "pinhole",
+              "width": 2048,
+              "height": 1550,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            },
+            {
+              "id": "stereo_front_right",
+              "lens": "pinhole",
+              "width": 2048,
+              "height": 1550,
+              "fps": 20,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            }
+          ],
+          "camera_coverage": "surround",
+          "lidar": {
+            "count": 2,
+            "beams": [
+              32,
+              32
+            ],
+            "rate_hz": 10,
+            "point_times": true,
+            "deskewed": true
+          },
+          "radar": {
+            "count": 0
+          },
+          "imu": {
+            "present": false,
+            "rate_hz": "unknown"
+          },
+          "gnss": {
+            "present": false
+          },
+          "ego_pose": {
+            "source": "unknown",
+            "rate_hz": "unknown",
+            "frame": "local"
+          },
+          "time_sync": "unknown",
+          "ego_box": "unknown",
+          "signals": "unknown",
+          "labels": {
+            "boxes_2d": false,
+            "cuboids_3d": true,
+            "tracks": true,
+            "semantic_segmentation": false,
+            "panoptic_segmentation": false
+          },
+          "actors": {
+            "classes": "unknown",
+            "track_ids_persist": true
+          },
+          "map": {
+            "native": true,
+            "format": "dataset_vector",
+            "elements": [
+              "lanes",
+              "road_lines",
+              "crosswalks"
+            ],
+            "georef": "unknown"
+          },
+          "anonymisation": "blurred_by_provider"
+        },
+        "derives": {
+          "camera_clips": true,
+          "ncore_v4": true
+        }
+      },
+      "of": "import run 01kdvdnaz80000000000000007",
+      "origin": "s3_public",
+      "presence": {
+        "cameras": true,
+        "lidar": true,
+        "radar": false,
+        "imu": false,
+        "gnss": false,
+        "ego_pose": true,
+        "ego_box": "unknown",
+        "signals": "unknown",
+        "boxes_2d": false,
+        "cuboids_3d": true,
+        "tracks": true,
+        "segmentation": false,
+        "map": true
+      },
+      "alpamayo_cameras": [],
+      "counts": {
+        "drives": 2,
+        "missing": {},
+        "checks": {
+          "ncore": {
+            "PASS": 2
+          },
+          "map": {
+            "PASS": 1,
+            "WARN": 1
+          }
+        },
+        "windows": 10,
+        "duration_s": 39.7,
+        "distance_m": 255.2,
+        "nurec_ready": 2,
+        "lidar": {
+          "drives": 2,
+          "frames": 397,
+          "scans": "unknown",
+          "rate_hz": 10.0
+        },
+        "actors": {
+          "drives": 2,
+          "cuboids": 2,
+          "tracks": 58,
+          "counts": {
+            "bicycle": 2,
+            "car": 42,
+            "pedestrian": 9,
+            "trailer": 5
+          }
+        }
+      },
+      "imports": 1,
+      "first_drive": "2026-10-30T09:00:00Z",
+      "copies": [
+        {
+          "name": "clips",
+          "bucket": "lake",
+          "drives": 2
+        },
+        {
+          "name": "map-check",
+          "bucket": "gpu",
+          "drives": 2
+        },
+        {
+          "name": "map-native",
+          "bucket": "gpu",
+          "drives": 2
+        },
+        {
+          "name": "map-xodr",
+          "bucket": "gpu",
+          "drives": 2
+        },
+        {
+          "name": "ncore",
+          "bucket": "gpu",
+          "drives": 2
+        }
+      ],
+      "drives": [
+        {
+          "drive_id": "argoverse2-0a1b2c3d4e5f",
+          "ncore": {
+            "verdict": "PASS",
+            "uri": "s3://gpu-bucket/ncore/source=argoverse2/drive_id=argoverse2-0a1b2c3d4e5f/run_id=01kdvdnaz80000000000000007/checks/checks.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "map": {
+            "verdict": "PASS",
+            "uri": "s3://gpu-bucket/maps/source=argoverse2/drive_id=argoverse2-0a1b2c3d4e5f/run_id=01kdvdnaz80000000000000007/map_check.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "frame": {
+            "poses": 198,
+            "of": 198,
+            "max_translation_m": 0.0004,
+            "tolerance_m": 0.05
+          }
+        },
+        {
+          "drive_id": "argoverse2-1a2b3c4d5e6f",
+          "ncore": {
+            "verdict": "PASS",
+            "uri": "s3://gpu-bucket/ncore/source=argoverse2/drive_id=argoverse2-1a2b3c4d5e6f/run_id=01kdvdnaz80000000000000007/checks/checks.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "map": {
+            "verdict": "WARN",
+            "uri": "s3://gpu-bucket/maps/source=argoverse2/drive_id=argoverse2-1a2b3c4d5e6f/run_id=01kdvdnaz80000000000000007/map_check.json",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "reason": "The ego box leaves the lanes at 3 of 198 scored pose(s) (LANE_UNION)"
+          },
+          "frame": {
+            "poses": 199,
+            "of": 199,
+            "max_translation_m": 0.0011,
+            "tolerance_m": 0.05
+          }
+        }
+      ],
+      "captions": {
+        "windows": 3,
+        "captioned": 3,
+        "tagged": 3,
+        "truncated": false
+      },
+      "tags": {
+        "files": 3,
+        "of": 3,
+        "clips": 3,
+        "schema_versions": {
+          "v2": 2,
+          "v1": 1
+        },
+        "schema_sha256": {
+          "766a724578784ed18223fe9797edfc23440c17255699996992d2aa597dd479d4": 2
+        },
+        "fields": {
+          "tag_critical_objects": {
+            "cyclist": 1,
+            "pedestrian": 1
+          },
+          "tag_edge_case": {
+            "false": 1,
+            "true": 1
+          },
+          "tag_edge_case_kind": {
+            "vru_in_ego_path": 1
+          },
+          "tag_ego_lateral": {
+            "lane_keeping": 1,
+            "turn_left": 1
+          },
+          "tag_ego_longitudinal": {
+            "cruising": 1,
+            "decelerating": 1,
+            "stopping": 1
+          },
+          "tag_ego_maneuver": {
+            "stopping": 1
+          },
+          "tag_events": {
+            "turn_left": 1
+          },
+          "tag_has_cyclists": {
+            "true": 1
+          },
+          "tag_has_pedestrians": {
+            "false": 2,
+            "true": 1
+          },
+          "tag_has_vulnerable_road_users": {
+            "true": 1
+          },
+          "tag_infrastructure": {
+            "crosswalk": 1,
+            "traffic_light": 1
+          },
+          "tag_interactions": {
+            "crossing_ego_path": 1,
+            "lead_braking": 1
+          },
+          "tag_junction": {
+            "crossroads": 1,
+            "none": 1
+          },
+          "tag_lane_count": {
+            "three_plus": 1,
+            "two": 1
+          },
+          "tag_lighting": {
+            "daylight": 1,
+            "low_sun": 1
+          },
+          "tag_risk_indicators": {
+            "occluded_object": 1
+          },
+          "tag_road_edge": {
+            "curb": 1
+          },
+          "tag_road_surface": {
+            "wet": 1
+          },
+          "tag_road_type": {
+            "urban": 2,
+            "highway": 1
+          },
+          "tag_road_users": {
+            "car": 2,
+            "cyclist": 1,
+            "truck": 1
+          },
+          "tag_scene_complexity": {
+            "3": 1,
+            "5": 1,
+            "7": 1
+          },
+          "tag_temporary_structure": {
+            "cones": 1
+          },
+          "tag_time_of_day": {
+            "afternoon": 1,
+            "dusk": 1,
+            "midday": 1
+          },
+          "tag_traffic_density": {
+            "moderate": 2,
+            "light": 1
+          },
+          "tag_traffic_light_state": {
+            "green": 1
+          },
+          "tag_visibility_limiter": {
+            "rain_spray": 1
+          },
+          "tag_weather": {
+            "clear": 1,
+            "overcast": 1,
+            "rain": 1
+          },
+          "x_site": {
+            "depot": 1
+          }
+        },
+        "distribution": [
+          {
+            "group": "scenery",
+            "field": "tag_road_type",
+            "kind": "enum",
+            "clips": 3,
+            "values": {
+              "highway": 1,
+              "urban": 2,
+              "suburban": 0,
+              "residential": 0,
+              "intersection": 0,
+              "roundabout": 0,
+              "parking": 0,
+              "rural": 0,
+              "indoor": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "scenery",
+            "field": "tag_junction",
+            "kind": "enum",
+            "clips": 2,
+            "values": {
+              "none": 1,
+              "t_junction": 0,
+              "crossroads": 1,
+              "roundabout": 0,
+              "merge": 0,
+              "diverge": 0,
+              "ramp": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "scenery",
+            "field": "tag_lane_count",
+            "kind": "enum",
+            "clips": 2,
+            "values": {
+              "one": 0,
+              "two": 1,
+              "three_plus": 1,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "scenery",
+            "field": "tag_special_structure",
+            "kind": "multi",
+            "clips": 0,
+            "values": {
+              "tunnel": 0,
+              "bridge": 0,
+              "toll_plaza": 0,
+              "railway_crossing": 0,
+              "parking_structure": 0,
+              "bus_stop": 0,
+              "school_zone": 0,
+              "doorway": 0,
+              "tram_tracks": 0
+            }
+          },
+          {
+            "group": "scenery",
+            "field": "tag_temporary_structure",
+            "kind": "multi",
+            "clips": 1,
+            "values": {
+              "construction_zone": 0,
+              "cones": 1,
+              "barriers": 0,
+              "lane_closure": 0,
+              "detour_signs": 0
+            }
+          },
+          {
+            "group": "scenery",
+            "field": "tag_road_surface",
+            "kind": "enum",
+            "clips": 1,
+            "values": {
+              "dry": 0,
+              "wet": 1,
+              "standing_water": 0,
+              "snow": 0,
+              "ice": 0,
+              "gravel_or_unpaved": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "scenery",
+            "field": "tag_road_edge",
+            "kind": "enum",
+            "clips": 1,
+            "values": {
+              "curb": 1,
+              "barrier": 0,
+              "soft_edge": 0,
+              "none_visible": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "scenery",
+            "field": "tag_infrastructure",
+            "kind": "multi",
+            "clips": 1,
+            "values": {
+              "traffic_light": 1,
+              "stop_sign": 0,
+              "yield_sign": 0,
+              "crosswalk": 1,
+              "lane_markings": 0,
+              "median": 0,
+              "guardrail": 0,
+              "speed_bump": 0,
+              "toll_booth": 0,
+              "speed_limit_sign": 0
+            }
+          },
+          {
+            "group": "scenery",
+            "field": "tag_traffic_light_state",
+            "kind": "enum",
+            "clips": 1,
+            "values": {
+              "none": 0,
+              "red": 0,
+              "amber": 0,
+              "green": 1,
+              "flashing": 0,
+              "off": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "environment",
+            "field": "tag_weather",
+            "kind": "enum",
+            "clips": 3,
+            "values": {
+              "clear": 1,
+              "overcast": 1,
+              "rain": 1,
+              "snow": 0,
+              "fog": 0,
+              "haze": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "environment",
+            "field": "tag_time_of_day",
+            "kind": "enum",
+            "clips": 3,
+            "values": {
+              "dawn": 0,
+              "morning": 0,
+              "midday": 1,
+              "afternoon": 1,
+              "dusk": 1,
+              "night": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "environment",
+            "field": "tag_lighting",
+            "kind": "enum",
+            "clips": 2,
+            "values": {
+              "daylight": 1,
+              "low_sun": 1,
+              "night_lit": 0,
+              "night_unlit": 0,
+              "artificial": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "environment",
+            "field": "tag_visibility_limiter",
+            "kind": "multi",
+            "clips": 1,
+            "values": {
+              "sun_glare": 0,
+              "headlight_glare": 0,
+              "fog": 0,
+              "rain_spray": 1,
+              "smoke_or_dust": 0,
+              "occlusion_by_vehicle": 0,
+              "occlusion_by_structure": 0,
+              "dirty_lens": 0,
+              "bad_exposure": 0,
+              "motion_blur": 0
+            }
+          },
+          {
+            "group": "road_users",
+            "field": "tag_traffic_density",
+            "kind": "enum",
+            "clips": 3,
+            "values": {
+              "empty": 0,
+              "light": 1,
+              "moderate": 2,
+              "heavy": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "road_users",
+            "field": "tag_critical_objects",
+            "kind": "multi",
+            "clips": 2,
+            "values": {
+              "pedestrian": 1,
+              "cyclist": 1,
+              "motorcycle": 0,
+              "truck": 0,
+              "bus": 0,
+              "emergency_vehicle": 0,
+              "construction_zone": 0,
+              "animal": 0,
+              "debris": 0,
+              "road_obstruction": 0,
+              "low_obstacle": 0
+            }
+          },
+          {
+            "group": "road_users",
+            "field": "tag_road_users",
+            "kind": "multi",
+            "clips": 2,
+            "values": {
+              "car": 2,
+              "truck": 1,
+              "bus": 0,
+              "motorcycle": 0,
+              "cyclist": 1,
+              "pedestrian": 0,
+              "animal": 0,
+              "emergency_vehicle_active": 0,
+              "scooter_or_other": 0,
+              "road_worker": 0,
+              "school_bus": 0,
+              "fire_truck": 0,
+              "police_vehicle": 0,
+              "ambulance": 0
+            }
+          },
+          {
+            "group": "road_users",
+            "field": "tag_has_pedestrians",
+            "kind": "bool",
+            "clips": 3,
+            "values": {
+              "true": 1,
+              "false": 2
+            }
+          },
+          {
+            "group": "road_users",
+            "field": "tag_has_cyclists",
+            "kind": "bool",
+            "clips": 1,
+            "values": {
+              "true": 1,
+              "false": 0
+            }
+          },
+          {
+            "group": "road_users",
+            "field": "tag_has_vulnerable_road_users",
+            "kind": "bool",
+            "clips": 1,
+            "values": {
+              "true": 1,
+              "false": 0
+            }
+          },
+          {
+            "group": "ego",
+            "field": "tag_ego_maneuver",
+            "kind": "enum",
+            "clips": 1,
+            "values": {
+              "straight": 0,
+              "left_turn": 0,
+              "right_turn": 0,
+              "lane_change_left": 0,
+              "lane_change_right": 0,
+              "stopping": 1,
+              "starting": 0,
+              "reversing": 0,
+              "u_turn": 0,
+              "stationary": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "ego",
+            "field": "tag_ego_lateral",
+            "kind": "enum",
+            "clips": 2,
+            "values": {
+              "lane_keeping": 1,
+              "turn_left": 1,
+              "turn_right": 0,
+              "lane_change_left": 0,
+              "lane_change_right": 0,
+              "merge": 0,
+              "u_turn": 0,
+              "roundabout": 0,
+              "pull_over": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "ego",
+            "field": "tag_ego_longitudinal",
+            "kind": "enum",
+            "clips": 3,
+            "values": {
+              "cruising": 1,
+              "accelerating": 0,
+              "decelerating": 1,
+              "stopping": 1,
+              "starting": 0,
+              "stationary": 0,
+              "reversing": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "interactions",
+            "field": "tag_interactions",
+            "kind": "relation",
+            "clips": 2,
+            "values": {
+              "lead_braking": 1,
+              "cut_in": 0,
+              "cut_out": 0,
+              "merging_into_ego_lane": 0,
+              "oncoming_in_ego_lane": 0,
+              "crossing_ego_path": 1,
+              "overtaken_by": 0,
+              "ego_overtakes": 0,
+              "ego_passes_static_obstacle": 0,
+              "ego_yields": 0,
+              "yields_to_ego": 0,
+              "following_closely": 0,
+              "emergency_vehicle_approaching": 0,
+              "emerges_from_occlusion": 0,
+              "stopped_in_ego_path": 0,
+              "ego_swerves_around": 0,
+              "ego_brakes_for": 0
+            }
+          },
+          {
+            "group": "edge_case",
+            "field": "tag_edge_case",
+            "kind": "bool",
+            "clips": 2,
+            "values": {
+              "true": 1,
+              "false": 1
+            }
+          },
+          {
+            "group": "edge_case",
+            "field": "tag_edge_case_kind",
+            "kind": "enum",
+            "clips": 1,
+            "values": {
+              "vru_in_ego_path": 1,
+              "close_interaction": 0,
+              "blocked_or_narrowed_path": 0,
+              "construction_constraint": 0,
+              "unusual_ego_manoeuvre": 0,
+              "degraded_visibility": 0,
+              "emergency_vehicle_active": 0,
+              "animal_on_road": 0,
+              "object_on_road": 0,
+              "level_crossing_active": 0,
+              "rule_violation_by_other": 0,
+              "sensor_artefact": 0,
+              "aggressive_manoeuvre": 0,
+              "other": 0,
+              "unknown": 0
+            }
+          },
+          {
+            "group": "events",
+            "field": "tag_events",
+            "kind": "relation",
+            "clips": 1,
+            "values": {
+              "lane_keeping": 0,
+              "turn_left": 1,
+              "turn_right": 0,
+              "lane_change_left": 0,
+              "lane_change_right": 0,
+              "merge": 0,
+              "u_turn": 0,
+              "roundabout": 0,
+              "pull_over": 0,
+              "cruising": 0,
+              "accelerating": 0,
+              "decelerating": 0,
+              "stopping": 0,
+              "starting": 0,
+              "stationary": 0,
+              "reversing": 0,
+              "lead_braking": 0,
+              "cut_in": 0,
+              "cut_out": 0,
+              "merging_into_ego_lane": 0,
+              "oncoming_in_ego_lane": 0,
+              "crossing_ego_path": 0,
+              "overtaken_by": 0,
+              "ego_overtakes": 0,
+              "ego_passes_static_obstacle": 0,
+              "ego_yields": 0,
+              "yields_to_ego": 0,
+              "following_closely": 0,
+              "emergency_vehicle_approaching": 0,
+              "emerges_from_occlusion": 0,
+              "stopped_in_ego_path": 0,
+              "ego_swerves_around": 0,
+              "ego_brakes_for": 0,
+              "vru_in_ego_path": 0,
+              "close_interaction": 0,
+              "blocked_or_narrowed_path": 0,
+              "construction_constraint": 0,
+              "unusual_ego_manoeuvre": 0,
+              "degraded_visibility": 0,
+              "emergency_vehicle_active": 0,
+              "animal_on_road": 0,
+              "object_on_road": 0,
+              "level_crossing_active": 0,
+              "rule_violation_by_other": 0,
+              "sensor_artefact": 0,
+              "aggressive_manoeuvre": 0,
+              "other": 0
+            }
+          },
+          {
+            "group": "summary",
+            "field": "tag_risk_indicators",
+            "kind": "multi",
+            "clips": 1,
+            "values": {
+              "near_miss": 0,
+              "traffic_violation": 0,
+              "sudden_braking": 0,
+              "erratic_driver": 0,
+              "pedestrian_crossing": 0,
+              "occluded_object": 1,
+              "wrong_way": 0,
+              "red_light_run": 0
+            }
+          },
+          {
+            "group": "summary",
+            "field": "tag_scene_complexity",
+            "kind": "integer",
+            "clips": 3,
+            "values": {
+              "1": 0,
+              "2": 0,
+              "3": 1,
+              "4": 0,
+              "5": 1,
+              "6": 0,
+              "7": 1,
+              "8": 0,
+              "9": 0,
+              "10": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "source": "boreas",
+      "record": true,
+      "pii": "unredacted",
+      "allowed_regions": [
+        "us-east-2"
+      ],
+      "licence": {
+        "licence_record": "boreas-l001",
+        "licence_id": "CC-BY-4.0",
+        "url": "https://example.com/licences/boreas",
+        "attribution": "Made-up attribution of the Boreas data.",
+        "notice": "Made-up notice: write to removal@example.com to remove personal data.",
+        "citation": [
+          "Made-up citation of the Boreas paper.",
+          "Made-up citation of the Boreas Road Trip paper."
+        ]
+      },
+      "profile": {
+        "declared": {
+          "cameras": [
+            {
+              "id": "camera_front",
+              "lens": "pinhole",
+              "width": 2448,
+              "height": 2048,
+              "fps": "unknown",
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": true
+            }
+          ],
+          "camera_coverage": "front",
+          "lidar": {
+            "count": 1,
+            "beams": [
+              128
+            ],
+            "rate_hz": "unknown",
+            "point_times": true,
+            "deskewed": false
+          },
+          "radar": {
+            "count": 1
+          },
+          "imu": {
+            "present": true,
+            "rate_hz": "unknown"
+          },
+          "gnss": {
+            "present": true
+          },
+          "ego_pose": {
+            "source": "gnss_ins",
+            "rate_hz": 200,
+            "frame": "local"
+          },
+          "time_sync": "unknown",
+          "ego_box": "unknown",
+          "signals": "unknown",
+          "labels": {
+            "boxes_2d": false,
+            "cuboids_3d": false,
+            "tracks": false,
+            "semantic_segmentation": false,
+            "panoptic_segmentation": false
+          },
+          "actors": "unknown",
+          "map": {
+            "native": false,
+            "format": "unknown",
+            "elements": "unknown",
+            "georef": "unknown"
+          },
+          "anonymisation": "blurred_by_provider"
+        },
+        "derives": {
+          "camera_clips": true,
+          "ncore_v4": true
+        }
+      },
+      "of": "import run 01kdvdna000000000000000007",
+      "origin": "s3_public",
+      "presence": {
+        "cameras": true,
+        "lidar": true,
+        "radar": true,
+        "imu": true,
+        "gnss": true,
+        "ego_pose": true,
+        "ego_box": "unknown",
+        "signals": "unknown",
+        "boxes_2d": false,
+        "cuboids_3d": false,
+        "tracks": false,
+        "segmentation": false,
+        "map": false
+      },
+      "alpamayo_cameras": [],
+      "counts": {
+        "drives": 2,
+        "missing": {},
+        "checks": {
+          "ncore": {
+            "PASS": 1,
+            "FAIL": 1
+          }
+        },
+        "windows": 10,
+        "duration_s": 39.9,
+        "distance_m": 392.4,
+        "nurec_ready": 1,
+        "lidar": {
+          "drives": 2,
+          "frames": "unknown",
+          "scans": 398,
+          "rate_hz": "unknown"
+        },
+        "actors": {
+          "drives": 0,
+          "cuboids": "unknown",
+          "tracks": "unknown",
+          "counts": "unknown"
+        }
+      },
+      "imports": 1,
+      "first_drive": "2026-10-30T09:00:00Z",
+      "copies": [
+        {
+          "name": "ncore",
+          "bucket": "gpu",
+          "drives": 2
+        },
+        {
+          "name": "raw",
+          "bucket": "restricted",
+          "drives": 2
+        }
+      ],
+      "drives": [
+        {
+          "drive_id": "boreas-example-a",
+          "ncore": {
+            "verdict": "PASS",
+            "uri": "s3://gpu-bucket/ncore/source=boreas/drive_id=boreas-example-a/run_id=01kdvdna000000000000000007/checks/checks.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "map": null,
+          "frame": null
+        },
+        {
+          "drive_id": "boreas-example-b",
+          "ncore": {
+            "verdict": "FAIL",
+            "uri": "s3://gpu-bucket/ncore/source=boreas/drive_id=boreas-example-b/run_id=01kdvdna000000000000000007/checks/checks.json",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "map": null,
+          "frame": null
+        }
+      ],
+      "captions": {
+        "windows": 2,
+        "captioned": 1,
+        "tagged": 0,
+        "truncated": false
+      },
+      "tags": {
+        "files": 0,
+        "of": 0,
+        "clips": 0,
+        "schema_versions": {},
+        "schema_sha256": {},
+        "fields": {},
+        "distribution": []
+      }
+    },
+    {
+      "source": "own",
+      "record": true,
+      "pii": "unredacted",
+      "allowed_regions": [
+        "us-east-2"
+      ],
+      "licence": null,
+      "profile": {
+        "declared": {
+          "cameras": [
+            {
+              "id": "camera_front_wide_120fov",
+              "lens": "unknown",
+              "width": "unknown",
+              "height": "unknown",
+              "fps": 30,
+              "shutter": "global",
+              "readout_us": null,
+              "extrinsic": "unknown"
+            }
+          ],
+          "camera_coverage": "unknown",
+          "lidar": "unknown",
+          "radar": "unknown",
+          "imu": {
+            "present": true,
+            "rate_hz": 100
+          },
+          "gnss": "unknown",
+          "ego_pose": {
+            "source": "odometry",
+            "rate_hz": 50,
+            "frame": "unknown"
+          },
+          "time_sync": "unknown",
+          "ego_box": true,
+          "signals": "unknown",
+          "labels": "unknown",
+          "actors": "unknown",
+          "map": "unknown",
+          "anonymisation": "unknown"
+        },
+        "derives": {
+          "camera_clips": true,
+          "ncore_v4": true
+        }
+      },
+      "of": "rig kit-r01",
+      "origin": "upload",
+      "presence": {
+        "cameras": true,
+        "lidar": "unknown",
+        "radar": "unknown",
+        "imu": true,
+        "gnss": "unknown",
+        "ego_pose": true,
+        "ego_box": true,
+        "signals": "unknown",
+        "boxes_2d": "unknown",
+        "cuboids_3d": "unknown",
+        "tracks": "unknown",
+        "segmentation": "unknown",
+        "map": "unknown"
+      },
+      "alpamayo_cameras": [
+        "camera_front_wide_120fov"
+      ],
+      "counts": {
+        "drives": 1,
+        "missing": {
+          "windows": 1,
+          "distance_m": 1
+        },
+        "checks": {},
+        "windows": "unknown",
+        "duration_s": 42.5,
+        "distance_m": "unknown",
+        "nurec_ready": 0,
+        "lidar": {
+          "drives": 0,
+          "frames": "unknown",
+          "scans": "unknown",
+          "rate_hz": "unknown"
+        },
+        "actors": {
+          "drives": 0,
+          "cuboids": "unknown",
+          "tracks": "unknown",
+          "counts": "unknown"
+        }
+      },
+      "imports": 0,
+      "first_drive": "2026-10-30T09:00:00Z",
+      "copies": [],
+      "drives": [
+        {
+          "drive_id": "a1b2c3d4e5f6",
+          "ncore": null,
+          "map": null,
+          "frame": null
+        }
+      ],
+      "captions": {
+        "windows": 1,
+        "captioned": 0,
+        "tagged": 0,
+        "truncated": false
+      },
+      "tags": {
+        "files": 0,
+        "of": 0,
+        "clips": 0,
+        "schema_versions": {},
+        "schema_sha256": {},
+        "fields": {},
+        "distribution": []
+      }
+    }
+  ],
+  "matrix": [
+    "cameras",
+    "lidar",
+    "radar",
+    "imu",
+    "gnss",
+    "ego_pose",
+    "ego_box",
+    "signals",
+    "boxes_2d",
+    "cuboids_3d",
+    "tracks",
+    "segmentation",
+    "map"
+  ],
+  "notes": [],
+  "tag_schema": {
+    "schema_version": "v2",
+    "schema_sha256": "766a724578784ed18223fe9797edfc23440c17255699996992d2aa597dd479d4",
+    "groups": [
+      "scenery",
+      "environment",
+      "road_users",
+      "ego",
+      "interactions",
+      "edge_case",
+      "events",
+      "summary"
+    ]
+  }
+}

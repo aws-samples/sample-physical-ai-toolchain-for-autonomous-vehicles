@@ -1,0 +1,28 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- the OmniDreams renderer of AlpaSim (scripts/omnidreams_renderer/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- NVIDIA FlashDreams (https://github.com/NVIDIA/flashdreams)
+  Apache License 2.0 (the LICENSE and NOTICE of da43bb513ff0245b1d317d13c255e419ce186459 and of
+  826b69641204fdc94e3a902bf1271fec6883ef1b, checked 2026-12-01; "NVIDIA FlashDreams, Copyright (c)
+  2026 NVIDIA CORPORATION & AFFILIATES") -- Dockerfile is ported from FlashDreams' docker/Dockerfile
+  at da43bb513ff0 (FLASHDREAMS_GRPC_REF) and its removed docker/Dockerfile.alpasim at 826b69641204,
+  and modified by Amazon: one stage instead of the base image and the two-stage install; the
+  nvidia/cuda base pinned by digest (pins/images/ngc/Dockerfile omnidreams_cuda_base) instead of a
+  tag; the host's pinned uv instead of ghcr.io/astral-sh/uv:latest; no AWS CLI and no interactive
+  tools; the whole workspace copied (FLASHDREAMS_GRPC_REF has integrations_v2/, not integrations/)
+  and installed editable with uv sync --locked --no-dev, so the package files stay in the source
+  tree; the uv cache mount and the syntax line removed; and the cosmos-framework guardrail
+  environment and this directory's guard_proxy.py added. The file keeps upstream's copyright and
+  licence header. guard_proxy.py imports FlashDreams' generated WorldModelService stubs
+  (integrations_v2/omnidreams/impl/grpc/protos/) at run time inside the image; no FlashDreams code
+  is copied here. FlashDreams' NOTICE lists BSD-3-Clause and Zlib parts of its Ludus renderer,
+  which the image contains unmodified (THIRD_PARTY_LICENSES.md §1). The text of the Apache License
+  2.0 is in LICENSES/Apache-2.0.txt at the root of this repository
+
+The image is built from the FlashDreams and NVIDIA/cosmos-framework checkouts on the AlpaSim instance
+only and is never pushed: it keeps the entire nvidia/cuda container (NVIDIA Deep Learning Container
+License). The OmniDreams weights (nvidia/omni-dreams-models, NVIDIA Open Model License, "Built on
+NVIDIA Cosmos"), LightVAE and LightTAE (lightx2v/Autoencoders, Apache-2.0 card) and
+Cosmos-Reason1-7B are downloaded at run time and never bundled (THIRD_PARTY_LICENSES.md §2).

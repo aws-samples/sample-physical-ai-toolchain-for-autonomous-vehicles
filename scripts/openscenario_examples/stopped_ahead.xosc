@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Obstacle stands still in Ego's lane 60 m ahead: a moving track of the scene parked in front of the
+     drive.
+     Ego is the recorded drive: scripts/openscenario.py prepare replaces its box, start and path with the scene's, the
+     agents' boxes with their tracks' cuboids and the map with the scene's map.xodr (docs/openscenario.md). -->
+<OpenSCENARIO>
+  <FileHeader revMajor="1" revMinor="1" date="2000-01-01T00:00:00" description="Stopped vehicle ahead of the ego" author="sample-physical-ai-autonomous-vehicle-toolchain"/>
+  <ParameterDeclarations>
+    <ParameterDeclaration name="Length" parameterType="double" value="10.0"/>
+  </ParameterDeclarations>
+  <CatalogLocations/>
+  <RoadNetwork>
+    <LogicFile filepath="straight_2lane.xodr"/>
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="Ego">
+      <Vehicle name="ego" vehicleCategory="car">
+        <BoundingBox><Center x="0" y="0" z="0.75"/><Dimensions width="1.9" length="4.6" height="1.5"/></BoundingBox>
+        <Performance maxSpeed="50" maxAcceleration="4" maxDeceleration="10"/>
+        <Axles>
+          <FrontAxle maxSteering="0.5" wheelDiameter="0.7" trackWidth="1.6" positionX="2.7" positionZ="0.35"/>
+          <RearAxle maxSteering="0" wheelDiameter="0.7" trackWidth="1.6" positionX="0" positionZ="0.35"/>
+        </Axles>
+        <Properties/>
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="Obstacle">
+      <Vehicle name="obstacle" vehicleCategory="car">
+        <BoundingBox><Center x="0" y="0" z="0.75"/><Dimensions width="1.9" length="4.6" height="1.5"/></BoundingBox>
+        <Performance maxSpeed="50" maxAcceleration="4" maxDeceleration="10"/>
+        <Axles>
+          <FrontAxle maxSteering="0.5" wheelDiameter="0.7" trackWidth="1.6" positionX="2.7" positionZ="0.35"/>
+          <RearAxle maxSteering="0" wheelDiameter="0.7" trackWidth="1.6" positionX="0" positionZ="0.35"/>
+        </Axles>
+        <Properties/>
+      </Vehicle>
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <Private entityRef="Obstacle">
+          <PrivateAction>
+            <TeleportAction>
+              <Position><RelativeLanePosition entityRef="Ego" dLane="0" ds="60" offset="0"/></Position>
+            </TeleportAction>
+          </PrivateAction>
+          <PrivateAction>
+            <LongitudinalAction>
+              <SpeedAction>
+                <SpeedActionDynamics dynamicsShape="step" value="0" dynamicsDimension="time"/>
+                <SpeedActionTarget><AbsoluteTargetSpeed value="0"/></SpeedActionTarget>
+              </SpeedAction>
+            </LongitudinalAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+    <Story name="StoppedStory">
+      <Act name="StoppedAct">
+        <ManeuverGroup name="StoppedGroup" maximumExecutionCount="1">
+          <Actors selectTriggeringEntities="false"><EntityRef entityRef="Obstacle"/></Actors>
+          <Maneuver name="StoppedManeuver">
+            <Event name="ObstacleStays" priority="overwrite" maximumExecutionCount="1">
+              <Action name="ObstacleAtRest">
+                <PrivateAction>
+                  <LongitudinalAction>
+                    <SpeedAction>
+                      <SpeedActionDynamics dynamicsShape="step" value="0" dynamicsDimension="time"/>
+                      <SpeedActionTarget><AbsoluteTargetSpeed value="0"/></SpeedActionTarget>
+                    </SpeedAction>
+                  </LongitudinalAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="ObstacleHold" delay="0" conditionEdge="rising">
+                    <ByValueCondition><SimulationTimeCondition value="2" rule="greaterThan"/></ByValueCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
+        </ManeuverGroup>
+        <StartTrigger>
+          <ConditionGroup>
+            <Condition name="StoppedActStart" delay="0" conditionEdge="none">
+              <ByValueCondition><SimulationTimeCondition value="0" rule="greaterThan"/></ByValueCondition>
+            </Condition>
+          </ConditionGroup>
+        </StartTrigger>
+      </Act>
+    </Story>
+    <StopTrigger>
+      <ConditionGroup>
+        <Condition name="End" delay="0" conditionEdge="rising">
+          <ByValueCondition><SimulationTimeCondition value="$Length" rule="greaterThan"/></ByValueCondition>
+        </Condition>
+      </ConditionGroup>
+    </StopTrigger>
+  </Storyboard>
+</OpenSCENARIO>

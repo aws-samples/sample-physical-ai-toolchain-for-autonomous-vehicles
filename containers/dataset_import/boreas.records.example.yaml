@@ -1,0 +1,47 @@
+# The source and licence records of the Boreas dataset (Boreas and Boreas Road Trip), for `pai data catalog import`
+# (docs/design/datasets.md D1).
+#
+# Each operator reads and accepts the licence for their own use (CC BY 4.0, https://registry.opendata.aws/boreas/).
+# The licence record holds its name, its URL and the texts that the import carries with the data (each clip's sidecar
+# and the run records). The repository decides nothing from it.
+#   1. Copy this file, and set allowed_regions.
+#   2. pai data catalog import <your copy>    (the plan; the operator adds --yes)
+#   3. pai data import boreas --scenes 2021-09-02-11-42-t0460    (the plan: a whole 20 s window
+#      <YYYY-MM-DD-HH-MM>-t<NNNN> of pins/datasets/boreas.json; without --scenes, EXAMPLES of adapter_boreas.py)
+# A record is written once. A changed text is a new licence record boreas-l002 with supersedes: boreas-l001.
+#
+# The provider blurred faces and licence plates (the dataset paper says so of the 2020-2021 sequences), and some plates
+# are missed. So the source is pii unredacted: with pai.toml [stages.anonymise] enabled = true, EgoBlur blurs all frames
+# (docs/design/datasets.md D3). CC BY does not license privacy or publicity rights: keep the removal path (the
+# notice's address, and an erasure of the source's clips). The drive IDs carry the provider's sequence names, which
+# hold the local start time.
+sources:
+  - source: boreas
+    licence: CC-BY-4.0 (catalog/licences/ holds the record)
+    pii: unredacted                  # the provider's blur misses some plates
+    private_places: false
+    drive_id_format: opaque          # drive IDs come from the scene IDs (D2), not this field
+    metadata_policy: date-only       # shared records hold the date of a scene; its exact UTC times stay in raw/
+    allowed_regions: [us-east-2]     # the Regions of your data lake and of the artifacts buckets that get its NCore
+
+licences:
+  - licence_record: boreas-l001      # <source>-l<NNN>: catalog/licences/boreas-l001.json
+    source: boreas
+    licence_id: CC-BY-4.0
+    url: https://creativecommons.org/licenses/by/4.0/
+    expires_days: null               # the licence has no term
+    attribution: >-
+      Boreas dataset (Boreas and Boreas Road Trip), University of Toronto Institute for Aerospace Studies, Autonomous
+      Space Robotics Lab (ASRL), https://www.boreas.utias.utoronto.ca, licensed under CC BY 4.0
+      (https://creativecommons.org/licenses/by/4.0/). Changes: the camera's PNG frames are re-encoded to H.264 video
+      and cut into 4 s clips; with the deployment's anonymisation on, faces and licence plates are blurred (EgoBlur).
+    notice: >-
+      If you have any privacy concerns, including to remove any personally identifiable information, please contact
+      us by sending an e-mail to boreas@robotics.utias.utoronto.ca
+    citation: >-
+      K. Burnett, D. J. Yoon, Y. Wu, A. Z. Li, H. Zhang, S. Lu, J. Qian, W.-K. Tseng, A. Lambert, K. Y. K. Leung,
+      A. P. Schoellig, T. D. Barfoot, "Boreas: A multi-season autonomous driving dataset", The International Journal of
+      Robotics Research 42(1-2):33-42, 2023, doi:10.1177/02783649231160195 (arXiv:2203.10168). For the Boreas Road
+      Trip sequences (2024-12 to 2025-09) also: D. Lisus, K. M. Papais, C. Le Gentil, E. Preston-Krebs, A. Lambert,
+      K. Y. K. Leung, T. D. Barfoot, "Boreas Road Trip: A Multi-Sensor Autonomous Driving Dataset on Challenging
+      Roads", arXiv:2602.16870, 2026.

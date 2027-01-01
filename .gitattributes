@@ -1,0 +1,9 @@
+# Every text file checks out with LF line endings, on every platform. The scripts, the vendored files with
+# sha256 pins and the files the stacks upload all run or get checked on Linux. Without this, a checkout with
+# core.autocrlf=true (the Git for Windows default) writes CRLF into the working tree: bash stops on the
+# `\r` of each bin/*.sh, and bin/pipeline-ui/SHA256SUMS fails for the three vendored scripts.
+* text=auto eol=lf
+
+# Binary, never converted
+*.png binary
+*.woff2 binary

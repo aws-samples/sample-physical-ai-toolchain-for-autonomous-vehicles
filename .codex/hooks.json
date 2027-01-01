@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$PWD\"; while [ \"$root\" != / ] && [ ! -e \"$root/.git\" ]; do root=${root%/*}; [ -n \"$root\" ] || root=/; done; if [ -f \"$root/.codex/hooks/agent_guard.py\" ]; then /usr/bin/python3 -I -S \"$root/.codex/hooks/agent_guard.py\" || printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Codex agent-guard adapter did not complete. Stop and ask the operator.\"}}'; else printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Codex agent-guard adapter was not found. Stop and ask the operator.\"}}'; fi",
+            "commandWindows": "powershell -NoProfile -Command \"$root=(Get-Location).Path; while ($root -and -not (Test-Path (Join-Path $root '.git'))) { $parent=Split-Path $root -Parent; if ($parent -eq $root) { $root=$null } else { $root=$parent } }; if ($root -and -not (Test-Path (Join-Path $root '.codex/hooks/agent_guard.py'))) { $root=$null }; $python=Get-Command py -CommandType Application -All | Where-Object { -not $_.Source.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1; if ($root -and $python) { & $python.Source -3 -I -S (Join-Path $root '.codex/hooks/agent_guard.py'); if ($LASTEXITCODE -ne 0) { Write-Output '{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PreToolUse\\\",\\\"permissionDecision\\\":\\\"deny\\\",\\\"permissionDecisionReason\\\":\\\"Codex agent-guard adapter did not complete. Stop and ask the operator.\\\"}}' } } elseif ($root) { Write-Output '{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PreToolUse\\\",\\\"permissionDecision\\\":\\\"deny\\\",\\\"permissionDecisionReason\\\":\\\"An external Python launcher was not found. Stop and ask the operator.\\\"}}' } else { Write-Output '{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PreToolUse\\\",\\\"permissionDecision\\\":\\\"deny\\\",\\\"permissionDecisionReason\\\":\\\"Codex agent-guard adapter was not found. Stop and ask the operator.\\\"}}' }\"",
+            "timeout": 10,
+            "statusMessage": "Checking the repository agent guard"
+          }
+        ]
+      }
+    ]
+  }
+}

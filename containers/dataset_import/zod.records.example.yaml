@@ -1,0 +1,39 @@
+# The source and licence records of the Zenseact Open Dataset (ZOD) Sequences, for `pai data catalog import`
+# (docs/design/datasets.md D1).
+#
+# Each operator reads and accepts the ZOD licence for their own use (https://zod.zenseact.com/license/). The licence
+# record holds its name, its URL and the texts that the import carries with the data (each clip's sidecar and the run
+# records). The repository decides nothing from it.
+#   1. Copy this file, and set allowed_regions.
+#   2. pai data catalog import <your copy>    (the plan; the operator adds --yes)
+# A record is written once. A changed text is a new licence record zod-l002 with supersedes: zod-l001.
+#
+# Zenseact's statement of intent, outside the notice (not a licence term): "The purpose of Zenseact is to save lives in
+# road traffic. We encourage use of this dataset with the intention of avoiding losses in road traffic. ZOD is not
+# intended for military use." CC licences do not license privacy or publicity rights: keep the removal path
+# (privacy@zenseact.com, and an erasure of the source's clips).
+sources:
+  - source: zod
+    licence: CC-BY-SA-4.0 (catalog/licences/ holds the record)
+    pii: redacted                    # Zenseact blurs faces and plates in Sequences (a vendor's automated blur)
+    private_places: false
+    drive_id_format: opaque          # drive IDs come from the scene IDs (D2), not this field
+    metadata_policy: date-only       # shared records hold the date of a sequence; its exact UTC times stay in raw/
+    allowed_regions: [us-east-2]     # the Regions of your data lake and of the artifacts buckets that get its NCore
+
+licences:
+  - licence_record: zod-l001         # <source>-l<NNN>: catalog/licences/zod-l001.json
+    source: zod
+    licence_id: CC-BY-SA-4.0
+    url: https://zod.zenseact.com/license/
+    expires_days: null               # the licence has no term
+    attribution: >-
+      Zenseact Open Dataset (ZOD), https://zod.zenseact.com, © 2022 Zenseact AB, licensed under CC BY-SA 4.0
+      (https://creativecommons.org/licenses/by-sa/4.0/).
+    notice: >-
+      For this dataset, Zenseact AB has taken all reasonable measures to remove all personally identifiable
+      information, including faces and license plates. To the extent that you like to request removal of specific
+      images from the dataset, please contact privacy@zenseact.com.
+    citation: >-
+      M. Alibeigi et al., "Zenseact Open Dataset: A large-scale and diverse multimodal dataset for autonomous
+      driving", ICCV 2023 (arXiv:2305.02008).

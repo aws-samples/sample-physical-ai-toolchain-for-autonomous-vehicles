@@ -1,0 +1,10 @@
+{
+  "name": "fog_morning",
+  "mode": "auto",
+  "description": "Early morning, dense fog, damp road",
+  "properties": {"time_of_day": "early morning", "weather": "dense fog", "road_surface": "damp asphalt"},
+  "seed": 1,
+  "negative_prompt_drop": [
+    "Dense fog or heavy rain and road spray severely obscure nearby vehicles and lane markings, while persistent water films on the lens conceal large portions of the scene."
+  ]
+}

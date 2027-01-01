@@ -1,0 +1,6 @@
+# The venv of the NCore SDK (scripts/run_annotation.sh, colmap_to_ncore.sh, ncore_clip.sh; separate from the Cosmos and
+# AlpaSim environments. It only reads, so torch is the CPU wheel of ncore-torch). pillow is the same version that
+# log_replay.sh and run_cosmos3.sh add
+nvidia-ncore==19.9.4
+numpy==1.26.4
+pillow==13.0.0

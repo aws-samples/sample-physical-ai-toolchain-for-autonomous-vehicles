@@ -1,0 +1,19 @@
+name: "@pai-auto/review"
+description: Search our clip index (search query) and this desktop's CDS, filter by tags, generate Transfer variants of selected clips and load them, load autolabel runs and overlay videos, review auto-labels in the desktop CVAT, evaluate them and rank clips with FiftyOne Brain
+version: 0.1.0
+fiftyone:
+  version: ">=1.13.0"
+operators:
+  - pai_search
+  - pai_search_load
+  - pai_cds_search
+  - pai_tag_filter
+  - pai_load_autolabel
+  - pai_render_overlays
+  - pai_generate_variants
+  - pai_load_variants
+  - pai_load_videos
+  - pai_cvat_review
+  - pai_cvat_load
+  - pai_evaluate
+  - pai_brain

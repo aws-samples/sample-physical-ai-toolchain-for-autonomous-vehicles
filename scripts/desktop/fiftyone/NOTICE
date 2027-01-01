@@ -1,0 +1,13 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- FiftyOne review tools on the desktop (scripts/desktop/fiftyone/,
+scripts/desktop/lib/fo_dataset.py, scripts/desktop/bin/pai-fiftyone)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- FiftyOne (https://github.com/voxel51/fiftyone)
+  PyPI fiftyone, Apache License 2.0 -- pip-installed at run time by pai-install fiftyone (version pinned there; not vendored);
+  the plugin uses its public operator and dataset APIs
+
+Datasets built from NVIDIA PhysicalAI-AV clips are derived from a gated dataset (NVIDIA
+Autonomous Vehicle Dataset License): they stay on the desktop (local EBS) and are not
+exported or shared.

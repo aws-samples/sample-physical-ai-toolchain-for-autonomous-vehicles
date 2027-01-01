@@ -1,0 +1,70 @@
+# pins/ci.toml: the tools that only the CI workflows (.github/workflows/), make bootstrap (tools/bootstrap.py) and the
+# other tools/ of the checkout download, the Python version of both, and the hash lock that the workflows install. The format is that of pins.toml.
+# stacks/pins.py reads them as records (pai pins list|show|outdated|check), and the workflows read them with
+# python3 stacks/pins.py ci.env. They are not in pins.env and not in its PIN_SOURCE_SHA256: a change here reaches no
+# runner and needs no deploy. How to change a value: docs/pinned-dependencies.md
+
+[tool]
+# gitleaks in the secrets scan of .github/workflows/secrets.yml (gitleaks_<version>_linux_x64.tar.gz of
+# github.com/gitleaks/gitleaks; the sha256 is the value in the gitleaks_<version>_checksums.txt of the release)
+GITLEAKS_VERSION = "8.30.1"
+GITLEAKS_SHA256 = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+# Trivy in the vulnerability scan of .github/workflows/vulns.yml and .gitlab-ci.yml (tools/vuln_scan.py): the
+# trivy_<version>_Linux-64bit.tar.gz of github.com/aquasecurity/trivy; the sha256 is the value in the
+# trivy_<version>_checksums.txt of the release. The scanner reads the whole checkout: before a move, read the release
+# notes and take a release at least a week old
+TRIVY_VERSION = "0.76.2"
+TRIVY_SHA256 = "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+# Node.js of the CI jobs that synthesize app.py, for jsii: actions/setup-node installs CI_NODE_VERSION in the test,
+# nag and image-smoke workflows, and the test job of .gitlab-ci.yml writes the node binary of
+# node-v<version>-linux-<x64|arm64>.tar.gz of nodejs.org/dist only after its archive matches its sha256 here
+# (tools/fetch_node.py). The sha256 values are those of the release's SHASUMS256.txt. A release of the 22 LTS line,
+# which jsii supports: jsii prints an end-of-life warning for a line that it no longer supports, so move to the next
+# LTS line before 22 ends (the release tables of jsii and of nodejs.org). The operator's floor is CDK_CLI_NODE_FLOOR
+# below, the desktop's Node.js NODE_VERSION of pins.toml
+CI_NODE_VERSION = "22.23.5"
+CI_NODE_SHA256_LINUX_X64 = "c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1"
+CI_NODE_SHA256_LINUX_ARM64 = "8bd3dc69eee8f3f226315a80d7d1d4faccf217a4c8fae500168ac2e38f3bdba3"
+# make bootstrap (tools/bootstrap.py) on the operator's computer: the sha256 of the uv release archive
+# uv-<target>.tar.gz of UV_VERSION (pins/pins.toml) for each target other than x86_64-unknown-linux-gnu, whose pin is
+# UV_SHA256 of pins.toml. Each value is the one in the <archive>.sha256 file of the release. Change them together with
+# UV_VERSION
+UV_SHA256_AARCH64_UNKNOWN_LINUX_GNU = "94500fb064ae3c971a873cba64d94694c50677e0a4dbf78735c80509e7429919"
+UV_SHA256_X86_64_APPLE_DARWIN = "c4c4de482da9ccdd076dc4fb5cfe7b740609029385c72f58606be3153602387d"
+UV_SHA256_AARCH64_APPLE_DARWIN = "61c04acc52a33ef0f331e494bdfbedcdb6c26c6970c022ed3699e5860f8930e3"
+# The Cloudscape theme of the pipeline UI: tools/cloudscape_theme.py downloads these npm tarballs
+# (registry.npmjs.org/<package>/-/<name>-<version>.tgz; the sha256 is that of the .tgz) and writes
+# bin/pipeline-ui/themes/cloudscape-tokens.css (the design tokens) and the Open Sans fonts (the global styles). Change a
+# version and its sha256 together, run the tool, then review git diff bin/pipeline-ui (docs/pipeline-ui.md "Themes")
+CLOUDSCAPE_DESIGN_TOKENS_VERSION = "3.0.119"
+CLOUDSCAPE_DESIGN_TOKENS_SHA256 = "a71895b6c8a0e5f62a70b3969c4e8398d583a9568b83a544579b9be051bd7a48"
+CLOUDSCAPE_GLOBAL_STYLES_VERSION = "1.0.72"
+CLOUDSCAPE_GLOBAL_STYLES_SHA256 = "2544913edab01735414143e23a596344da65f42733ca3129b0a1d3ac2b890510"
+
+[git]
+# The rules of the pre-commit Semgrep hook: the python/lang/security folder of semgrep-rules at this commit (the same
+# folder as the registry's python.lang.security). tools/semgrep_rules.py fetches it once into .semgrep-rules/, so a
+# commit needs no network afterwards. Move it with `pai pins outdated --kind git`, then pre-commit run --all-files
+SEMGREP_RULES_REF = { value = "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2", repo = "https://github.com/semgrep/semgrep-rules.git" }
+
+[other]
+# The oldest Node.js major version that make prerequisites and make bootstrap accept: the oldest line that jsii and the
+# AWS SDK for JavaScript of the CDK CLI support, because both print a warning on an older one. The engines field (node)
+# of the pinned aws-cdk can be lower or higher: tools/bootstrap.py reads it after the install, and takes the higher one
+CDK_CLI_NODE_FLOOR = "22"
+# The CPython release of the .venv that make bootstrap makes (uv venv --python <it>, a uv-managed build) and of the
+# CI workflows: lint and nag read it from ci.env, and the test job runs it next to the floor of requires-python in
+# pyproject.toml. The repository's own environments use this CPython where their packages allow it
+# (docs/pinned-dependencies.md). To move it: `uv python list <X.Y> --only-downloads` with the pinned uv (UV_VERSION)
+# lists the releases that uv can install; take the newest of a version in bugfix support
+# (devguide.python.org/versions) that passes make test. The matrix of .github/workflows/test.yml holds the same value
+# (tests/test_dependabot.py), and scripts/desktop_setup.sh makes the desktop's .venv with its minor version
+PYTHON_VERSION = "3.14.6"
+
+[lock]
+# The test, lint and nag workflows install the development environment from this lock with --require-hashes and
+# wheels only: requirements-dev.txt (with requirements.txt) and the CLI's dependencies of pyproject.toml, for
+# CPython 3.12 and newer on every platform (universal), so one lock serves both Pythons of the test matrix.
+# Dependabot's "/" block moves its lines with their hashes, in the same pull request as requirements-dev.txt;
+# tests/test_dependabot.py fails when a line of the inputs no longer matches the lock
+DEV_REQUIREMENTS_LOCK = { value = "requirements-dev-lock.txt", input = "requirements-dev.txt", command = "uv pip compile requirements-dev.txt pyproject.toml --universal --python-version 3.12 --generate-hashes --index-url https://pypi.org/simple --no-config -o requirements-dev-lock.txt" }

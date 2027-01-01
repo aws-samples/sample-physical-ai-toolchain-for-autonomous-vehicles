@@ -1,0 +1,100 @@
+#!/bin/bash
+# =============================================================================
+# pai-sfn: show the executions of PhysicalAiAutoOrchestration ([stages.orchestration] enabled = true). Read-only.
+#
+#   pai-sfn [ls] [N]                 the newest N executions (default 5) of each state machine
+#   pai-sfn show <execution ARN | name>        status, input, error and the last state entered
+#   pai-sfn history <execution ARN | name> [N] the last N events (default 25): type and state name
+#   pai-sfn url [<execution ARN | name>]       the console URL (none = the state machine list). --open opens a browser
+# Start: the CLI's pipeline run / pipeline improve / launch <stage> (bin/pipeline-run.sh; pai-run <command> here).
+# Needs PhysicalAiAutoDesktop with [tools.desktop] trigger = true and [stages.orchestration] enabled = true.
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+NS=/pai-auto
+# Must match bin/pipeline-run.sh status (tests/test_desktop_tools.py compares them).
+KEYS="loop transfer improve-loop transfer-stage nurec-stage nurec-render-stage nurec-serve-stage alpasim-stage alpagym-stage alpasim-env-stage curate-stage autolabel-stage annotation-stage autolabel-train-stage transfer-mv-stage cosmos3-stage cosmos3-wsm-stage cosmos3-auto-stage cosmos3-caption-stage cosmos3-transfer-stage alpamayo-export-stage rollout-judge-stage"
+denied() { grep -qE 'AccessDenied|not authorized|UnauthorizedOperation' <<<"$1"; }
+die() { echo "pai-sfn: $*" >&2; exit 1; }
+NAME_RE='^[A-Za-z0-9_.-]{1,80}$'
+ARN_RE='^arn:aws[a-z-]*:states:[a-z0-9-]+:[0-9]{12}:execution:[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$'
+
+machines() {   # one ARN per line
+  # Only ParameterNotFound means not deployed. Other errors (permissions, credentials, region) stop.
+  local k v err
+  for k in $KEYS; do
+    if ! v=$(aws ssm get-parameter --name "$NS/orchestration/$k-state-machine-arn" --query Parameter.Value \
+        --output text 2>&1); then
+      grep -q ParameterNotFound <<<"$v" && continue
+      err=$(tr '\n' ' ' <<<"$v" | cut -c1-200)
+      die "cannot read SSM $NS/orchestration/$k-state-machine-arn: $err"
+    fi
+    [[ "$v" == arn:*:states:*:stateMachine:* ]] && echo "$v"
+  done
+  return 0
+}
+
+# A name does not tell its machine, so try each machine.
+resolve() {   # <arn | name>
+  local x="${1:?execution ARN or name}" sm a
+  if [[ "$x" =~ $ARN_RE ]]; then echo "$x"; return 0; fi
+  [[ "$x" =~ $NAME_RE ]] || die "not an execution ARN or name: $x"
+  SMS=$(machines) || exit 1
+  for sm in $SMS; do
+    a="${sm/:stateMachine:/:execution:}:$x"
+    aws stepfunctions describe-execution --execution-arn "$a" --query executionArn --output text >/dev/null 2>&1 \
+      && { echo "$a"; return 0; }
+  done
+  die "no execution named $x (pai-sfn ls)"
+}
+
+console_url() {   # [<execution arn>]
+  local r="${REGION:-${AWS_REGION:-${AWS_DEFAULT_REGION:-}}}"
+  if [ -n "${1:-}" ]; then
+    r=$(cut -d: -f4 <<<"$1")
+    echo "https://$r.console.aws.amazon.com/states/home?region=$r#/v2/executions/details/$1"
+  else
+    [ -n "$r" ] || die "no region (REGION)"
+    echo "https://$r.console.aws.amazon.com/states/home?region=$r#/statemachines"
+  fi
+}
+
+cmd="${1:-ls}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  ls)
+    N="${1:-5}"; [[ "$N" =~ ^[1-9][0-9]?$ ]] || die "N must be 1-99"
+    SMS=$(machines) || exit 1
+    [ -n "$SMS" ] || { echo "(no state machines: [stages.orchestration] enabled = true in pai.toml, then pai infra deploy PhysicalAiAutoOrchestration)"; exit 0; }
+    for sm in $SMS; do
+      echo "== ${sm##*:}"
+      OUT=$(aws stepfunctions list-executions --state-machine-arn "$sm" --max-items "$N" \
+        --query 'executions[].[name,status,startDate,stopDate]' --output text 2>&1)
+      if denied "$OUT"; then echo "(no permission: deploy PhysicalAiAutoDesktop with [tools.desktop] trigger = true and [stages.orchestration] enabled = true)"
+      else echo "${OUT:-(no executions)}" | grep -v '^None$'; fi
+    done ;;
+  show)
+    A=$(resolve "${1:-}") || exit 1
+    aws stepfunctions describe-execution --execution-arn "$A" \
+      --query '{name:name,status:status,start:startDate,stop:stopDate,input:input,error:error,cause:cause}' --output yaml \
+      || exit 1
+    # For a failed run, the state before the failure.
+    aws stepfunctions get-execution-history --execution-arn "$A" --reverse-order --max-items 50 --output json 2>/dev/null \
+      | jq -r '[.events[] | select(.type | test("StateEntered$"))][0].stateEnteredEventDetails.name // empty
+               | select(. != "") | "last state entered: \(.)"'
+    echo "console: $(console_url "$A")" ;;
+  history)
+    A=$(resolve "${1:-}") || exit 1
+    N="${2:-25}"; [[ "$N" =~ ^[1-9][0-9]{0,2}$ ]] || die "N must be 1-999"
+    aws stepfunctions get-execution-history --execution-arn "$A" --reverse-order --max-items "$N" --output json \
+      | jq -r '.events | reverse[] | [.timestamp, .type,
+               (.stateEnteredEventDetails.name // .stateExitedEventDetails.name // ""),
+               ((.taskFailedEventDetails.error // .executionFailedEventDetails.error // "") | tostring)] | @tsv' ;;
+  url)
+    OPEN=0; [ "${1:-}" = --open ] && { OPEN=1; shift; }
+    if [ -n "${1:-}" ]; then U=$(console_url "$(resolve "$1")") || exit 1; else U=$(console_url) || exit 1; fi
+    echo "$U"
+    if [ "$OPEN" = 1 ]; then xdg-open "$U" >/dev/null 2>&1 & fi ;;
+  -h|--help|help) sed -n '3,9p' "$0" ;;
+  *) sed -n '3,9p' "$0"; exit 1 ;;
+esac

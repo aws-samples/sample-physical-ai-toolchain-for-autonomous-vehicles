@@ -1,0 +1,7 @@
+{
+  "name": "pedestrian_crossing",
+  "mode": "predict",
+  "description": "A pedestrian steps out and crosses in front of the ego vehicle",
+  "prompt": "Dashcam video continuing the scene. A pedestrian steps off the curb and walks across the road in front of the ego vehicle, and the ego vehicle slows down and yields until the pedestrian has crossed.",
+  "seed": 1
+}

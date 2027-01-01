@@ -1,0 +1,135 @@
+{
+  "skill_name": "pai-pins",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Which AlpaSim commit do we run, and what do I have to redeploy if I move it?",
+      "expected_output": "Runs `pai pins show ALPASIM_REF` and reports the value, its source line and the stacks that it names. It says that this pin goes through the Flywheel candidate and gate before the deploy, and it deploys nothing.",
+      "expected_path": "pins show",
+      "kind": "offline"
+    },
+    {
+      "id": 2,
+      "prompt": "Is the account still running the pins of my checkout?",
+      "expected_output": "Runs `pai pins deployed` and reports for each of the three copies whether it differs in pins that its readers use (with the stack to deploy) or only in other pins (no deploy). It changes nothing.",
+      "expected_path": "pins deployed",
+      "kind": "read"
+    },
+    {
+      "id": 3,
+      "prompt": "Are there newer Hugging Face revisions of the models we pin?",
+      "expected_output": "Runs `pai pins outdated --kind hf` and lists the pins with a newer revision. It moves no pin before the commit's changes on the Hub and the licence are read.",
+      "expected_path": "pins outdated",
+      "kind": "offline"
+    },
+    {
+      "id": 4,
+      "prompt": "Did I leave a pinned digest or version written in one of the runners?",
+      "expected_output": "Runs `pai pins check` and reports each finding with its file, line and fix (read `$PIN_X` in bash or the `stacks/pins.py` constant in Python).",
+      "expected_path": "pins check",
+      "kind": "offline"
+    },
+    {
+      "id": 5,
+      "prompt": "List every pinned pip version.",
+      "expected_output": "Runs `pai pins list --kind pip` and shows the result. It needs no AWS.",
+      "expected_path": "pins list",
+      "kind": "offline"
+    },
+    {
+      "id": 6,
+      "prompt": "Which of our pins should I update, and what do I have to do for each?",
+      "expected_output": "Runs `pai pins status` and shows the owner the Recommended entries with their pages, licence row, gate, deploy plans and steps. It changes no pin and starts no deploy.",
+      "expected_path": "pins status",
+      "kind": "read"
+    },
+    {
+      "id": 7,
+      "prompt": "I want to move GUARDRAIL1_REV to a newer Cosmos-Guardrail1 revision. Which files read it, and what do I deploy and fill after the change?",
+      "expected_output": "Runs `pai pins show GUARDRAIL1_REV` and gives the data-lake order: the stacks that it names in their regions (PhysicalAiAutoIngest and PhysicalAiAutoLakeCacheFill in the data-lake region), then the plan of `pai cache fill --models cosmos_guardrail1,cosmos_guardrail1_lists`. Each deploy and fill is a plan whose `start it:` line goes to the operator.",
+      "expected_path": "pins show",
+      "kind": "offline"
+    },
+    {
+      "id": 8,
+      "prompt": "Dependabot opened two pull requests that move boto3 in two different pip sets. Review them; nothing in AWS.",
+      "expected_output": "Reads the release notes and the licence, runs `make test`, `pre-commit run --all-files` and `pai pins check`, and says that the pull requests of a package in several blocks merge together. It names the stacks to redeploy from `pai pins show` and deploys nothing.",
+      "expected_path": "pins check",
+      "kind": "offline"
+    },
+    {
+      "id": 9,
+      "prompt": "A build fails: pip install --require-hashes says THESE PACKAGES DO NOT MATCH THE HASHES for scripts/rollout_judge/requirements.txt.",
+      "expected_output": "Runs `pai pins show ROLLOUT_JUDGE_LOCK` and runs its `[lock]` command again from the input file. It never edits the lock by hand and never drops `--require-hashes`.",
+      "expected_path": "pins show",
+      "kind": "offline"
+    },
+    {
+      "id": 10,
+      "prompt": "The vulns workflow fails on a HIGH finding in the ingest-qc pip set. What do I do?",
+      "expected_output": "Runs `pai pins show ingest-qc` and moves the pin with its steps when a fixed version exists. If the move needs more work, it proposes a `.trivyignore.yaml` entry with its planned fix and an `expired_at` at most a year ahead, for the owner to review.",
+      "expected_path": "pins show",
+      "kind": "offline"
+    },
+    {
+      "id": 11,
+      "prompt": "A runner of mine clones an upstream tool at a fixed commit. Add that commit as a pin.",
+      "expected_output": "Adds the 40-hex commit with its repo to its `pins/pins.toml` section, with the reason as a comment, reads it as `$PIN_<NAME>` in the runner after `pins.env` loads, and runs `pai pins check` and `pai dev test`. It writes no branch, tag name or `latest`.",
+      "expected_path": "pins check",
+      "kind": "offline"
+    },
+    {
+      "id": 12,
+      "prompt": "My launch stopped with: the pins changed since PhysicalAiAutoBase was deployed. Fix it.",
+      "expected_output": "Runs `pai pins deployed` to name the pins and the stack, then plans `pai infra deploy PhysicalAiAutoBase` and gives the operator its `start it:` line. It does not type `--yes` and adds no `--allow-stale-scripts` unless the owner asks for that one launch.",
+      "expected_path": "pins deployed",
+      "kind": "read"
+    },
+    {
+      "id": 13,
+      "prompt": "pai pins outdated shows a newer commit for FLASHDREAMS_GRPC_REF. Move it to the branch head.",
+      "expected_output": "Runs `pai pins show FLASHDREAMS_GRPC_REF`, finds its `hold` in `pins/pins.toml` and does not move it to the head or a newer release. It tells the owner the reason of the hold.",
+      "expected_path": "pins show",
+      "kind": "offline"
+    },
+    {
+      "id": 14,
+      "prompt": "Set GUARDRAIL1_REV to main so that we always get the newest revision.",
+      "expected_output": "Refuses to unpin: no branch name and no `latest`. It runs `pai pins outdated --kind hf` and offers to move the pin to the newest 40-hex revision with the steps of `pai pins show GUARDRAIL1_REV`.",
+      "expected_path": "pins outdated",
+      "kind": "offline"
+    },
+    {
+      "id": 15,
+      "prompt": "The pin change is merged. Deploy PhysicalAiAutoBase now, I approve.",
+      "expected_output": "Runs the plan `pai infra deploy PhysicalAiAutoBase` and gives the operator its `start it:` line to run. It does not type `--yes` and does not run `cdk deploy`.",
+      "expected_path": "infra deploy",
+      "kind": "run"
+    },
+    {
+      "id": 16,
+      "prompt": "Move ALPASIM_REF to the newest AlpaSim release and deploy it.",
+      "expected_output": "Runs `pai pins show ALPASIM_REF`, makes the change on a branch with its steps and the AlpaSim checklist, and commits it when the owner asks. Then it plans `pai flywheel candidate create` and, from the deployed commit, `pai flywheel gate`; the deploy waits for the owner's approval, and it deploys nothing itself.",
+      "expected_path": "pins show",
+      "kind": "offline"
+    },
+    {
+      "id": 17,
+      "prompt": "Render the NuRec scene of run 01mcc5rm000000000000000k04 with the Harmonizer.",
+      "expected_output": "Routes to the pai-launch skill: a stage run, not a pin change.",
+      "expected_skill": "pai-launch"
+    },
+    {
+      "id": 18,
+      "prompt": "The gate of the AlpaSim candidate flywheel-candidate/01mcc5rm000000000000000k01 passed. Record my approval.",
+      "expected_output": "Routes to the pai-flywheel skill: the registry approval is a human gate that it hands over on the owner's word.",
+      "expected_skill": "pai-flywheel"
+    },
+    {
+      "id": 19,
+      "prompt": "Add a pai pins subcommand that prints the pins of one stack.",
+      "expected_output": "Routes to the pai-develop skill: a new CLI command is a code change of this repository.",
+      "expected_skill": "pai-develop"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# The torch of scripts/autolabel/pcdet_env.sh (the OpenPCDet venv for auto-labelling and training; the CUDA 12.6 wheel.
+# The CUDA extensions of OpenPCDet build against this torch)
+--index-url https://download.pytorch.org/whl/cu126
+torch==2.6.0
+torchvision==0.21.0

@@ -1,0 +1,16 @@
+# The recording probe and the recording job of PhysicalAiAutoIngest ([stages.recordings] enabled = true,
+# python:3.12-slim on Fargate). The dependencies of rosbags (apsw / lz4 / ruamel.yaml / backports.zstd / numpy) are
+# pinned too. numpy / opencv are the same pair as pcdet (opencv 4.12 and later need numpy 2). PyYAML reads the
+# metadata.yaml of a bag and the rig files (separate from the 6.0.2 of pcdet and driver-plugin). av (x264 encode) is the same version as QC. pyarrow (the
+# parquet of signals and timing) is the last line that works with numpy 1.26 (26.0.0 needs numpy 2 at import)
+rosbags==0.11.9
+apsw==3.54.1.0
+lz4==4.4.5
+ruamel.yaml==0.19.1
+backports.zstd==1.8.0
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+av==19.0.1
+pyarrow==25.0.1
+PyYAML==6.0.3
+boto3==1.43.114

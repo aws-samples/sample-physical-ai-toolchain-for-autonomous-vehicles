@@ -1,0 +1,49 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- local pipeline console (bin/pipeline-ui/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- Chart.js (https://github.com/chartjs/Chart.js)
+  MIT License (licence checked on npm chart.js 4.6.1, 2026-10-30) --
+  vendor/chart.umd.min.js, unmodified; licence in vendor/LICENSE-chart.js.md
+
+- @kurkle/color (https://github.com/kurkle/color)
+  MIT License (licence checked on npm @kurkle/color 0.3.2, 2026-11-16) -- bundled inside
+  vendor/chart.umd.min.js (its banner names v0.3.2); licence in vendor/LICENSE-kurkle-color.md
+
+- Cytoscape.js (https://github.com/cytoscape/cytoscape.js)
+  MIT License (licence checked on npm cytoscape 3.34.4, 2026-10-30) --
+  vendor/cytoscape.min.js, unmodified; licence in vendor/LICENSE-cytoscape.txt
+
+- cytoscape.js-dagre (https://github.com/cytoscape/cytoscape.js-dagre)
+  MIT License (licence checked on npm cytoscape-dagre 4.0.1, 2026-10-30) --
+  vendor/cytoscape-dagre.min.js, unmodified: the dist file of npm 4.0.1 (sha256 in SHA256SUMS,
+  checked against the npm tarball 2026-11-16), whose own banner still says 4.0.0; licence in
+  vendor/LICENSE-cytoscape-dagre.txt
+
+- dagre and graphlib (https://github.com/dagrejs/dagre)
+  MIT License (licence checked on npm @dagrejs/dagre 3.1.3 and @dagrejs/graphlib 4.0.7,
+  2026-10-30) -- bundled inside vendor/cytoscape-dagre.min.js; licence in
+  vendor/LICENSE-dagre.txt. The comment "For license information please see
+  dagre.esm.js.LEGAL.txt" in that file names the legal-comments file of dagre's own build
+  (npm @dagrejs/dagre dist/), which holds this same dagre licence
+
+- IBM Plex (https://github.com/IBM/plex)
+  SIL Open Font License 1.1 (licence checked on npm @fontsource/ibm-plex-sans and
+  @fontsource/ibm-plex-mono 5.3.0, 2026-10-30) -- fonts/*.woff2, the Latin subsets as
+  Fontsource publishes them, unmodified; licence in fonts/LICENSE-ibm-plex.txt (the instrument theme)
+
+- Cloudscape Design System (https://github.com/cloudscape-design)
+  Apache License 2.0, Copyright Amazon.com, Inc. or its affiliates (licence checked on npm
+  @cloudscape-design/design-tokens 3.0.119, 2026-11-21) -- themes/cloudscape-tokens.css holds token values of
+  index-visual-refresh.json of the design tokens, written by tools/cloudscape_theme.py from the tarball that
+  pins/ci.toml pins; licence in themes/LICENSE-cloudscape.txt
+
+- Open Sans (https://github.com/googlefonts/opensans)
+  SIL Open Font License 1.1, Copyright 2020 The Open Sans Project Authors (licence checked in the fonts' own
+  name table, Version 3.000, licence URL http://scripts.sil.org/OFL, 2026-11-21) -- fonts/open-sans-*.woff2,
+  the faces of npm @cloudscape-design/global-styles 1.0.72 (fonts.css), decoded from their data: URLs,
+  unmodified, by tools/cloudscape_theme.py. That package is Apache-2.0 and its fonts.css banner still names
+  Apache-2.0; the fonts themselves carry the OFL. Licence in fonts/LICENSE-open-sans.txt
+
+SHA256SUMS pins every bundled file (tests/test_pipeline_ui.py).

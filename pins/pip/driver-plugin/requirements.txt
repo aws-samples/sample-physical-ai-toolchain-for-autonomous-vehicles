@@ -1,0 +1,3 @@
+# uv run --with of scripts/driver_plugin.sh and scripts/run_alpasim.sh (PyYAML reads driver/*.yaml, the compose files
+# and base_config.yaml in the venv of the wizard)
+pyyaml==6.0.2

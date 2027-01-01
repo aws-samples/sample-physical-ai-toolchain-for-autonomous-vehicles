@@ -1,0 +1,201 @@
+# Static checks before each commit and in .github/workflows/lint.yml. Each `rev` is a release tag's commit with
+# `# frozen: <tag>`, so Dependabot moves both (docs/pinned-dependencies.md). The local hook imports the checkout's CLI:
+# run pre-commit where `pip install -r requirements-dev.txt -e .` installed it.
+minimum_pre_commit_version: "4.4.0"
+# commit-msg and pre-push are for the commit identity check. Every other hook runs at pre-commit only: default_stages
+# covers a manifest that names no stage, and `stages: [pre-commit]` one that adds pre-push
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+# No global exclude: the safety and syntax checks read every file. Only the fixers skip the files that must stay byte
+# for byte, each with its own copy of the list
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        stages: [pre-commit]
+        args: [--markdown-linebreak-ext=md]
+        exclude: |
+          (?x)^(
+            tests/snapshots/.*|
+            bin/pipeline-ui/(vendor|fonts)/.*|
+            bin/pipeline-ui/SHA256SUMS|
+            scripts/patches/.*\.patch|
+            requirements-dev-lock\.txt|
+            containers/search_runtime/requirements\.txt|
+            scripts/alpamayo_export/export-requirements\.txt|
+            scripts/cosmos3/(wsm-requirements\.txt|wsm-requirements\.uv\.toml|framework-interface\.json)|
+            scripts/nurec_render/harmonizer(-build)?-requirements\.txt|
+            .*\.(png|jpe?g|gif|svg|woff2?|ttf|drawio)
+          )$
+      - id: end-of-file-fixer
+        stages: [pre-commit]
+        exclude: |
+          (?x)^(
+            tests/snapshots/.*|
+            bin/pipeline-ui/(vendor|fonts)/.*|
+            bin/pipeline-ui/SHA256SUMS|
+            scripts/patches/.*\.patch|
+            requirements-dev-lock\.txt|
+            containers/search_runtime/requirements\.txt|
+            scripts/alpamayo_export/export-requirements\.txt|
+            scripts/cosmos3/(wsm-requirements\.txt|wsm-requirements\.uv\.toml|framework-interface\.json)|
+            scripts/nurec_render/harmonizer(-build)?-requirements\.txt|
+            .*\.(png|jpe?g|gif|svg|woff2?|ttf|drawio)
+          )$
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      # Every file: --all-files in the lint workflow adds none. The excluded files are large by design (docs/AGENTS.md)
+      - id: check-added-large-files
+        stages: [pre-commit]
+        args: [--enforce-all]
+        exclude: ^(CHANGELOG\.md|docs/images/(pipeline\.gif|architecture(-data-lake|-gpu|-dark|-overview|-loop|-simple)?\.png))$
+      - id: detect-private-key
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: |
+          (?x)^(
+            tests/snapshots/.*|
+            bin/pipeline-ui/(vendor|fonts)/.*|
+            bin/pipeline-ui/SHA256SUMS|
+            scripts/patches/.*\.patch|
+            requirements-dev-lock\.txt|
+            containers/search_runtime/requirements\.txt|
+            scripts/alpamayo_export/export-requirements\.txt|
+            scripts/cosmos3/(wsm-requirements\.txt|wsm-requirements\.uv\.toml|framework-interface\.json)|
+            scripts/nurec_render/harmonizer(-build)?-requirements\.txt|
+            .*\.(png|jpe?g|gif|svg|woff2?|ttf|drawio)
+          )$
+  # The lint rules are [tool.ruff.lint] in pyproject.toml, with the flake8-bandit (S) rules of the Bandit tests below,
+  # so the fast check names the line first. --fix applies ruff's safe fixes only: `unfixable` keeps the S rules out
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
+    rev: c0f278f1254ccc8fb09676bcdb8d847e7db493e5  # frozen: v0.17.4
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  # Errors only: the scripts keep their style, and their own `# shellcheck disable=` lines say why
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
+    rev: 745eface02aef23e168a8afb6b5737818efbea95  # frozen: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        args: [--severity=error]
+  # actionlint-py's build downloads the actionlint release and checks its sha256
+  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+    # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
+    rev: 357f7eec6dec49bf7693dc0dbec30212226d5492  # frozen: v1.7.12.25
+    hooks:
+      - id: actionlint
+  # The security scans: Bandit, Semgrep and Checkov, on the files of the commit (every file in the lint workflow),
+  # tests/ included. A finding is fixed in the code. Only a site that cannot change keeps
+  # the scanner's marker on its line with the reason (`# nosec B<id>  # <reason>`, `# nosemgrep: <rule-id> - <reason>`,
+  # a Checkov skip with its comment in the resource's metadata): a scan that ignores the markers still reports it.
+  # Bandit runs twice: the tests of [tool.bandit] in pyproject.toml at every severity, then every test at HIGH
+  - repo: https://github.com/PyCQA/bandit
+    # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
+    rev: 92ae8b82fb422a639f0ed8d99e96cea769594e08  # frozen: 1.9.4
+    hooks:
+      - id: bandit
+        name: bandit (the tests of [tool.bandit])
+        args: [-c, pyproject.toml, -q]
+      - id: bandit
+        alias: bandit-high
+        name: bandit (every test, HIGH severity)
+        args: [--severity-level, high, -q]
+  # The ERROR rules of semgrep-rules python/lang/security (the registry's python.lang.security: a subprocess call
+  # without a literal program, shell=True, xml without defusedxml, ...), at the commit SEMGREP_RULES_REF of
+  # pins/ci.toml. semgrep-rules gets the folder into .semgrep-rules/ (git-ignored) on the first run and when the pin
+  # moves; after that the hooks need no network. --metrics=off: Semgrep sends no usage data. pre-commit names each
+  # file, so Semgrep's own ignore list (tests/) does not apply. --timeout 0: on a busy computer the taint rules pass
+  # Semgrep's 5 s limit per file and it then skips the file's other rules too, with a warning only; --strict fails the
+  # hook on any such warning
+  - repo: local
+    hooks:
+      - id: semgrep-rules
+        name: semgrep rules (SEMGREP_RULES_REF of pins/ci.toml)
+        language: unsupported
+        entry: python3 -I tools/semgrep_rules.py
+        pass_filenames: false
+        always_run: true
+  - repo: https://github.com/semgrep/pre-commit
+    # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
+    rev: a68c2d451e989be0cfbe8234b6b1a9ea17424a0d  # frozen: v1.186.0
+    hooks:
+      - id: semgrep
+        args: [--config, .semgrep-rules/python/lang/security, --severity, ERROR, --error, --strict, --timeout, "0",
+               --metrics=off, --disable-version-check, --quiet]
+        types: [python]
+  # Every CloudFormation check on the templates of tests/snapshots (`pai dev snapshots` writes them), offline
+  # (--skip-download). A failed check fails the hook. A resource that fails a check by design carries a Checkov skip
+  # with its reason in its Metadata, set in the CDK code (_checkov_skip in stacks/base_stack.py)
+  - repo: https://github.com/bridgecrewio/checkov
+    # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
+    rev: 286946086f105c8edee1d9968823671da17b7242  # frozen: 3.4.6
+    hooks:
+      - id: checkov_diff
+        name: checkov (tests/snapshots)
+        files: ^tests/snapshots/[^/]+\.json$
+        args: [--framework, cloudformation, --quiet, --compact, --skip-download, -f]
+  # gitleaks on the staged changes of the commit, with the rules of .gitleaks.toml (tools/gitleaks_staged.py). It runs
+  # the gitleaks on the PATH and downloads nothing. Without gitleaks it prints a note and passes, so it never stops a
+  # commit: the secrets workflow (.github/workflows/secrets.yml) scans every pull request with the pinned release.
+  # verbose: pre-commit hides the output of a hook that passes
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (the staged changes)
+        language: unsupported
+        entry: python3 -I tools/gitleaks_staged.py
+        pass_filenames: false
+        verbose: true
+  # `pins check`, offline. It reads the current directory (the repository root under pre-commit), not the checkout of
+  # an installed CLI (docs/pinned-dependencies.md)
+  - repo: local
+    hooks:
+      - id: pins-check
+        name: pins check (every pin once, in pins/)
+        language: unsupported
+        # -X pycache_prefix: a path where no folder can be made, so Python never runs a cached .pyc that git ignores
+        # and review does not see
+        entry: |
+          python3 -X pycache_prefix=/dev/null/pai -c '
+          import pathlib, sys
+          try:
+              from pipeline_cli.lib import pins
+          except ImportError as e:
+              sys.exit(f"pins check: cannot import the CLI ({e}): run pip install -r requirements-dev.txt -e . in the environment of pre-commit")
+          sys.exit("\n".join(pins.check(pathlib.Path.cwd())) or None)'
+        pass_filenames: false
+        always_run: true
+  # The commit identity check (tools/commit_identity.py) warns and passes, except on a push to the upstream repository
+  # or with `git config pai.identity strict`. verbose shows the warning
+  - repo: local
+    hooks:
+      - id: commit-identity
+        name: commit identity (author and committer)
+        language: unsupported
+        entry: python3 -I tools/commit_identity.py ident
+        stages: [pre-commit]
+        pass_filenames: false
+        always_run: true
+        verbose: true
+      - id: commit-identity-message
+        name: commit identity (message trailers)
+        language: unsupported
+        entry: python3 -I tools/commit_identity.py message
+        stages: [commit-msg]
+        always_run: true
+        verbose: true
+      - id: commit-identity-push
+        name: commit identity (pushed commits)
+        language: unsupported
+        entry: python3 -I tools/commit_identity.py pre-push
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true
+        verbose: true

@@ -1,0 +1,17 @@
+# Development / test dependencies (not needed to deploy). pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=8.0,<10
+pytest-xdist==3.8.0  # make test and pai dev test run the suite in parallel, one test file on one worker (-n 0: one process)
+filelock==4.2.10     # tests/cfn.py: the synth cache that the workers of a run share
+pre-commit==4.7.0    # the hooks of .pre-commit-config.yaml (pre-commit install; the lint workflow)
+click==8.5.1         # pipeline_cli/ (the operator CLI; pyproject.toml pins the same version)
+cdk-nag==2.37.55   # AwsSolutions checks behind [global] nag = true
+numpy>=1.26        # tests/test_autolabel_tracks.py (scripts/autolabel/cuboid_tracks.py, offline)
+PyYAML>=6.0          # tests/test_alpasim_plugins.py, tests/test_autolabel_train.py, tests/test_recording.py (YAML checks, offline)
+Pillow>=10.0         # tests/test_annotation.py (overlay rendering, offline)
+matplotlib>=3.10     # tests/test_autolabel_tracks.py (the top-down views of scripts/autolabel/topdown_views.py; the job pins 3.10.0)
+rosbags>=0.11.9      # tests/test_recording.py (synthetic ROS bag / MCAP recordings; the job pins 0.11.9)
+opencv-python-headless>=4.10,<5   # tests/test_recording.py (clock check, frame decoding; the job pins 4.10, OpenCV 5 not checked yet)
+av>=19.0             # tests/test_recording.py (camera mp4 encode and read-back; the job pins 19.0.1)
+pyarrow>=17          # tests/test_recording.py (timing, lidar frame and signal parquet; the job pins 25.0.1)
+defusedxml==0.7.1    # tests/test_alpasim_map.py, tests/test_openscenario.py (scripts/map_check.py parses XML with it; pyproject.toml pins the same version)

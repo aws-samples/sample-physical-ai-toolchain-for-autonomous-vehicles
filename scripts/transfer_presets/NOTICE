@@ -1,0 +1,14 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- the presets of Cosmos Transfer (scripts/transfer_presets/)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- NVIDIA Cosmos-Transfer2.5 (https://github.com/nvidia-cosmos/cosmos-transfer2.5)
+  Apache License 2.0 (LICENSE of 2ff49d0717af02057ae79bc75c00fbff9da1b4e7, TRANSFER_REF, checked
+  2026-12-17; "SPDX-License-Identifier: Apache-2.0" and "Copyright (c) 2025 NVIDIA CORPORATION &
+  AFFILIATES" in cosmos_transfer2/config.py) -- the negative_prompt of real2real_fog.json,
+  real2real_golden_hour.json, real2real_low_edge.json, real2real_night.json, real2real_overcast.json
+  and real2real_rain.json is DEFAULT_NEGATIVE_PROMPT of cosmos_transfer2/config.py at that commit,
+  copied unmodified, with sentences added by Amazon at its end. Cosmos-Transfer2.5 has no NOTICE file
+  at that commit. The text of the Apache License 2.0 is in LICENSES/Apache-2.0.txt at the root of this
+  repository

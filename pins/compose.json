@@ -1,0 +1,165 @@
+{
+ "_comment": "The policy with which pai-install cds|cvat on the desktop checks the upstream compose files (scripts/desktop/lib/compose_guard.py). \"pin:<name>\" is the value of that pin in pins/ (\":image\" is the <repo>:<tag> of an image, \":digest\" its sha256:…; images/*/Dockerfile). stacks/pins.py compose_pins() turns this file into s3://<artifacts-bucket>/code/scripts/desktop/compose_pins.json (/opt/desktop/compose_pins.json on the desktop).",
+ "cds": {
+  "commit": "pin:CDS_COMMIT",
+  "repo": "https://github.com/NVIDIA-Omniverse-blueprints/cosmos-dataset-search.git",
+  "compose": "deploy/standalone/docker-compose.build.yml",
+  "project": "pai-cds",
+  "probe_image": "python-base:latest",
+  "ngc_base": {
+   "pin:CDS_NGC_BASE:image": "pin:CDS_NGC_BASE:digest"
+  },
+  "local_images": [
+   "python-base:latest",
+   "visual-search:local",
+   "cvds-cosmos-embed-oss-pytorch:local"
+  ],
+  "images": {
+   "pin:CDS_MILVUS:image": "pin:CDS_MILVUS:digest",
+   "pin:CDS_ETCD:image": "pin:CDS_ETCD:digest",
+   "pin:CDS_LOCALSTACK:image": "pin:CDS_LOCALSTACK:digest",
+   "pin:TRAEFIK:image": "pin:TRAEFIK:digest"
+  },
+  "drop": [
+   "validate-env"
+  ],
+  "add_services": {
+   "pai-proxy": {
+    "image": "pin:TRAEFIK:image",
+    "networks": {
+     "cvds": null
+    },
+    "cap_drop": [
+     "ALL"
+    ],
+    "volumes": [
+     {
+      "type": "bind",
+      "source": "$RULES",
+      "target": "/etc/traefik/pai-cds-rules.yml",
+      "read_only": true
+     }
+    ],
+    "environment": {
+     "TRAEFIK_PROVIDERS_FILE_FILENAME": "/etc/traefik/pai-cds-rules.yml",
+     "TRAEFIK_ENTRYPOINTS_api_ADDRESS": ":8890",
+     "TRAEFIK_ENTRYPOINTS_s3_ADDRESS": ":4566",
+     "TRAEFIK_GLOBAL_CHECKNEWVERSION": "false",
+     "TRAEFIK_GLOBAL_SENDANONYMOUSUSAGE": "false"
+    }
+   }
+  },
+  "publish": {
+   "pai-proxy": {
+    "8890": 8890,
+    "4566": 4566
+   }
+  },
+  "mounts": {
+   "localstack": {
+    "/var/lib/localstack": "localstack_data"
+   }
+  },
+  "env": {
+   "milvus": {
+    "COMMON_STORAGETYPE": "local"
+   },
+   "localstack": {
+    "DISABLE_EVENTS": "1"
+   }
+  },
+  "exceptions": {
+   "milvus": {
+    "security_opt": [
+     "seccomp:unconfined"
+    ]
+   },
+   "cosmos-embed-cache-init": {
+    "cap_add": [
+     "CHOWN",
+     "DAC_READ_SEARCH"
+    ],
+    "network_mode": "none",
+    "security_opt": [
+     "no-new-privileges:true"
+    ]
+   }
+  },
+  "binds": [
+   "$CHECKOUT",
+   "$DATA_DIR",
+   "$CE1_MODEL_DIR",
+   "$RULES"
+  ]
+ },
+ "cvat": {
+  "commit": "pin:CVAT_COMMIT",
+  "version": "pin:CVAT_VERSION",
+  "repo": "https://github.com/cvat-ai/cvat.git",
+  "compose": "docker-compose.yml",
+  "project": "pai-cvat",
+  "images": {
+   "pin:CVAT_SERVER:image": "pin:CVAT_SERVER:digest",
+   "pin:CVAT_UI:image": "pin:CVAT_UI:digest",
+   "pin:TRAEFIK:image": "pin:TRAEFIK:digest",
+   "pin:CVAT_POSTGRES:image": "pin:CVAT_POSTGRES:digest",
+   "pin:CVAT_REDIS:image": "pin:CVAT_REDIS:digest",
+   "pin:CVAT_KVROCKS:image": "pin:CVAT_KVROCKS:digest",
+   "pin:CVAT_OPA:image": "pin:CVAT_OPA:digest"
+  },
+  "drop": [
+   "cvat_clickhouse",
+   "cvat_vector",
+   "cvat_grafana"
+  ],
+  "publish": {
+   "traefik": {
+    "8080": 8080
+   }
+  },
+  "mounts": {
+   "traefik": {
+    "/var/run/docker.sock": null,
+    "/etc/traefik/rules/grafana_conf.yml": null,
+    "/etc/traefik/rules/pai-cvat-rules.yml": "$RULES"
+   }
+  },
+  "env": {
+   "*": {
+    "CVAT_ANALYTICS": "0",
+    "DJANGO_LOG_SERVER_HOST": ""
+   },
+   "traefik": {
+    "TRAEFIK_GLOBAL_CHECKNEWVERSION": "false",
+    "TRAEFIK_GLOBAL_SENDANONYMOUSUSAGE": "false"
+   },
+   "cvat_db": {
+    "POSTGRES_PASSWORD_FILE": "/run/secrets/pai_cvat_db"
+   }
+  },
+  "env_remove": {
+   "traefik": [
+    "TRAEFIK_PROVIDERS_DOCKER"
+   ],
+   "cvat_db": [
+    "POSTGRES_HOST_AUTH_METHOD"
+   ]
+  },
+  "secrets": {
+   "pai_cvat_db": {
+    "file": "$SECRETS/db-password",
+    "services": [
+     "cvat_db"
+    ]
+   }
+  },
+  "env_files": {
+   "$SECRETS/db.env": "CVAT_POSTGRES_HOST"
+  },
+  "exceptions": {},
+  "binds": [
+   "$RULES",
+   "$SECRETS"
+  ]
+ }
+}

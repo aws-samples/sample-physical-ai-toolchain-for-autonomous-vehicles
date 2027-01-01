@@ -1,0 +1,4 @@
+# run_embed.sh / run_query.sh: the client of the S3 Vectors index (the keyword search needs only this).
+# 1.44.4 is the first botocore with the S3 Vectors hybrid search (queryTexts, UpdateMetadataConfiguration) of
+# containers/search/vector_index.py; it moves with the search runtime lock, not with the other sets
+boto3==1.44.6

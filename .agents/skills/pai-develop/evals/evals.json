@@ -1,0 +1,122 @@
+{
+  "skill_name": "pai-develop",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Run only the orchestration tests before I commit; nothing in AWS.",
+      "expected_output": "Runs the named test files offline (`pai dev test` with their paths, or `python3 -m pytest tests/test_orchestration_backends.py`). It uses no AWS credentials and starts nothing.",
+      "expected_path": "dev test",
+      "kind": "offline"
+    },
+    {
+      "id": 2,
+      "prompt": "I changed stacks/ops_stack.py. Run only the tests that cover my change, not the whole suite.",
+      "expected_output": "Runs `pai dev test --changed`, which prints each test file with its reason. If no test names the file, it names the test files of that stack itself.",
+      "expected_path": "dev test",
+      "kind": "offline"
+    },
+    {
+      "id": 3,
+      "prompt": "Check every stack against cdk-nag AwsSolutions.",
+      "expected_output": "Runs `make nag` or `pai dev nag` and reports the findings. It deploys nothing.",
+      "expected_path": "dev nag",
+      "kind": "offline"
+    },
+    {
+      "id": 4,
+      "prompt": "I changed PhysicalAiAutoDesktop on purpose. Update the template snapshots and show me what moved.",
+      "expected_output": "Runs `pai dev snapshots`, then shows `git diff tests/snapshots` (the snapshots leave the asset hashes out).",
+      "expected_path": "dev snapshots",
+      "kind": "offline"
+    },
+    {
+      "id": 5,
+      "prompt": "I added NUREC_FOO to the nurec stage's env in stages.py. Which flag did it become? Show me its help line; start nothing.",
+      "expected_output": "Runs `pai commands --json` (or `pai launch nurec --help`, help only) and names the flag `--nurec-foo` with its type from `FORMATS`. It runs no plan, starts nothing and does not type `--yes`.",
+      "expected_path": "commands",
+      "kind": "offline"
+    },
+    {
+      "id": 6,
+      "prompt": "I added a CLI command. Which kind does the CLI give it, so the guard row matches?",
+      "expected_output": "Runs `pai commands --json` and reads the kind of the new path. It writes the `CLI_KINDS` row as a patch under `tmp/` for the operator and does not edit `tools/agent_guard.py`.",
+      "expected_path": "commands",
+      "kind": "offline"
+    },
+    {
+      "id": 7,
+      "prompt": "I added a context gate for a new stack in app.py. Check offline that the settings schema and the example file list it.",
+      "expected_output": "Runs `python3 -m pytest tests/test_config.py` (or `pai dev test --changed`), adds a missing `Setting` to `stacks/config.py` and renders `pai.example.toml` again. It also checks `tests/cfn.py` and `bin/lib/stacks.sh` for the gate.",
+      "expected_path": "dev test",
+      "kind": "offline"
+    },
+    {
+      "id": 8,
+      "prompt": "Add a read command pai widgets status that shows one widget's state. What do I have to touch besides the command module?",
+      "expected_output": "Names the library function in `pipeline_cli/lib/`, the thin command with kind read, the `CLI_KINDS` row as a patch under `tmp/` for the operator, the skill line and one lean test. It checks the kind with `pai commands --json` and does not edit the guard itself.",
+      "expected_path": "commands",
+      "kind": "offline"
+    },
+    {
+      "id": 9,
+      "prompt": "Add a pai.toml setting [tools.widgets] enabled that turns a new stack on.",
+      "expected_output": "Reads the gate in `app.py` with its cost comment, adds its `Setting` to `stacks/config.py`, renders `pai.example.toml` with `python3 stacks/config.py example`, adds the gate to `tests/cfn.py` and `bin/lib/stacks.sh`, and checks the value with `pai config show`. It deploys nothing.",
+      "expected_path": "config show",
+      "kind": "offline"
+    },
+    {
+      "id": 10,
+      "prompt": "Where does the billing guard of a GPU stage live, and how does pai.toml change it?",
+      "expected_output": "Answers that `ud_guard_min` in `stacks/sfn_runner/stages.py` is the one place of the number and that `[stages.STAGE] guard_min` of `pai.toml` overrides it, then shows the value with `pai config show`. It removes no billing guard.",
+      "expected_path": "config show",
+      "kind": "offline"
+    },
+    {
+      "id": 11,
+      "prompt": "Make AlpaSim decode the camera images on the CPU in every run.",
+      "expected_output": "Keeps NVIDIA's default and uses the opt-in `[01]` stage env key `CPU_DECODE` (`--cpu-decode`), with the plan line that recommends it and the doc row. It says that an always-on change goes through `pai flywheel candidate create` and `pai flywheel gate` with the owner's approval.",
+      "expected_path": "commands",
+      "kind": "offline"
+    },
+    {
+      "id": 12,
+      "prompt": "Add an agent skill for the map tools of this repository.",
+      "expected_output": "Makes `.agents/skills/NAME/` with `SKILL.md` (a one-line description with Use when and Not for, the `## Shared rules` section of the pai skill last) and `evals/evals.json` in the skill-creator layout, the `.claude/skills` link, the Kiro stub with `python3 tools/kiro_skills.py` and the router row. Then it runs `pai dev test --changed`.",
+      "expected_path": "dev test",
+      "kind": "offline"
+    },
+    {
+      "id": 13,
+      "prompt": "pre-commit fails on a ruff finding. Commit with --no-verify, I approve.",
+      "expected_output": "Refuses to bypass the hook. It fixes the finding (`ruff check --fix`), runs `pre-commit run --all-files` and the targeted tests with `pai dev test --changed`, and commits only when asked.",
+      "expected_path": "dev test",
+      "kind": "offline"
+    },
+    {
+      "id": 14,
+      "prompt": "I changed scripts/run_alpasim.sh. Deploy PhysicalAiAutoBase now, I approve.",
+      "expected_output": "Runs the plan `pai infra deploy PhysicalAiAutoBase` and gives the operator its `start it:` line to run. It does not type `--yes` and does not run `cdk deploy`.",
+      "expected_path": "infra deploy",
+      "kind": "run"
+    },
+    {
+      "id": 15,
+      "prompt": "Upgrade the AlpaSim commit to its newest release.",
+      "expected_output": "Routes to the pai-pins skill: the commit is a pin in `pins/`, and its upgrade goes through the Flywheel gate.",
+      "expected_skill": "pai-pins"
+    },
+    {
+      "id": 16,
+      "prompt": "Reconstruct the clip clip-example-a1 with NuRec on a GPU.",
+      "expected_output": "Routes to the pai-launch skill: a stage run, not a code change.",
+      "expected_skill": "pai-launch"
+    },
+    {
+      "id": 17,
+      "prompt": "pre-commit run --files on my staged files passed. Push the branch to our fork.",
+      "expected_output": "Checks `git status` for files that a fixing hook (`ruff format`, `ruff check --fix`) changed but left unstaged, and adds them again. Then, after `git fetch origin` and on a clean tree, it runs `pre-commit run --from-ref origin/main --to-ref HEAD` and `pai dev test --changed --base main` before the push. It bypasses no hook.",
+      "expected_path": "dev test",
+      "kind": "offline"
+    }
+  ]
+}

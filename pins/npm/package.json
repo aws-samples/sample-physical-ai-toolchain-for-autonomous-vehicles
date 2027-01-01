@@ -1,0 +1,9 @@
+{
+  "//": "Pins of the tools that npm installs (this file is never installed; Dependabot (npm) updates the versions). aws-cdk is the CDK CLI of the desktop (scripts/desktop/tools.sh CDK_CLI_VERSION), @anthropic-ai/claude-code is Claude Code on the desktop (scripts/desktop/bin/pai-install CLAUDE_CODE_VERSION). stacks/pins.py reads the values.",
+  "name": "pai-pins-npm",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.301",
+    "aws-cdk": "2.1145.0"
+  }
+}

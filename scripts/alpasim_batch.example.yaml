@@ -1,0 +1,51 @@
+# AlpaSim batch example — `launch alpasim-batch scripts/alpasim_batch.example.yaml` (the plan; --yes runs it)
+# Each scene x driver x repeat is one EC2 launch (scripts/alpasim_batch.py).
+defaults:
+  drivers: [vavam]
+  repeats: 1
+
+runs:
+  # Two drivers, two launches each (4 runs)
+  - label: public-left-turn
+    scenes: [clipgt-a1b2c3d4-0000-0000-0000-000000000000]
+    drivers: [vavam, alpamayo1_5]
+    repeats: 2
+  # The same scene with reactive traffic (AlpaSim CATK, docs/nurec-alpasim-extras.md): the summary keeps these
+  # runs apart from the replayed ones above. Evaluation only (THIRD_PARTY_LICENSES.md)
+  - label: public-left-turn
+    scenes: [clipgt-a1b2c3d4-0000-0000-0000-000000000000]
+    drivers: [alpamayo1_5]
+    traffic: catk
+  # Your NuRec drive (`launch nurec`), with and without Harmonizer, 3 rollouts per launch
+  - label: own-scene
+    scenes:
+      - nurec:01hz8q3m7k9v2x4n6p5r1s0wtd
+    rollouts: 3
+  - label: own-scene-harmonized
+    scenes:
+      - nurec:01hz8q3m7k9v2x4n6p5r1s0wtd
+    rollouts: 3
+    harmonizer: true
+  # The repackaged USDZ of `launch nurec --harvest`, routed along the recorded ego path
+  - label: own-scene-harvested
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wtd:repackaged"]
+    wiz_extra: runtime.simulation_config.route_generator_type=RECORDED
+  # Your scene with an OpenDRIVE map of the drive, for MAP routes and the off-road and wrong-lane metrics
+  # (docs/nurec-alpasim-extras.md). Put your artifacts bucket in and uncomment:
+  # - label: own-scene-map
+  #   scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wtd"]
+  #   map: s3://<artifacts-bucket>/datasets/maps/<drive>/map.xodr
+  #   start_us: 2000000   # 2 s after the first rig pose (the map check uses it too)
+  # Scene edit (docs/alpasim-scene-edit.md): nav_text needs an Alpamayo (1.5) driver. Quote asset_swap: YAML 1.1 reads
+  # an unquoted 4:12 as the base-60 integer 252
+  - label: own-scene-edited
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wtd:repackaged"]
+    drivers: [alpamayo1_5]
+    asset_swap: "4:12"
+    exclude_objects: "107"
+    nav_text: "Turn left in 40m"
+  # The OmniDreams world model makes the front-wide camera, one g7e per launch (docs/design/generative-simulation.md).
+  # Its rows go to world_model.csv, never into the summary: NuRec stays the renderer of validation scores. Uncomment:
+  # - label: world-model
+  #   scenes: [clipgt-01d503d4-449b-46fc-8d78-9085e70d3554]
+  #   renderer: omnidreams

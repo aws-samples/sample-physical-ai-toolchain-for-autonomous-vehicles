@@ -1,0 +1,38 @@
+# pre-commit (.pre-commit-config.yaml: the hygiene hooks, ruff check, shellcheck, the security scans of Bandit, Semgrep
+# and Checkov, the pins check) on every pull request and on each push to the default branch. No secrets, no AWS
+# credentials. On GitLab, run `pre-commit run --all-files` locally (docs/pinned-dependencies.md).
+name: lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+      # PYTHON_VERSION of pins/ci.toml
+      - id: pins
+        run: |
+          python3 -I stacks/pins.py ci.env > "$RUNNER_TEMP/ci.env"
+          . "$RUNNER_TEMP/ci.env"
+          echo "python=${PIN_PYTHON_VERSION:?no PIN_PYTHON_VERSION in ci.env}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: ${{ steps.pins.outputs.python }}
+      # pins/ci.toml [lock], with pre-commit. The pins check imports the checkout's CLI (python3 -c runs in the root)
+      - run: 'pip install --require-hashes --only-binary :all: -r requirements-dev-lock.txt'
+      # Each hook installs its pinned environment first, and semgrep-rules fetches the pinned Semgrep rules
+      - run: pre-commit run --all-files --show-diff-on-failure

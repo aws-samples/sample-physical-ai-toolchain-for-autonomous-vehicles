@@ -1,0 +1,9 @@
+# The tools that build the sdists of harmonizer-requirements.txt (the versions of the same cosmos-predict2.5
+# nightly-requirements.txt). scripts/run_nurec_render.sh installs them into a separate folder first, puts that folder on
+# PYTHONPATH and builds with --no-build-isolation. The build tools also have pinned versions and sha256 hashes.
+setuptools==80.9.0 \
+    --hash=sha256:062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922
+wheel==0.45.1 \
+    --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248
+pybind11==3.0.1 \
+    --hash=sha256:aa8f0aa6e0a94d3b64adfc38f560f33f15e589be2175e103c0a33c6bce55ee89

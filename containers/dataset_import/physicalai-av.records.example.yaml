@@ -1,0 +1,42 @@
+# The source and licence records of NVIDIA PhysicalAI-AV, for `pai data catalog import` (docs/design/datasets.md D1).
+#
+# Each operator reads and accepts the NVIDIA Autonomous Vehicle Dataset License Agreement for their own use: the gate
+# on the dataset's Hugging Face page, with the account of the HF token that the import uses (pai secrets set hf). The
+# licence covers PhysicalAI-Autonomous-Vehicles and its NCore V4 copies; the maps come from the NuRec scenes, whose
+# page has its own gate and agreement (the NVIDIA Autonomous Vehicles NuRec Dataset License Agreement). The licence
+# record holds the names, the URL and the texts that the import carries with the data (each clip's sidecar and the run
+# records). The repository decides nothing from it.
+#   1. Copy this file, and set allowed_regions.
+#   2. pai data catalog import <your copy>    (the plan; the operator adds --yes)
+# A record is written once. A changed text is a new licence record physicalai-av-l002 with supersedes:
+# physicalai-av-l001.
+#
+# expires_days: the agreement ends 12 months after the first download. The record counts from the first import (D4),
+# which can be later than a first download by a bench or a launch. The plan and pai preflight warn when it ends and
+# refuse nothing. What is made from the dataset is NVIDIA Confidential Information under the agreement: it
+# stays in the account's private buckets and on the desktop (AGENTS.md, Licences).
+sources:
+  - source: physicalai-av
+    licence: NVIDIA Autonomous Vehicle Dataset License Agreement (catalog/licences/ holds the record)
+    pii: redacted                    # the operator's class: NVIDIA states reasonable efforts to anonymize (licence 4.9)
+    private_places: false
+    drive_id_format: opaque          # drive IDs come from the clip UUIDs (D2)
+    metadata_policy: month-only      # the clips share no absolute time: the drive records hold no date
+    allowed_regions: [us-east-2]     # the Regions of your data lake and of the artifacts buckets that get its NCore
+
+licences:
+  - licence_record: physicalai-av-l001   # <source>-l<NNN>: catalog/licences/physicalai-av-l001.json
+    source: physicalai-av
+    licence_id: NVIDIA Autonomous Vehicle Dataset License Agreement
+    url: https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles/blob/main/LICENSE.pdf
+    expires_days: 365
+    attribution: >-
+      NVIDIA PhysicalAI-Autonomous-Vehicles dataset and its NCore V4 copies
+      (huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles and -NCore), © NVIDIA Corporation, used under the
+      NVIDIA Autonomous Vehicle Dataset License Agreement. The maps of the NuRec scenes
+      (huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NuRec) are used under the NVIDIA Autonomous
+      Vehicles NuRec Dataset License Agreement.
+    notice: >-
+      NVIDIA states that it made reasonable efforts to anonymize this dataset. Report any portion that is not
+      sufficiently anonymized to NVIDIA at https://www.nvidia.com/en-us/support/submit-security-vulnerability/
+      (licence 4.9), and erase the clip from this deployment (pai data erase).

@@ -1,0 +1,6 @@
+# pai-install fiftyone on the desktop. The build of fiftyone-db downloads the MongoDB server (SSPL-1.0), and the
+# fiftyone-db version sets its version. If you change fiftyone, change all 3 to match its requirements
+# (THIRD_PARTY_LICENSES.md §4)
+fiftyone==1.22.1
+fiftyone-brain==0.25.0
+fiftyone-db==1.4.1

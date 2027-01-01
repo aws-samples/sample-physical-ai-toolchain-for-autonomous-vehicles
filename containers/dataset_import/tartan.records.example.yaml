@@ -1,0 +1,43 @@
+# The source and licence records of TartanDrive 2.0, for `pai data catalog import` (docs/design/datasets.md D1).
+#
+# Each operator reads and accepts the licence for their own use. The dataset page (https://theairlab.org/TartanDrive2/)
+# states CC BY 4.0 for the dataset and MIT for the toolkit. The licence record holds its name, its URL and the texts
+# that the import carries with the data (each clip's sidecar and the run records). The repository decides nothing
+# from it.
+#   1. Copy this file, and set allowed_regions.
+#   2. pai data catalog import <your copy>    (the plan; the operator adds --yes)
+#   3. pai data import tartan --pin --scenes <recording>    (the plan: the job writes each recording's pins.toml
+#      lines to pins.txt of its run folder; RECORDINGS of adapter_tartan.py)
+#   4. Add the lines to pins/pins.toml and SCENES of the adapter, deploy PhysicalAiAutoIngest, then
+#      pai data import tartan --scenes <recording>    (the plan)
+# A record is written once. A changed text is a new licence record tartan-l002 with supersedes: tartan-l001.
+#
+# The provider does not blur faces or licence plates. The recordings are off-road trails, where people are rare but
+# can be in view. So the source is pii unredacted, and
+# -c anonymise=true blurs every frame with EgoBlur before split cuts the clips (D3). CC BY does not license privacy or
+# publicity rights: keep the removal path (an erasure of the source's clips). The drive IDs carry the provider's
+# recording names, which hold the local start time.
+sources:
+  - source: tartan
+    licence: CC-BY-4.0 (catalog/licences/ holds the record)
+    pii: unredacted                  # no blur by the provider
+    private_places: false
+    drive_id_format: opaque          # drive IDs come from the scene IDs (D2), not this field
+    metadata_policy: date-only       # shared records hold the date of a scene; its exact UTC times stay in raw/
+    allowed_regions: [us-east-2]     # the Regions of your data lake
+
+licences:
+  - licence_record: tartan-l001      # <source>-l<NNN>: catalog/licences/tartan-l001.json
+    source: tartan
+    licence_id: CC-BY-4.0
+    url: https://creativecommons.org/licenses/by/4.0/
+    expires_days: null               # the licence has no term
+    attribution: >-
+      TartanDrive 2.0, Carnegie Mellon University AirLab, https://theairlab.org/TartanDrive2/, licensed under CC BY
+      4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: the left colour camera's PNG frames are re-encoded
+      to H.264 video and cut into 4 s clips; with the deployment's anonymisation on, faces and licence plates are
+      blurred (EgoBlur).
+    citation: >-
+      M. Sivaprakasam, P. Maheshwari, M. G. Castro, S. Triest, M. Nye, S. Willits, A. Saba, W. Wang, S. Scherer,
+      "TartanDrive 2.0: More Modalities and Better Infrastructure to Further Self-Supervised Learning Research in
+      Off-Road Driving Tasks", arXiv:2402.01913, 2024.

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A straight road with two driving lanes (-1, -2) of 3.5 m in one direction, lines only: the map of the example
+     scenarios when they run outside a scene (a scene's own map.xodr replaces it). -->
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6" name="straight_2lane" version="1"/>
+  <road name="straight" id="1" length="500" junction="-1">
+    <planView>
+      <geometry s="0" x="0" y="0" hdg="0" length="500"><line/></geometry>
+    </planView>
+    <lanes>
+      <laneSection s="0">
+        <center>
+          <lane id="0" type="none" level="false"><roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.15"/></lane>
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0"/>
+            <roadMark sOffset="0" type="broken" weight="standard" color="standard" width="0.15"/>
+          </lane>
+          <lane id="-2" type="driving" level="false">
+            <width sOffset="0" a="3.5" b="0" c="0" d="0"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.15"/>
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+  </road>
+</OpenDRIVE>

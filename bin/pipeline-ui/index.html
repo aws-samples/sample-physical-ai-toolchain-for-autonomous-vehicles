@@ -1,0 +1,159 @@
+<!doctype html>
+<!-- pipeline_cli/ui/server.py serves it on 127.0.0.1. It loads no external file (CSP: 'self' only). The server adds
+     data-theme and data-mode to <html> (pai ui --theme, --mode) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Physical AI Toolchain for Autonomous Vehicles</title>
+  <!-- The themes (each only under its data-theme), then app.css, which uses them -->
+  <link rel="stylesheet" href="/themes/cloudscape-tokens.css">
+  <link rel="stylesheet" href="/themes/cloudscape.css">
+  <link rel="stylesheet" href="/themes/instrument.css">
+  <link rel="stylesheet" href="/app.css">
+  <!-- server.py serves the tab icon: an SVG file needs xmlns -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <!-- Bundled libraries (vendor/, pinned in SHA256SUMS). Deferred scripts run in order, so the module app.js finds
+       their globals. Do not add async. -->
+  <script src="/vendor/chart.umd.min.js" defer></script>
+  <script src="/vendor/cytoscape.min.js" defer></script>
+  <script src="/vendor/cytoscape-dagre.min.js" defer></script>
+  <script type="module" src="/app.js"></script>
+  <!-- Without this id Cytoscape.js adds a style element to head, which the CSP (style-src 'self') blocks. app.css
+       .sfn-canvas sets the position instead. -->
+  <template id="__________cytoscape_stylesheet"></template>
+</head>
+<body>
+  <a id="skip" class="skip" href="#view">Skip to content</a>
+  <!-- ctx-bar: a theme can give the masthead its own values. The menu and popovers (ctx-default) take the page's
+       values again -->
+  <header class="masthead ctx-bar">
+    <a class="brand" href="#/" aria-label="Physical AI Toolchain for Autonomous Vehicles, pipeline overview">
+      <!-- index.html holds no URL, so the svg has no xmlns -->
+      <svg class="logo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M12 3L21.5 20.5H2.5Z"/><path d="M8.6 10H15.4M6.2 14.5H17.8M4.3 18H19.7"/>
+      </svg>
+      <!-- A phone shows the first words whole, not cut by an ellipsis -->
+      <span class="wordmark" title="Physical AI Toolchain for Autonomous Vehicles">Physical AI Toolchain<span class="wordmark-rest"> for Autonomous Vehicles</span></span>
+    </a>
+    <span class="spacer"></span>
+    <!-- Below 1024 px a second full-width row: nothing is hidden -->
+    <div class="head-meta">
+      <span id="regions" class="meta"></span>
+      <!-- The AWS account's last 4 digits only (••1234), as the Connected popover masks it -->
+      <span id="account" class="meta"></span>
+      <span id="conn-slot" class="lamp-slot"></span>
+      <span id="mode-slot" class="lamp-slot"></span>
+      <!-- The label never changes, so the masthead does not move. #updated speaks only after a click (js/pipeline.js
+           updated) -->
+      <button id="refresh" class="quiet" type="button" title="Read what can change from AWS again. Shift-click: read everything again, also what no longer changes."><svg class="sync" viewBox="0 0 16 16"
+        width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.25 8a5.25 5.25 0 0 1-9.4 3.2M2.75 8a5.25 5.25 0 0 1 9.4-3.2"/><path
+        d="M12.4 1.9v2.9H9.5M3.6 14.1v-2.9h2.9"/></svg><span>Refresh</span></button>
+      <span id="updated" class="sr-only" aria-live="polite"></span>
+      <!-- Only a theme with both modes shows it (js/router.js setupLook) -->
+      <button id="look" class="quiet" type="button" hidden>Dark mode</button>
+    </div>
+    <!-- ☰ and its menu stay adjacent for Tab. Below 1024 px js/router.js moves both before the readouts, so the Tab
+         order agrees with the visual order -->
+    <button id="menu-button" class="quiet" type="button" aria-expanded="false" aria-controls="menu"
+      aria-label="Menu" title="Menu"><span class="burger" aria-hidden="true"></span></button>
+    <nav id="menu" class="ctx-default" hidden aria-label="Menu">
+      <!-- Home: #/overview opens it too. Reads only -->
+      <a href="#/">Overview</a>
+      <!-- Datasets: the data sources with their licence, what they hold, their counts, checks, copies and tags (reads
+           only; the CLI's pai data sources) -->
+      <a href="#/data">Datasets</a>
+      <!-- Reads only: the next steps are lines to copy, also with operate -->
+      <a href="#/scenarios">Scenarios</a>
+      <!-- Opens in read-only mode too: it builds the command line to copy -->
+      <a href="#/launch">Launch a run</a>
+      <!-- Approve, Reject and Save review need --operate. Benchmarks only read -->
+      <div class="menu-head">Improve</div>
+      <a href="#/flywheel">Flywheel</a>
+      <a href="#/bench">Benchmarks</a>
+      <div class="menu-head">GPU workbench</div>
+      <!-- `pai desktop`. js/router.js deskInMenu shows Connect once a page has read a running workbench -->
+      <a href="#/desktop">Workbenches</a>
+      <a href="#/desktop/connect" hidden>Connect to workbench…</a>
+      <div class="menu-head">Setup and health</div>
+      <!-- setup / preflight / status / smoke: they only read, so no --operate -->
+      <a href="#/checks">Checks</a>
+      <!-- A fill starts from the --operate form -->
+      <a href="#/cache">Cache</a>
+      <!-- pai pins status: reads S3 and the internet (git ls-remote, huggingface.co) -->
+      <a href="#/pins">Pins</a>
+      <!-- Reads local files only. The profile changes only with pai agent … --yes in a terminal -->
+      <a href="#/agent">Agent guard</a>
+      <!-- Shift-click on Refresh, here for touch too (js/router.js refreshAll). Reads only. pai data erase names it -->
+      <hr class="menu-rule">
+      <button id="refresh-all" class="menu-action" type="button"
+        title="Read everything from AWS again, also what no longer changes, and empty this pai ui's disk cache (Shift-click on Refresh)">Refresh everything</button>
+    </nav>
+  </header>
+  <!-- The face is the same on every page, so its title is not a heading: a user who moves by headings meets the
+       page's h1 first -->
+  <div class="shell">
+    <section class="face" aria-label="Pipeline">
+      <div class="plate-head">
+        <!-- On home js/router.js markMenu makes it the current page, which hides it -->
+        <a id="line-title" class="legend face-title" href="#/" title="Overview: what needs you, the drives and the last 14 days"><svg
+          class="back" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path
+          d="M10 3.5L5.5 8L10 12.5"/></svg><span>Overview</span></a>
+        <span id="line-info"></span>
+        <!-- The caret (js/pipeline.js wireStripToggle) stays in place whether the line shows or not -->
+        <span class="spacer"></span>
+        <button id="strip-toggle" class="strip-toggle" type="button" aria-expanded="true" aria-controls="strip"
+          aria-label="Stages" title="Hide stages"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+          focusable="false"><path d="M4 6l4 4 4-4"/></svg></button>
+      </div>
+      <nav id="strip" aria-label="Pipeline stages"></nav>
+      <!-- Closed when a page opens (js/flywheel.js renderBand). fw-mark: something waits for you or the Spec breaks a
+           rule -->
+      <section id="flywheel-band" class="fw-band" aria-label="Flywheel">
+        <div class="fw-head">
+          <button id="fw-toggle" class="fw-toggle" type="button" aria-expanded="false" aria-controls="fw-body"
+            aria-describedby="fw-mark">Flywheel</button>
+          <span id="fw-info"></span>
+          <span id="fw-mark" class="fw-mark"></span>
+        </div>
+        <div id="fw-body" class="fw-body" hidden></div>
+      </section>
+    </section>
+    <main id="view"></main>
+    <aside id="detail" class="plate plate-detail" aria-label="Details" hidden></aside>
+  </div>
+  <span id="announce" class="sr-only" role="status"></span>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-bar">
+      <strong id="viewer-title"></strong>
+      <span id="viewer-meta"></span>
+      <span class="spacer"></span>
+      <a id="viewer-clip" class="btn quiet" href="#/" hidden>Clip details</a>
+      <button id="viewer-tail" class="quiet" type="button" hidden>Show start</button>
+      <!-- autofocus: Close takes the focus, not Clip details before it -->
+      <button id="viewer-close" type="button" autofocus>Close</button>
+    </div>
+    <div id="viewer-body"></div>
+  </dialog>
+  <!-- About this step (js/parts.js openExplain): the /api/explain text, as textContent -->
+  <dialog id="explain" aria-labelledby="explain-title" aria-describedby="explain-sub">
+    <div class="explain-bar">
+      <div class="explain-head">
+        <h2 id="explain-title"></h2>
+        <p id="explain-sub"></p>
+      </div>
+      <button id="explain-close" type="button">Close</button>
+    </div>
+    <div id="explain-body" tabindex="0" role="region" aria-labelledby="explain-title"></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <div id="confirm-body"></div>
+    <div class="actions">
+      <button id="confirm-cancel" type="button">Cancel</button>
+      <button id="confirm-ok" type="button" class="primary"></button>
+    </div>
+  </dialog>
+</body>
+</html>

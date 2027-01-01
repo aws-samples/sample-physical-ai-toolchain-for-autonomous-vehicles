@@ -1,0 +1,84 @@
+# AlpaSim scenario library example — `launch alpasim-batch scripts/alpasim_library.example.yaml` (the plan; --yes runs it)
+# Each item is one scenario, and the drivers are the system under test. The batch exits 3 when a gate or a
+# requirement is not PASS (gates.json). The scenes are placeholders and the limits illustrative
+# (docs/nurec-alpasim-extras.md).
+library:
+  name: urban-core
+  version: 3            # raise on every change to a scenario or a gate
+  split: alpasim_split.example.csv   # drives sealed in train / validation / gold, relative to this file (optional)
+  set: gold             # every scenario's scene is under this set of split (train: a batch to mine, no gates or
+                        # gate_policy)
+defaults:
+  drivers: [alpamayo1_5]
+  # An AlpaGym policy next to its base driver (deltas.csv pairs them on each scenario):
+  # drivers: [alpamayo1_5, {driver: alpamayo1_5, alpagym_run: <alpagym-run-id>}]
+  rollouts: 5           # required (here or per item). 2 scenarios x 5 = the 10 pairs of gate_policy
+
+gates:
+  # mark: required (default; a non-PASS check fails the library), advisory (shown only), not_evaluated (declared only)
+  - metric: collision_at_fault
+    max: 0
+  - metric: progress_clipped_rel
+    min: 0.8
+  - metric: duration_frac_20s     # evaluated share of each rollout (cut at the first event or 4 m off the logged path)
+    min: 0.5
+    mark: advisory
+  - metric: offroad               # needs a map: NO_MAP on scenes of your own without one
+    max: 0
+  - metric: collision_at_fault    # upper 95 % bound of the event rate over the scenarios that list the requirement
+    stat: upper95
+    max: 0.95
+    requirement: REQ-AEB-001
+
+# A gate against a baseline batch of this same file, split seal and metric contract (--baseline <batch-run-id>). It
+# needs 10 or more pairs per metric, else INSUFFICIENT_EVIDENCE. Tiers required and supporting block GO, advisory is
+# shown only. NO-GO exits 3, INCONCLUSIVE 6. Seeds are random, so new_events with max_drop 0 also fails on a chance
+# event (rate_delta takes a margin).
+gate_policy:
+  version: 1
+  defaults: {tier: required, max_drop: 0}
+  metrics:
+    collision_at_fault: {stat: new_events}                     # no scenario with an at-fault collision new to it
+    progress_clipped_rel: {tier: supporting, max_drop: 0.02}   # the lower 95 % bound of the paired delta >= -0.02
+    offroad: {tier: advisory, stat: rate_delta, max_drop: 0.05}
+
+runs:
+  # uuid: the uuid of the scene's row in the pinned AlpaSim's data/scenes/clip_catalog.csv (without it, the newest
+  # artifact, and the plan warns)
+  - id: left-turn-ped
+    scenes: [clipgt-a1b2c3d4-0000-0000-0000-000000000000]
+    uuid: 5e6f7a8b-0000-0000-0000-000000000000
+    start_us: 2000000
+    odd: [weather=clear, time_of_day=midday, road_type=intersection, critical_objects=pedestrian]
+    requirements: [REQ-AEB-001]
+  - id: left-turn-ped-catk        # the same scene with reactive traffic: its own group, never pooled with replay
+    scenes: [clipgt-a1b2c3d4-0000-0000-0000-000000000000]
+    uuid: 5e6f7a8b-0000-0000-0000-000000000000
+    start_us: 2000000
+    traffic: catk                 # CATK weights: evaluation only (THIRD_PARTY_LICENSES.md)
+    odd: [weather=clear, time_of_day=midday, road_type=intersection, critical_objects=pedestrian]
+    requirements: [REQ-AEB-001]
+  # Your NuRec scene with an OpenDRIVE map. List its drive under gold in the split, put your artifacts bucket in and
+  # uncomment:
+  # - id: own-lane-keep
+  #   scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wtd"]
+  #   map: s3://<artifacts-bucket>/datasets/maps/<drive>/map.xodr
+  #   start_us: 500000
+  #   odd: [road_type=suburban, infrastructure=lane_markings]
+  # With an OpenSCENARIO file, the lead vehicle brakes (docs/openscenario.md). Upload
+  # scripts/openscenario_examples/lead_brake.xosc to datasets/, bind Lead to a moving vehicle track
+  # (python3 -I scripts/scene_edit_usdz.py assets <usdz>, quote the binding) and uncomment:
+  # - id: own-lead-brake
+  #   scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wtd"]
+  #   map: s3://<artifacts-bucket>/datasets/maps/<drive>/map.xodr
+  #   openscenario: s3://<artifacts-bucket>/datasets/scenarios/lead_brake.xosc
+  #   openscenario_tracks: "Lead:4"
+  #   start_us: 500000
+  #   odd: [road_type=suburban, risk_indicators=sudden_braking]
+  # Log-to-sim consistency (consistency.csv, never gated): Alpamayo (1, 1.5) drivers only, with no edits, wiz_extra or
+  # requirements. The recorded-pass videos are PhysicalAI-AV frames (confidential). Uncomment with it:
+  # - id: own-lane-keep-realism
+  #   scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wtd"]
+  #   consistency: true
+  #   drivers: [alpamayo1_5]
+  #   odd: [road_type=suburban, infrastructure=lane_markings]

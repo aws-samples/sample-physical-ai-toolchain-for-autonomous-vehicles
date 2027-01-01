@@ -1,0 +1,7 @@
+{
+  "name": "snow_dusk",
+  "mode": "auto",
+  "description": "Dusk, light snowfall, snow on the road edges",
+  "properties": {"time_of_day": "dusk", "weather": "light snowfall", "road_surface": "wet asphalt with snow on the edges"},
+  "seed": 1
+}

@@ -1,0 +1,3764 @@
+{
+ "Description": "Physical AI Toolchain for Autonomous Vehicles on AWS (<SOLUTION_ADOPTION_ID>) (tag: base)",
+ "Outputs": {
+  "CacheFileSystemId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "CacheFileSystem",
+     "FileSystemId"
+    ]
+   }
+  },
+  "ExportsOutputFnGetAttAlpaSimInstanceRole9D8E8AF2Arn705C5C9E": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputFnGetAttAlpaSimInstanceRole9D8E8AF2Arn705C5C9E"
+   },
+   "Value": {
+    "Fn::GetAtt": [
+     "AlpaSimInstanceRole9D8E8AF2",
+     "Arn"
+    ]
+   }
+  },
+  "ExportsOutputFnGetAttCacheFileSystemFileSystemId8F379420": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputFnGetAttCacheFileSystemFileSystemId8F379420"
+   },
+   "Value": {
+    "Fn::GetAtt": [
+     "CacheFileSystem",
+     "FileSystemId"
+    ]
+   }
+  },
+  "ExportsOutputFnGetAttGpuInstanceRole141744D4Arn91F3F138": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputFnGetAttGpuInstanceRole141744D4Arn91F3F138"
+   },
+   "Value": {
+    "Fn::GetAtt": [
+     "GpuInstanceRole141744D4",
+     "Arn"
+    ]
+   }
+  },
+  "ExportsOutputFnGetAttGpuSg10CC24D7GroupId803744EA": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputFnGetAttGpuSg10CC24D7GroupId803744EA"
+   },
+   "Value": {
+    "Fn::GetAtt": [
+     "GpuSg10CC24D7",
+     "GroupId"
+    ]
+   }
+  },
+  "ExportsOutputFnGetAttRunsFileSystemFileSystemId0EFC134F": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputFnGetAttRunsFileSystemFileSystemId0EFC134F"
+   },
+   "Value": {
+    "Fn::GetAtt": [
+     "RunsFileSystem",
+     "FileSystemId"
+    ]
+   }
+  },
+  "ExportsOutputRefAlpaSimInstanceRole9D8E8AF2469AB191": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputRefAlpaSimInstanceRole9D8E8AF2469AB191"
+   },
+   "Value": {
+    "Ref": "AlpaSimInstanceRole9D8E8AF2"
+   }
+  },
+  "ExportsOutputRefAlpamayoInstanceRole7CA50968887EB9C9": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputRefAlpamayoInstanceRole7CA50968887EB9C9"
+   },
+   "Value": {
+    "Ref": "AlpamayoInstanceRole7CA50968"
+   }
+  },
+  "ExportsOutputRefGpuInstanceRole141744D413681C14": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputRefGpuInstanceRole141744D413681C14"
+   },
+   "Value": {
+    "Ref": "GpuInstanceRole141744D4"
+   }
+  },
+  "ExportsOutputRefHfToken056A51984BB21AA6": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputRefHfToken056A51984BB21AA6"
+   },
+   "Value": {
+    "Ref": "HfToken056A5198"
+   }
+  },
+  "ExportsOutputRefNgcApiKeyDEDC43690EA5323F": {
+   "Export": {
+    "Name": "PhysicalAiAutoBase:ExportsOutputRefNgcApiKeyDEDC43690EA5323F"
+   },
+   "Value": {
+    "Ref": "NgcApiKeyDEDC4369"
+   }
+  },
+  "PreflightCheckFunctionName": {
+   "Value": {
+    "Ref": "PreflightCheck8B0B8A53"
+   }
+  },
+  "RunsFileSystemId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "RunsFileSystem",
+     "FileSystemId"
+    ]
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+   "Type": "AWS::SSM::Parameter::Value<String>"
+  },
+  "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter": {
+   "Default": "/pai-auto/artifacts/bucket",
+   "Type": "AWS::SSM::Parameter::Value<String>"
+  },
+  "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+   "Default": "/pai-auto/artifacts/key-arn",
+   "Type": "AWS::SSM::Parameter::Value<String>"
+  },
+  "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter": {
+   "Default": "/pai-auto/network/private-subnet-ids",
+   "Type": "AWS::SSM::Parameter::Value<String>"
+  },
+  "SsmParameterValuepaiautonetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter": {
+   "Default": "/pai-auto/network/vpc-id",
+   "Type": "AWS::SSM::Parameter::Value<String>"
+  }
+ },
+ "Resources": {
+  "AlpaSimBuildCacheF4668141": {
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "checkov": {
+     "skip": [
+      {
+       "comment": "BuildKit layer cache: every AlpaSim image build writes its cache tag again",
+       "id": "CKV_AWS_51"
+      }
+     ]
+    }
+   },
+   "Properties": {
+    "EmptyOnDelete": true,
+    "EncryptionConfiguration": {
+     "EncryptionType": "KMS"
+    },
+    "ImageScanningConfiguration": {
+     "ScanOnPush": true
+    },
+    "ImageTagMutability": "MUTABLE",
+    "LifecyclePolicy": {
+     "LifecyclePolicyText": "{\"rules\":[{\"rulePriority\":1,\"selection\":{\"tagStatus\":\"untagged\",\"countType\":\"sinceImagePushed\",\"countNumber\":7,\"countUnit\":\"days\"},\"action\":{\"type\":\"expire\"}}]}"
+    },
+    "RepositoryName": "pai-auto/cache/alpasim-buildcache",
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::ECR::Repository",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "AlpaSimImageCacheBAE47A4D": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "EmptyOnDelete": true,
+    "EncryptionConfiguration": {
+     "EncryptionType": "KMS"
+    },
+    "ImageScanningConfiguration": {
+     "ScanOnPush": true
+    },
+    "ImageTagMutability": "IMMUTABLE",
+    "LifecyclePolicy": {
+     "LifecyclePolicyText": "{\"rules\":[{\"rulePriority\":1,\"description\":\"keep the pinned 0fceec9ebc91-nodcgm-patch-a1ec465933bb\",\"selection\":{\"tagStatus\":\"tagged\",\"tagPatternList\":[\"0fceec9ebc91-nodcgm-patch-a1ec465933bb\"],\"countType\":\"imageCountMoreThan\",\"countNumber\":1},\"action\":{\"type\":\"expire\"}},{\"rulePriority\":2,\"description\":\"keep the pinned 46b401beaec2\",\"selection\":{\"tagStatus\":\"tagged\",\"tagPatternList\":[\"46b401beaec2\"],\"countType\":\"imageCountMoreThan\",\"countNumber\":1},\"action\":{\"type\":\"expire\"}},{\"rulePriority\":3,\"description\":\"keep the world-model 0fceec9ebc91-nodcgm-patch-0f5896f59c7a\",\"selection\":{\"tagStatus\":\"tagged\",\"tagPatternList\":[\"0fceec9ebc91-nodcgm-patch-0f5896f59c7a\"],\"countType\":\"imageCountMoreThan\",\"countNumber\":1},\"action\":{\"type\":\"expire\"}},{\"rulePriority\":4,\"description\":\"keep the harmonizer 0fceec9ebc91-nodcgm-patch-55c777ac845a\",\"selection\":{\"tagStatus\":\"tagged\",\"tagPatternList\":[\"0fceec9ebc91-nodcgm-patch-55c777ac845a\"],\"countType\":\"imageCountMoreThan\",\"countNumber\":1},\"action\":{\"type\":\"expire\"}},{\"rulePriority\":5,\"selection\":{\"tagStatus\":\"any\",\"countType\":\"imageCountMoreThan\",\"countNumber\":5},\"action\":{\"type\":\"expire\"}}]}"
+    },
+    "RepositoryName": "pai-auto/cache/alpasim-base",
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::ECR::Repository",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "AlpaSimInstanceRole9D8E8AF2": {
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ec2.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/AmazonSSMManagedInstanceCore"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Role"
+  },
+  "AlpaSimInstanceRoleDefaultPolicy65107DCF": {
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameterHistory",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+       ],
+       "Effect": "Deny",
+       "Resource": "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop/i-*",
+       "Sid": "DenyDesktopSecrets"
+      },
+      {
+       "Action": "ssm:GetParametersByPath",
+       "Effect": "Deny",
+       "Resource": [
+        "arn:aws:ssm:*:123456789012:parameter/",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop/"
+       ],
+       "Sid": "DenyDesktopSecretsByPath"
+      },
+      {
+       "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameterHistory",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+       ],
+       "Effect": "Deny",
+       "NotResource": [
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/*",
+        "arn:aws:ssm:*::parameter/aws/service/*"
+       ],
+       "Sid": "DenyParametersOutsideNamespace"
+      },
+      {
+       "Action": [
+        "s3:GetBucket*",
+        "s3:GetObject*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/cache/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/clips/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/code/config/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/code/scripts/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/datasets/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/maps/source=*/drive_id=*/run_id=*/map.xodr"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/models/alpasim/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/ncore/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKey*",
+        "kms:ReEncrypt*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      },
+      {
+       "Action": [
+        "s3:Abort*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=alpagym/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=alpasim-env/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=alpasim/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=nurec-serve/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "s3:ListBucketVersions",
+       "Condition": {
+        "StringLike": {
+         "s3:prefix": [
+          "runs/stage=alpasim/*",
+          "runs/stage=alpagym/*",
+          "runs/stage=nurec-serve/*",
+          "runs/stage=alpasim-env/*"
+         ]
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": "s3:ListBucketVersions",
+       "Condition": {
+        "StringNotLike": {
+         "s3:prefix": [
+          "runs/stage=alpasim/*",
+          "runs/stage=alpagym/*",
+          "runs/stage=nurec-serve/*",
+          "runs/stage=alpasim-env/*"
+         ]
+        }
+       },
+       "Effect": "Deny",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:PutObjectTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=alpagym/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=alpasim-env/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=alpasim/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=nurec-serve/*"
+       ],
+       "Sid": "CatalogStatus"
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+       ],
+       "Condition": {
+        "ForAnyValue:StringEquals": {
+         "kms:ResourceAliases": "alias/pai-auto-datalake"
+        },
+        "StringEquals": {
+         "kms:ViaService": "s3.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:kms:us-east-2:123456789012:key/*",
+       "Sid": "CatalogStatusKey"
+      },
+      {
+       "Action": "ec2:DescribeInstances",
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "StoppedProof"
+      },
+      {
+       "Action": [
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetSecretValue"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "HfToken056A5198"
+        },
+        {
+         "Ref": "NgcApiKeyDEDC4369"
+        }
+       ]
+      },
+      {
+       "Action": "kms:Decrypt",
+       "Condition": {
+        "StringEquals": {
+         "kms:EncryptionContext:SecretARN": [
+          {
+           "Ref": "NgcApiKeyDEDC4369"
+          },
+          {
+           "Ref": "HfToken056A5198"
+          }
+         ],
+         "kms:ViaService": "secretsmanager.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:kms:us-east-2:123456789012:key/*"
+      },
+      {
+       "Action": "ssm:GetParameter",
+       "Effect": "Allow",
+       "Resource": "arn:aws:ssm:us-east-2:123456789012:parameter/pai-auto/*"
+      },
+      {
+       "Action": "ecr:GetAuthorizationToken",
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:CompleteLayerUpload",
+        "ecr:DescribeImages",
+        "ecr:DescribeRepositories",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage",
+        "ecr:UploadLayerPart"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:ecr:us-east-2:123456789012:repository/pai-auto/cache/alpasim-base",
+        "arn:aws:ecr:us-east-2:123456789012:repository/pai-auto/cache/alpasim-buildcache"
+       ]
+      },
+      {
+       "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:DescribeImages",
+        "ecr:DescribeRepositories",
+        "ecr:GetDownloadUrlForLayer"
+       ],
+       "Effect": "Allow",
+       "Resource": "arn:aws:ecr:us-east-2:123456789012:repository/pai-auto/cache/nurec-run"
+      },
+      {
+       "Action": [
+        "s3files:ClientMount",
+        "s3files:ClientRootAccess",
+        "s3files:ClientWrite"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3files:us-east-2:123456789012:file-system/",
+          {
+           "Fn::GetAtt": [
+            "CacheFileSystem",
+            "FileSystemId"
+           ]
+          }
+         ]
+        ]
+       },
+       "Sid": "S3FilesCacheClient"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "AlpaSimInstanceRoleDefaultPolicy65107DCF",
+    "Roles": [
+     {
+      "Ref": "AlpaSimInstanceRole9D8E8AF2"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Policy"
+  },
+  "AlpamayoInstanceRole7CA50968": {
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ec2.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/AmazonSSMManagedInstanceCore"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Role"
+  },
+  "AlpamayoInstanceRoleDefaultPolicyE507FA4B": {
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameterHistory",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+       ],
+       "Effect": "Deny",
+       "Resource": "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop/i-*",
+       "Sid": "DenyDesktopSecrets"
+      },
+      {
+       "Action": "ssm:GetParametersByPath",
+       "Effect": "Deny",
+       "Resource": [
+        "arn:aws:ssm:*:123456789012:parameter/",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop/"
+       ],
+       "Sid": "DenyDesktopSecretsByPath"
+      },
+      {
+       "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameterHistory",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+       ],
+       "Effect": "Deny",
+       "NotResource": [
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/*",
+        "arn:aws:ssm:*::parameter/aws/service/*"
+       ],
+       "Sid": "DenyParametersOutsideNamespace"
+      },
+      {
+       "Action": [
+        "s3:GetBucket*",
+        "s3:GetObject*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/clips/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/code/config/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/code/scripts/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/datasets/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/ncore/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKey*",
+        "kms:ReEncrypt*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      },
+      {
+       "Action": [
+        "s3:Abort*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=alpamayo1/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=alpamayo15/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=alpamayo2edge/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=alpamayo2edgesft/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=alpamayo2super/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "s3:ListBucketVersions",
+       "Condition": {
+        "StringLike": {
+         "s3:prefix": [
+          "runs/stage=alpamayo1/*",
+          "runs/stage=alpamayo15/*",
+          "runs/stage=alpamayo2super/*",
+          "runs/stage=alpamayo2edge/*",
+          "runs/stage=alpamayo2edgesft/*"
+         ]
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": "s3:ListBucketVersions",
+       "Condition": {
+        "StringNotLike": {
+         "s3:prefix": [
+          "runs/stage=alpamayo1/*",
+          "runs/stage=alpamayo15/*",
+          "runs/stage=alpamayo2super/*",
+          "runs/stage=alpamayo2edge/*",
+          "runs/stage=alpamayo2edgesft/*"
+         ]
+        }
+       },
+       "Effect": "Deny",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:PutObjectTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=alpamayo1/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=alpamayo15/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=alpamayo2edge/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=alpamayo2edgesft/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=alpamayo2super/*"
+       ],
+       "Sid": "CatalogStatus"
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+       ],
+       "Condition": {
+        "ForAnyValue:StringEquals": {
+         "kms:ResourceAliases": "alias/pai-auto-datalake"
+        },
+        "StringEquals": {
+         "kms:ViaService": "s3.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:kms:us-east-2:123456789012:key/*",
+       "Sid": "CatalogStatusKey"
+      },
+      {
+       "Action": "ec2:DescribeInstances",
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "StoppedProof"
+      },
+      {
+       "Action": [
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetSecretValue"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "HfToken056A5198"
+       }
+      },
+      {
+       "Action": "kms:Decrypt",
+       "Condition": {
+        "StringEquals": {
+         "kms:EncryptionContext:SecretARN": [
+          {
+           "Ref": "HfToken056A5198"
+          }
+         ],
+         "kms:ViaService": "secretsmanager.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:kms:us-east-2:123456789012:key/*"
+      },
+      {
+       "Action": "ssm:GetParameter",
+       "Effect": "Allow",
+       "Resource": "arn:aws:ssm:us-east-2:123456789012:parameter/pai-auto/*"
+      },
+      {
+       "Action": "ec2:DescribeTags",
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "AlpamayoInstanceRoleDefaultPolicyE507FA4B",
+    "Roles": [
+     {
+      "Ref": "AlpamayoInstanceRole7CA50968"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Policy"
+  },
+  "CacheFileSystem": {
+   "DependsOn": [
+    "CacheSyncRoleDefaultPolicy11505C46",
+    "CacheSyncRole2BA42D74"
+   ],
+   "Properties": {
+    "Bucket": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:aws:s3:::",
+       {
+        "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      ]
+     ]
+    },
+    "KmsKeyId": {
+     "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+    },
+    "Prefix": "cache/",
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "CacheSyncRole2BA42D74",
+      "Arn"
+     ]
+    },
+    "Tags": [
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     },
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     }
+    ]
+   },
+   "Type": "AWS::S3Files::FileSystem"
+  },
+  "CacheMountTarget0": {
+   "Properties": {
+    "FileSystemId": {
+     "Fn::GetAtt": [
+      "CacheFileSystem",
+      "FileSystemId"
+     ]
+    },
+    "SecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "CacheMountTargetSg45F781E5",
+       "GroupId"
+      ]
+     }
+    ],
+    "SubnetId": {
+     "Fn::Select": [
+      0,
+      {
+       "Fn::Split": [
+        ",",
+        {
+         "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Type": "AWS::S3Files::MountTarget"
+  },
+  "CacheMountTarget1": {
+   "Properties": {
+    "FileSystemId": {
+     "Fn::GetAtt": [
+      "CacheFileSystem",
+      "FileSystemId"
+     ]
+    },
+    "SecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "CacheMountTargetSg45F781E5",
+       "GroupId"
+      ]
+     }
+    ],
+    "SubnetId": {
+     "Fn::Select": [
+      1,
+      {
+       "Fn::Split": [
+        ",",
+        {
+         "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Type": "AWS::S3Files::MountTarget"
+  },
+  "CacheMountTarget2": {
+   "Properties": {
+    "FileSystemId": {
+     "Fn::GetAtt": [
+      "CacheFileSystem",
+      "FileSystemId"
+     ]
+    },
+    "SecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "CacheMountTargetSg45F781E5",
+       "GroupId"
+      ]
+     }
+    ],
+    "SubnetId": {
+     "Fn::Select": [
+      2,
+      {
+       "Fn::Split": [
+        ",",
+        {
+         "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Type": "AWS::S3Files::MountTarget"
+  },
+  "CacheMountTargetSg45F781E5": {
+   "Properties": {
+    "GroupDescription": "S3 Files cache mount targets: NFS 2049 from GPU workers only",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "255.255.255.255/32",
+      "Description": "Disallow all traffic",
+      "FromPort": 252,
+      "IpProtocol": "icmp",
+      "ToPort": 86
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ],
+    "VpcId": {
+     "Ref": "SsmParameterValuepaiautonetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter"
+    }
+   },
+   "Type": "AWS::EC2::SecurityGroup"
+  },
+  "CacheMountTargetSgfromPhysicalAiAutoBaseGpuSgB686151A20497B0D8C2A": {
+   "Properties": {
+    "Description": "NFS from GPU workers",
+    "FromPort": 2049,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "CacheMountTargetSg45F781E5",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "GpuSg10CC24D7",
+      "GroupId"
+     ]
+    },
+    "ToPort": 2049
+   },
+   "Type": "AWS::EC2::SecurityGroupIngress"
+  },
+  "CacheSyncRole2BA42D74": {
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Condition": {
+        "ArnLike": {
+         "aws:SourceArn": "arn:aws:s3files:us-east-2:123456789012:file-system/*"
+        },
+        "StringEquals": {
+         "aws:SourceAccount": "123456789012"
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "elasticfilesystem.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Role"
+  },
+  "CacheSyncRoleDefaultPolicy11505C46": {
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "s3:ListBucket",
+        "s3:ListBucketVersions"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:ResourceAccount": "123456789012"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:AbortMultipartUpload",
+        "s3:DeleteObject*",
+        "s3:GetObject*",
+        "s3:List*",
+        "s3:PutObject*"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:ResourceAccount": "123456789012"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          },
+          "/cache/*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:GenerateDataKey",
+        "kms:ReEncryptFrom",
+        "kms:ReEncryptTo"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      },
+      {
+       "Action": [
+        "events:DeleteRule",
+        "events:DisableRule",
+        "events:EnableRule",
+        "events:PutRule",
+        "events:PutTargets",
+        "events:RemoveTargets"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "events:ManagedBy": "elasticfilesystem.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:events:*:*:rule/DO-NOT-DELETE-S3-Files*"
+      },
+      {
+       "Action": [
+        "events:DescribeRule",
+        "events:ListRuleNamesByTarget",
+        "events:ListRules",
+        "events:ListTargetsByRule"
+       ],
+       "Effect": "Allow",
+       "Resource": "arn:aws:events:*:*:rule/*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "CacheSyncRoleDefaultPolicy11505C46",
+    "Roles": [
+     {
+      "Ref": "CacheSyncRole2BA42D74"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Policy"
+  },
+  "ContractBaseAlpasimInstanceRoleArnB5141642": {
+   "Properties": {
+    "Description": "pai-auto contract: AlpaSim runtime instance role ARN",
+    "Name": "/pai-auto/base/alpasim-instance-role-arn",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Fn::GetAtt": [
+      "AlpaSimInstanceRole9D8E8AF2",
+      "Arn"
+     ]
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseCacheFsIdEFE18969": {
+   "Properties": {
+    "Description": "pai-auto contract: S3 Files cache file system ID (only with S3 Files enabled)",
+    "Name": "/pai-auto/base/cache-fs-id",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Fn::GetAtt": [
+      "CacheFileSystem",
+      "FileSystemId"
+     ]
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseCacheModeF611E064": {
+   "Properties": {
+    "Description": "pai-auto contract: writable (default: runtimes fill cache/ and push alpasim-base) or read-only ([tools.cache] read_only = true: only CodeBuild fills)",
+    "Name": "/pai-auto/base/cache-mode",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": "writable"
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseCostCenter8A7C388D": {
+   "Properties": {
+    "Description": "pai-auto contract: CostCenter cost-allocation tag value ([global] cost_center, default unassigned; bin/lib/cost-tags.sh)",
+    "Name": "/pai-auto/base/cost-center",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": "unassigned"
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseEnvironment2F876B2C": {
+   "Properties": {
+    "Description": "pai-auto contract: Environment cost-allocation tag value ([global] environment, default default; bin/lib/cost-tags.sh)",
+    "Name": "/pai-auto/base/environment",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": "default"
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseGpuInstanceRoleArnA4FE2156": {
+   "Properties": {
+    "Description": "pai-auto contract: GPU runtime instance role ARN (Transfer / NuRec / Curate / Autolabel)",
+    "Name": "/pai-auto/base/gpu-instance-role-arn",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Fn::GetAtt": [
+      "GpuInstanceRole141744D4",
+      "Arn"
+     ]
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseGpuRegions798AA4D3": {
+   "Properties": {
+    "Description": "pai-auto contract: All GPU regions of this app, comma-separated, primary first ([global] gpu_regions; bin/transfer-hunter.sh, run-gpu.sh)",
+    "Name": "/pai-auto/base/gpu-regions",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": "us-east-2"
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseGpuSgId771235A4": {
+   "Properties": {
+    "Description": "pai-auto contract: GPU worker security group (no ingress)",
+    "Name": "/pai-auto/base/gpu-sg-id",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Fn::GetAtt": [
+      "GpuSg10CC24D7",
+      "GroupId"
+     ]
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseHfSecretArnF46989B4": {
+   "Properties": {
+    "Description": "pai-auto contract: Secrets Manager ARN of the Hugging Face token (the value is set by `secrets set hf`)",
+    "Name": "/pai-auto/base/hf-secret-arn",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Ref": "HfToken056A5198"
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseNgcSecretArn8E7A312F": {
+   "Properties": {
+    "Description": "pai-auto contract: Secrets Manager ARN of the NGC API key (the value is set by bin/bootstrap-secrets.sh)",
+    "Name": "/pai-auto/base/ngc-secret-arn",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Ref": "NgcApiKeyDEDC4369"
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBasePreflightCheckFunctionE5813597": {
+   "Properties": {
+    "Description": "pai-auto contract: Lambda that `preflight` invokes (bin/lib/net_check.sh): the network path, the HF token and the NGC key checked from the GPU subnets with the GPU worker security group",
+    "Name": "/pai-auto/base/preflight-check-function",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Ref": "PreflightCheck8B0B8A53"
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBasePrivateSubnetIdsF4EB6C87": {
+   "Properties": {
+    "Description": "pai-auto contract: Private subnet IDs of the GPU side, comma-separated (network/private-subnet-ids, or the attached subnets)",
+    "Name": "/pai-auto/base/private-subnet-ids",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Fn::Join": [
+      "",
+      [
+       {
+        "Fn::Select": [
+         0,
+         {
+          "Fn::Split": [
+           ",",
+           {
+            "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+           }
+          ]
+         }
+        ]
+       },
+       ",",
+       {
+        "Fn::Select": [
+         1,
+         {
+          "Fn::Split": [
+           ",",
+           {
+            "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+           }
+          ]
+         }
+        ]
+       },
+       ",",
+       {
+        "Fn::Select": [
+         2,
+         {
+          "Fn::Split": [
+           ",",
+           {
+            "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseRunsFsIdB505CD4A": {
+   "Properties": {
+    "Description": "pai-auto contract: S3 Files runs/ file system ID (only with S3 Files enabled)",
+    "Name": "/pai-auto/base/runs-fs-id",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Fn::GetAtt": [
+      "RunsFileSystem",
+      "FileSystemId"
+     ]
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseSecretsKeyArn1B9A6BBC": {
+   "Properties": {
+    "Description": "pai-auto contract: KMS key ARN of SecretsKey, the key of the pipeline's secrets (only with [global] secrets_key = true, the default)",
+    "Name": "/pai-auto/base/secrets-key-arn",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Fn::GetAtt": [
+      "SecretsKey317DCF94",
+      "Arn"
+     ]
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "ContractBaseVpcId8BEF73F1": {
+   "Properties": {
+    "Description": "pai-auto contract: VPC ID of the GPU side (network/vpc-id, or the attached VPC)",
+    "Name": "/pai-auto/base/vpc-id",
+    "Tags": {
+     "Application": "sample-physical-ai-autonomous-vehicle-toolchain",
+     "Component": "base",
+     "CostCenter": "unassigned",
+     "Environment": "default",
+     "Project": "pai-auto"
+    },
+    "Type": "String",
+    "Value": {
+     "Ref": "SsmParameterValuepaiautonetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter"
+    }
+   },
+   "Type": "AWS::SSM::Parameter"
+  },
+  "CuratorImageCacheC294E193": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "EmptyOnDelete": true,
+    "EncryptionConfiguration": {
+     "EncryptionType": "KMS"
+    },
+    "ImageScanningConfiguration": {
+     "ScanOnPush": true
+    },
+    "ImageTagMutability": "IMMUTABLE",
+    "LifecyclePolicy": {
+     "LifecyclePolicyText": "{\"rules\":[{\"rulePriority\":1,\"description\":\"keep the pinned v1.4.0-29f1358b75ea-cuda-5dc1bca23d05\",\"selection\":{\"tagStatus\":\"tagged\",\"tagPatternList\":[\"v1.4.0-29f1358b75ea-cuda-5dc1bca23d05\"],\"countType\":\"imageCountMoreThan\",\"countNumber\":1},\"action\":{\"type\":\"expire\"}},{\"rulePriority\":2,\"selection\":{\"tagStatus\":\"any\",\"countType\":\"imageCountMoreThan\",\"countNumber\":2},\"action\":{\"type\":\"expire\"}}]}"
+    },
+    "RepositoryName": "pai-auto/cache/cosmos-curate",
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::ECR::Repository",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBB049752D": {
+   "DependsOn": [
+    "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBServiceRoleDefaultPolicy0801355D",
+    "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBServiceRole739949D8"
+   ],
+   "Metadata": {
+    "checkov": {
+     "skip": [
+      {
+       "comment": "CDK's asset-copy handler, which only CloudFormation invokes; a reserved concurrency takes from the account's unreserved pool and can fail the deploy in an account with a low Lambda limit",
+       "id": "CKV_AWS_115"
+      },
+      {
+       "comment": "CloudFormation invokes this custom resource handler asynchronously; a failure shows as the stack event (the handler's FAILED response or the custom resource timeout), so a dead-letter queue would only keep the event and its presigned response URL",
+       "id": "CKV_AWS_116"
+      },
+      {
+       "comment": "It copies from the CDK assets bucket to the artifacts bucket through the S3 API and reaches nothing in the VPC; in a VPC it would need network interfaces and an S3 path",
+       "id": "CKV_AWS_117"
+      },
+      {
+       "comment": "Its only environment variable is the path of the CA bundle (AWS_CA_BUNDLE), no secret value; Lambda encrypts it at rest with an AWS managed key",
+       "id": "CKV_AWS_173"
+      }
+     ]
+    }
+   },
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "S3Key": "<ASSET_HASH>.zip"
+    },
+    "Environment": {
+     "Variables": {
+      "AWS_CA_BUNDLE": "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
+     }
+    },
+    "Handler": "index.handler",
+    "Layers": [
+     {
+      "Ref": "ScriptsAwsCliLayer08D02706"
+     }
+    ],
+    "LoggingConfig": {
+     "LogGroup": {
+      "Ref": "DeployLogsB5F8A5B0"
+     }
+    },
+    "MemorySize": 1024,
+    "Role": {
+     "Fn::GetAtt": [
+      "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBServiceRole739949D8",
+      "Arn"
+     ]
+    },
+    "Runtime": "python3.13",
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ],
+    "Timeout": 900
+   },
+   "Type": "AWS::Lambda::Function"
+  },
+  "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBServiceRole739949D8": {
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Role"
+  },
+  "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBServiceRoleDefaultPolicy0801355D": {
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "s3:GetBucket*",
+        "s3:GetObject*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:s3:::cdk-hnb659fds-assets-123456789012-us-east-2",
+        "arn:aws:s3:::cdk-hnb659fds-assets-123456789012-us-east-2/*"
+       ]
+      },
+      {
+       "Action": [
+        "s3:Abort*",
+        "s3:DeleteObject*",
+        "s3:GetBucket*",
+        "s3:GetObject*",
+        "s3:List*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKey*",
+        "kms:ReEncrypt*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBServiceRoleDefaultPolicy0801355D",
+    "Roles": [
+     {
+      "Ref": "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBServiceRole739949D8"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Policy"
+  },
+  "DefaultJobConfigAwsCliLayerCEA8C163": {
+   "Properties": {
+    "Content": {
+     "S3Bucket": "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "S3Key": "<ASSET_HASH>.zip"
+    },
+    "Description": "/opt/awscli/aws"
+   },
+   "Type": "AWS::Lambda::LayerVersion"
+  },
+  "DefaultJobConfigCustomResource1024MiBF1EFDBEC": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "DestinationBucketKeyPrefix": "code/config/",
+    "DestinationBucketName": {
+     "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+    },
+    "OutputObjectKeys": true,
+    "Prune": true,
+    "ServiceToken": {
+     "Fn::GetAtt": [
+      "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBB049752D",
+      "Arn"
+     ]
+    },
+    "SourceBucketNames": [
+     "cdk-hnb659fds-assets-123456789012-us-east-2"
+    ],
+    "SourceMarkers": [
+     {}
+    ],
+    "SourceMarkersConfig": [
+     {}
+    ],
+    "SourceObjectKeys": [
+     "<ASSET_HASH>.zip"
+    ],
+    "WaitForDistributionInvalidation": true
+   },
+   "Type": "Custom::CDKBucketDeployment",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "DeployLogsB5F8A5B0": {
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "checkov": {
+     "skip": [
+      {
+       "comment": "CloudWatch Logs encrypts the group at rest; it holds the lines of CDK's handler Lambdas (the object keys of the asset copy) and no secret value; a customer key would add a key with a standing cost or widen SecretsKey, which protects only the secrets",
+       "id": "CKV_AWS_158"
+      }
+     ]
+    }
+   },
+   "Properties": {
+    "RetentionInDays": 30,
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::Logs::LogGroup",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "GpuInstanceRole141744D4": {
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ec2.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/AmazonSSMManagedInstanceCore"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Role"
+  },
+  "GpuInstanceRoleDefaultPolicyC5ED993F": {
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameterHistory",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+       ],
+       "Effect": "Deny",
+       "Resource": "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop/i-*",
+       "Sid": "DenyDesktopSecrets"
+      },
+      {
+       "Action": "ssm:GetParametersByPath",
+       "Effect": "Deny",
+       "Resource": [
+        "arn:aws:ssm:*:123456789012:parameter/",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop",
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/desktop/"
+       ],
+       "Sid": "DenyDesktopSecretsByPath"
+      },
+      {
+       "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameterHistory",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+       ],
+       "Effect": "Deny",
+       "NotResource": [
+        "arn:aws:ssm:*:123456789012:parameter/pai-auto/*",
+        "arn:aws:ssm:*::parameter/aws/service/*"
+       ],
+       "Sid": "DenyParametersOutsideNamespace"
+      },
+      {
+       "Action": [
+        "s3:GetBucket*",
+        "s3:GetObject*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/cache/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/clips/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/code/config/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/code/scripts/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/datasets/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/ncore/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/state/reuse/stage=nurec/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKey*",
+        "kms:ReEncrypt*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      },
+      {
+       "Action": [
+        "s3:Abort*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=autolabel/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=curate/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=nurec-render/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=nurec/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/runs/stage=transfer/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:s3:::",
+           {
+            "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+           },
+           "/state/reuse/stage=nurec/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "s3:ListBucketVersions",
+       "Condition": {
+        "StringLike": {
+         "s3:prefix": [
+          "runs/stage=transfer/*",
+          "runs/stage=nurec/*",
+          "runs/stage=nurec-render/*",
+          "runs/stage=curate/*",
+          "runs/stage=autolabel/*"
+         ]
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": "s3:ListBucketVersions",
+       "Condition": {
+        "StringNotLike": {
+         "s3:prefix": [
+          "runs/stage=transfer/*",
+          "runs/stage=nurec/*",
+          "runs/stage=nurec-render/*",
+          "runs/stage=curate/*",
+          "runs/stage=autolabel/*"
+         ]
+        }
+       },
+       "Effect": "Deny",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:PutObjectTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=autolabel/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=curate/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=nurec-render/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=nurec/*",
+        "arn:aws:s3:::pai-auto-datalake-123456789012-us-east-2-an/catalog/status/stage=transfer/*"
+       ],
+       "Sid": "CatalogStatus"
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+       ],
+       "Condition": {
+        "ForAnyValue:StringEquals": {
+         "kms:ResourceAliases": "alias/pai-auto-datalake"
+        },
+        "StringEquals": {
+         "kms:ViaService": "s3.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:kms:us-east-2:123456789012:key/*",
+       "Sid": "CatalogStatusKey"
+      },
+      {
+       "Action": "ec2:DescribeInstances",
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "StoppedProof"
+      },
+      {
+       "Action": [
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetSecretValue"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "HfToken056A5198"
+        },
+        {
+         "Ref": "NgcApiKeyDEDC4369"
+        }
+       ]
+      },
+      {
+       "Action": "kms:Decrypt",
+       "Condition": {
+        "StringEquals": {
+         "kms:EncryptionContext:SecretARN": [
+          {
+           "Ref": "NgcApiKeyDEDC4369"
+          },
+          {
+           "Ref": "HfToken056A5198"
+          }
+         ],
+         "kms:ViaService": "secretsmanager.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:kms:us-east-2:123456789012:key/*"
+      },
+      {
+       "Action": "ssm:GetParameter",
+       "Effect": "Allow",
+       "Resource": "arn:aws:ssm:us-east-2:123456789012:parameter/pai-auto/*"
+      },
+      {
+       "Action": "ecr:GetAuthorizationToken",
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:DescribeImages",
+        "ecr:DescribeRepositories",
+        "ecr:GetDownloadUrlForLayer"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:ecr:us-east-2:123456789012:repository/pai-auto/cache/nurec-run",
+        "arn:aws:ecr:us-east-2:123456789012:repository/pai-auto/cache/nurec-tools"
+       ]
+      },
+      {
+       "Action": [
+        "s3files:ClientMount",
+        "s3files:ClientRootAccess",
+        "s3files:ClientWrite"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3files:us-east-2:123456789012:file-system/",
+          {
+           "Fn::GetAtt": [
+            "CacheFileSystem",
+            "FileSystemId"
+           ]
+          }
+         ]
+        ]
+       },
+       "Sid": "S3FilesCacheClient"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "GpuInstanceRoleDefaultPolicyC5ED993F",
+    "Roles": [
+     {
+      "Ref": "GpuInstanceRole141744D4"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Policy"
+  },
+  "GpuSg10CC24D7": {
+   "Properties": {
+    "GroupDescription": "GPU workers: no ingress, egress 443/80 only",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "HTTPS (NGC/HF/S3/SSM)",
+      "FromPort": 443,
+      "IpProtocol": "tcp",
+      "ToPort": 443
+     },
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "HTTP (apt)",
+      "FromPort": 80,
+      "IpProtocol": "tcp",
+      "ToPort": 80
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ],
+    "VpcId": {
+     "Ref": "SsmParameterValuepaiautonetworkvpcidC96584B6F00A464EAD1953AFF4B05118Parameter"
+    }
+   },
+   "Type": "AWS::EC2::SecurityGroup"
+  },
+  "GpuSgtoPhysicalAiAutoBaseCacheMountTargetSg9AFDC8B62049C0895452": {
+   "Properties": {
+    "Description": "NFS to S3 Files cache",
+    "DestinationSecurityGroupId": {
+     "Fn::GetAtt": [
+      "CacheMountTargetSg45F781E5",
+      "GroupId"
+     ]
+    },
+    "FromPort": 2049,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "GpuSg10CC24D7",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "ToPort": 2049
+   },
+   "Type": "AWS::EC2::SecurityGroupEgress"
+  },
+  "HfToken056A5198": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "Description": "Hugging Face token of the designated pipeline account (set with `secrets set hf`)",
+    "GenerateSecretString": {},
+    "KmsKeyId": {
+     "Fn::GetAtt": [
+      "SecretsKey317DCF94",
+      "Arn"
+     ]
+    },
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::SecretsManager::Secret",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "NgcApiKeyDEDC4369": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "Description": "NGC API key for nvcr.io (set the real value after deploy)",
+    "GenerateSecretString": {},
+    "KmsKeyId": {
+     "Fn::GetAtt": [
+      "SecretsKey317DCF94",
+      "Arn"
+     ]
+    },
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::SecretsManager::Secret",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "NuRecRunImageCacheD20C988C": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "EmptyOnDelete": true,
+    "EncryptionConfiguration": {
+     "EncryptionType": "KMS"
+    },
+    "ImageScanningConfiguration": {
+     "ScanOnPush": true
+    },
+    "ImageTagMutability": "IMMUTABLE",
+    "LifecyclePolicy": {
+     "LifecyclePolicyText": "{\"rules\":[{\"rulePriority\":1,\"description\":\"keep the pinned ffce36678416\",\"selection\":{\"tagStatus\":\"tagged\",\"tagPatternList\":[\"ffce36678416\"],\"countType\":\"imageCountMoreThan\",\"countNumber\":1},\"action\":{\"type\":\"expire\"}},{\"rulePriority\":2,\"selection\":{\"tagStatus\":\"any\",\"countType\":\"imageCountMoreThan\",\"countNumber\":2},\"action\":{\"type\":\"expire\"}}]}"
+    },
+    "RepositoryName": "pai-auto/cache/nurec-run",
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::ECR::Repository",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "NuRecToolsImageCacheC704E260": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "EmptyOnDelete": true,
+    "EncryptionConfiguration": {
+     "EncryptionType": "KMS"
+    },
+    "ImageScanningConfiguration": {
+     "ScanOnPush": true
+    },
+    "ImageTagMutability": "IMMUTABLE",
+    "LifecyclePolicy": {
+     "LifecyclePolicyText": "{\"rules\":[{\"rulePriority\":1,\"description\":\"keep the pinned ffce36678416\",\"selection\":{\"tagStatus\":\"tagged\",\"tagPatternList\":[\"ffce36678416\"],\"countType\":\"imageCountMoreThan\",\"countNumber\":1},\"action\":{\"type\":\"expire\"}},{\"rulePriority\":2,\"selection\":{\"tagStatus\":\"any\",\"countType\":\"imageCountMoreThan\",\"countNumber\":2},\"action\":{\"type\":\"expire\"}}]}"
+    },
+    "RepositoryName": "pai-auto/cache/nurec-tools",
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::ECR::Repository",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "PreflightCheck8B0B8A53": {
+   "DependsOn": [
+    "PreflightCheckRoleDefaultPolicy9844A4E1",
+    "PreflightCheckRole1EB87EDE"
+   ],
+   "Metadata": {
+    "checkov": {
+     "skip": [
+      {
+       "comment": "Only the operator invokes it (pai preflight); a reserved concurrency takes from the account's unreserved pool and can fail the deploy in an account with a low Lambda limit",
+       "id": "CKV_AWS_115"
+      },
+      {
+       "comment": "Invoked synchronously only (aws lambda invoke in bin/lib/net_check.sh; no event source, function URL or resource policy); a dead-letter queue applies to asynchronous invocations only",
+       "id": "CKV_AWS_116"
+      },
+      {
+       "comment": "The environment holds the ARNs of the two secrets and an image repository name, no secret value; Lambda encrypts it at rest with an AWS managed key",
+       "id": "CKV_AWS_173"
+      }
+     ]
+    }
+   },
+   "Properties": {
+    "Architectures": [
+     "arm64"
+    ],
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "S3Key": "<ASSET_HASH>.zip"
+    },
+    "Description": "Physical AI `preflight` check: network path and Hugging Face token from the GPU subnets",
+    "Environment": {
+     "Variables": {
+      "HF_SECRET_ARN": {
+       "Ref": "HfToken056A5198"
+      },
+      "NGC_REPOSITORY": "nvidia/pytorch",
+      "NGC_SECRET_ARN": {
+       "Ref": "NgcApiKeyDEDC4369"
+      }
+     }
+    },
+    "Handler": "handler.handler",
+    "LoggingConfig": {
+     "LogGroup": {
+      "Ref": "PreflightCheckLogs6F598C9E"
+     }
+    },
+    "MemorySize": 256,
+    "Role": {
+     "Fn::GetAtt": [
+      "PreflightCheckRole1EB87EDE",
+      "Arn"
+     ]
+    },
+    "Runtime": "python3.13",
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ],
+    "Timeout": 60,
+    "VpcConfig": {
+     "SecurityGroupIds": [
+      {
+       "Fn::GetAtt": [
+        "GpuSg10CC24D7",
+        "GroupId"
+       ]
+      }
+     ],
+     "SubnetIds": [
+      {
+       "Fn::Select": [
+        0,
+        {
+         "Fn::Split": [
+          ",",
+          {
+           "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "Fn::Select": [
+        1,
+        {
+         "Fn::Split": [
+          ",",
+          {
+           "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "Fn::Select": [
+        2,
+        {
+         "Fn::Split": [
+          ",",
+          {
+           "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Type": "AWS::Lambda::Function"
+  },
+  "PreflightCheckLogs6F598C9E": {
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "checkov": {
+     "skip": [
+      {
+       "comment": "CloudWatch Logs encrypts the group at rest; it holds one line per check and no secret value; a customer key would add a key with a standing cost or widen SecretsKey, which protects only the secrets",
+       "id": "CKV_AWS_158"
+      }
+     ]
+    }
+   },
+   "Properties": {
+    "RetentionInDays": 30,
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::Logs::LogGroup",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "PreflightCheckRole1EB87EDE": {
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Role"
+  },
+  "PreflightCheckRoleDefaultPolicy9844A4E1": {
+   "Metadata": {
+    "checkov": {
+     "skip": [
+      {
+       "comment": "ec2:DeleteNetworkInterface is on \"*\": Lambda creates a VPC function only with it there, and the function code is denied it (lambda:SourceFunctionArn)",
+       "id": "CKV_AWS_111"
+      }
+     ]
+    }
+   },
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "PreflightCheckLogs6F598C9E",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "ec2:CreateNetworkInterface",
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:ec2:us-east-2:123456789012:network-interface/*",
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:ec2:us-east-2:123456789012:security-group/",
+           {
+            "Fn::GetAtt": [
+             "GpuSg10CC24D7",
+             "GroupId"
+            ]
+           }
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:ec2:us-east-2:123456789012:subnet/",
+           {
+            "Fn::Select": [
+             0,
+             {
+              "Fn::Split": [
+               ",",
+               {
+                "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:ec2:us-east-2:123456789012:subnet/",
+           {
+            "Fn::Select": [
+             1,
+             {
+              "Fn::Split": [
+               ",",
+               {
+                "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:ec2:us-east-2:123456789012:subnet/",
+           {
+            "Fn::Select": [
+             2,
+             {
+              "Fn::Split": [
+               ",",
+               {
+                "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         ]
+        }
+       ],
+       "Sid": "LambdaVpcCreateInterface"
+      },
+      {
+       "Action": [
+        "ec2:AssignPrivateIpAddresses",
+        "ec2:UnassignPrivateIpAddresses"
+       ],
+       "Effect": "Allow",
+       "Resource": "arn:aws:ec2:us-east-2:123456789012:network-interface/*",
+       "Sid": "LambdaVpcInterfaces"
+      },
+      {
+       "Action": "ec2:DeleteNetworkInterface",
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "LambdaVpcDeleteInterface"
+      },
+      {
+       "Action": [
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSubnets"
+       ],
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "LambdaVpcReads"
+      },
+      {
+       "Action": [
+        "ec2:AssignPrivateIpAddresses",
+        "ec2:CreateNetworkInterface",
+        "ec2:DeleteNetworkInterface",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSubnets",
+        "ec2:DetachNetworkInterface",
+        "ec2:UnassignPrivateIpAddresses"
+       ],
+       "Condition": {
+        "Null": {
+         "lambda:SourceFunctionArn": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Resource": "*",
+       "Sid": "DenyEc2FromFunctionCode"
+      },
+      {
+       "Action": [
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetSecretValue"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "HfToken056A5198"
+        },
+        {
+         "Ref": "NgcApiKeyDEDC4369"
+        }
+       ]
+      },
+      {
+       "Action": "kms:Decrypt",
+       "Condition": {
+        "StringEquals": {
+         "kms:EncryptionContext:SecretARN": [
+          {
+           "Ref": "HfToken056A5198"
+          },
+          {
+           "Ref": "NgcApiKeyDEDC4369"
+          }
+         ],
+         "kms:ViaService": "secretsmanager.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:kms:us-east-2:123456789012:key/*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PreflightCheckRoleDefaultPolicy9844A4E1",
+    "Roles": [
+     {
+      "Ref": "PreflightCheckRole1EB87EDE"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Policy"
+  },
+  "RunsFileSystem": {
+   "DependsOn": [
+    "RunsSyncRoleDefaultPolicyCF158B53",
+    "RunsSyncRoleF6A316FA"
+   ],
+   "Properties": {
+    "AcceptBucketWarning": true,
+    "Bucket": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:aws:s3:::",
+       {
+        "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      ]
+     ]
+    },
+    "KmsKeyId": {
+     "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+    },
+    "Prefix": "runs/",
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "RunsSyncRoleF6A316FA",
+      "Arn"
+     ]
+    },
+    "Tags": [
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     },
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     }
+    ]
+   },
+   "Type": "AWS::S3Files::FileSystem"
+  },
+  "RunsMountTarget0": {
+   "Properties": {
+    "FileSystemId": {
+     "Fn::GetAtt": [
+      "RunsFileSystem",
+      "FileSystemId"
+     ]
+    },
+    "SecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "CacheMountTargetSg45F781E5",
+       "GroupId"
+      ]
+     }
+    ],
+    "SubnetId": {
+     "Fn::Select": [
+      0,
+      {
+       "Fn::Split": [
+        ",",
+        {
+         "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Type": "AWS::S3Files::MountTarget"
+  },
+  "RunsMountTarget1": {
+   "Properties": {
+    "FileSystemId": {
+     "Fn::GetAtt": [
+      "RunsFileSystem",
+      "FileSystemId"
+     ]
+    },
+    "SecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "CacheMountTargetSg45F781E5",
+       "GroupId"
+      ]
+     }
+    ],
+    "SubnetId": {
+     "Fn::Select": [
+      1,
+      {
+       "Fn::Split": [
+        ",",
+        {
+         "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Type": "AWS::S3Files::MountTarget"
+  },
+  "RunsMountTarget2": {
+   "Properties": {
+    "FileSystemId": {
+     "Fn::GetAtt": [
+      "RunsFileSystem",
+      "FileSystemId"
+     ]
+    },
+    "SecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "CacheMountTargetSg45F781E5",
+       "GroupId"
+      ]
+     }
+    ],
+    "SubnetId": {
+     "Fn::Select": [
+      2,
+      {
+       "Fn::Split": [
+        ",",
+        {
+         "Ref": "SsmParameterValuepaiautonetworkprivatesubnetidsC96584B6F00A464EAD1953AFF4B05118Parameter"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Type": "AWS::S3Files::MountTarget"
+  },
+  "RunsSyncRoleDefaultPolicyCF158B53": {
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "s3:ListBucket",
+        "s3:ListBucketVersions"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:ResourceAccount": "123456789012"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:AbortMultipartUpload",
+        "s3:DeleteObject*",
+        "s3:GetObject*",
+        "s3:List*",
+        "s3:PutObject*"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:ResourceAccount": "123456789012"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:s3:::",
+          {
+           "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+          },
+          "/runs/*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:GenerateDataKey",
+        "kms:ReEncryptFrom",
+        "kms:ReEncryptTo"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "SsmParameterValuepaiautoartifactskeyarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+       }
+      },
+      {
+       "Action": [
+        "events:DeleteRule",
+        "events:DisableRule",
+        "events:EnableRule",
+        "events:PutRule",
+        "events:PutTargets",
+        "events:RemoveTargets"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "events:ManagedBy": "elasticfilesystem.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:events:*:*:rule/DO-NOT-DELETE-S3-Files*"
+      },
+      {
+       "Action": [
+        "events:DescribeRule",
+        "events:ListRuleNamesByTarget",
+        "events:ListRules",
+        "events:ListTargetsByRule"
+       ],
+       "Effect": "Allow",
+       "Resource": "arn:aws:events:*:*:rule/*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "RunsSyncRoleDefaultPolicyCF158B53",
+    "Roles": [
+     {
+      "Ref": "RunsSyncRoleF6A316FA"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Policy"
+  },
+  "RunsSyncRoleF6A316FA": {
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Condition": {
+        "ArnLike": {
+         "aws:SourceArn": "arn:aws:s3files:us-east-2:123456789012:file-system/*"
+        },
+        "StringEquals": {
+         "aws:SourceAccount": "123456789012"
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "elasticfilesystem.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::IAM::Role"
+  },
+  "ScriptsAwsCliLayer08D02706": {
+   "Properties": {
+    "Content": {
+     "S3Bucket": "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "S3Key": "<ASSET_HASH>.zip"
+    },
+    "Description": "/opt/awscli/aws"
+   },
+   "Type": "AWS::Lambda::LayerVersion"
+  },
+  "ScriptsCustomResource1024MiBD5C78E8D": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "DestinationBucketKeyPrefix": "code/scripts/",
+    "DestinationBucketName": {
+     "Ref": "SsmParameterValuepaiautoartifactsbucketC96584B6F00A464EAD1953AFF4B05118Parameter"
+    },
+    "OutputObjectKeys": true,
+    "Prune": true,
+    "ServiceToken": {
+     "Fn::GetAtt": [
+      "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C1024MiBB049752D",
+      "Arn"
+     ]
+    },
+    "SourceBucketNames": [
+     "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "cdk-hnb659fds-assets-123456789012-us-east-2",
+     "cdk-hnb659fds-assets-123456789012-us-east-2"
+    ],
+    "SourceMarkers": [
+     {},
+     {},
+     {},
+     {},
+     {},
+     {},
+     {},
+     {},
+     {}
+    ],
+    "SourceMarkersConfig": [
+     {},
+     {},
+     {},
+     {},
+     {},
+     {},
+     {},
+     {},
+     {}
+    ],
+    "SourceObjectKeys": [
+     "<ASSET_HASH>.zip",
+     "<ASSET_HASH>.zip",
+     "<ASSET_HASH>.zip",
+     "<ASSET_HASH>.zip",
+     "<ASSET_HASH>.zip",
+     "<ASSET_HASH>.zip",
+     "<ASSET_HASH>.zip",
+     "<ASSET_HASH>.zip",
+     "<ASSET_HASH>.zip"
+    ],
+    "WaitForDistributionInvalidation": true
+   },
+   "Type": "Custom::CDKBucketDeployment",
+   "UpdateReplacePolicy": "Delete"
+  },
+  "SecretsKey317DCF94": {
+   "DeletionPolicy": "Delete",
+   "Properties": {
+    "Description": "pai-auto secrets: NGC API key and HF token (PhysicalAiAutoBase SecretsKey)",
+    "EnableKeyRotation": true,
+    "KeyPolicy": {
+     "Statement": [
+      {
+       "Action": "kms:*",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": "arn:aws:iam::123456789012:root"
+       },
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKey*",
+        "kms:ReEncrypt*"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "kms:ViaService": "secretsmanager.us-east-2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": "arn:aws:iam::123456789012:root"
+       },
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PendingWindowInDays": 30,
+    "Tags": [
+     {
+      "Key": "Application",
+      "Value": "sample-physical-ai-autonomous-vehicle-toolchain"
+     },
+     {
+      "Key": "Component",
+      "Value": "base"
+     },
+     {
+      "Key": "CostCenter",
+      "Value": "unassigned"
+     },
+     {
+      "Key": "Environment",
+      "Value": "default"
+     },
+     {
+      "Key": "Project",
+      "Value": "pai-auto"
+     }
+    ]
+   },
+   "Type": "AWS::KMS::Key",
+   "UpdateReplacePolicy": "Delete"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

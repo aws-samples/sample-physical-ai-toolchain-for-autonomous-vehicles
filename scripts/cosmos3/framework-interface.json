@@ -1,0 +1,13 @@
+{
+ "cosmos_framework_ref": "1a2f03ab6111b457633827736f94f67d55bd5202",
+ "input_flag": "--input-files",
+ "output_flag": "--output-dir",
+ "offload_guardrail_flag": "--offload-guardrail-models",
+ "video": "{name}/vision.mp4",
+ "text_check": "run_text_guardrail",
+ "multiview_video": "{name}/vision_view{view}_{camera_key}.mp4",
+ "lidar_output": "{name}/lidar.safetensors",
+ "negative_prompt": ".agents/skills/cosmos3-nano-transfer-auto/inference/assets/negative-prompt.txt",
+ "video_check": "run_video_guardrail",
+ "lidar_rays": "cosmos_framework.model.generator.tokenizers.lidar.geometry:pandar128_ray_directions"
+}

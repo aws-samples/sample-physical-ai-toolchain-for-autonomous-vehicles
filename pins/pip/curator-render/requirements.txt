@@ -1,0 +1,9 @@
+# cache fill --fill curator: the packages that the upstream Dockerfile renderer (cosmos_curate.client image build
+# --dry-run) imports. Only the venv of the fill job installs them
+jinja2==3.1.6
+typer==0.24.1
+click==8.2.1
+rich==14.0.0
+loguru==0.7.3
+attrs==26.1.0
+tomli==2.4.1

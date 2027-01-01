@@ -1,0 +1,11 @@
+# PhysicalAiAutoIngest anonymisation ([stages.anonymise] enabled = true, python:3.12-slim on GPU Batch). torch /
+# torchvision are the versions that egoblur 2.0.1 pins (the Linux x86_64 wheels on PyPI pull nvidia-*-cu12 for CUDA
+# 12.8, so no extra index is needed). av is the same as QC. numpy / opencv (the egoblur detector imports it) / Pillow
+# are the same versions as the other pins of this repository
+torch==2.9.1
+torchvision==0.24.1
+av==19.0.1
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+pillow==13.0.0
+boto3==1.43.114

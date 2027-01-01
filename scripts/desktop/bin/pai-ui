@@ -1,0 +1,145 @@
+#!/bin/bash
+# =============================================================================
+# pai-ui <action>: a small UI for the desktop's launchers (~/Desktop and the "Physical AI" menu)
+#   status | runs | nurec-view | alpasim-drive | fiftyone | rerun | lichtblick | ncore | usdz | dashboard | sfn |
+#   extend | repo-terminal | fiftyone-review | fiftyone-load | fiftyone-search | fiftyone-videos | cds | cvat
+# Every app UI listens on 127.0.0.1 and opens in the browser inside DCV (no inbound port is opened).
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+REPO="${PAI_REPO:-$HOME/sample-physical-ai-autonomous-vehicle-toolchain}"
+WD="$REPO"; [ -d "$WD" ] || WD="$HOME"
+err() { zenity --error --width=420 --text="$*" 2>/dev/null || echo "ERROR: $*" >&2; exit 1; }
+
+# <script> runs as a script body: pass only scripts that this file builds.
+term() {   # <title> <script>
+  local s
+  s=$(mktemp "${TMPDIR:-/tmp}/pai-ui.XXXXXX")
+  printf '#!/bin/bash\n%s\nrc=$?; rm -f "$0"; echo; echo "exit code $rc — close this window when done"\n' "$2" > "$s"
+  chmod 700 "$s"
+  exec xfce4-terminal --hold --title="$1" --working-directory="$WD" -x bash -l "$s"
+}
+open_when_up() {   # <port> <path>
+  # The wait runs in the background: the exec on the next line starts the server.
+  printf '( for i in $(seq 1 120); do (exec 3<>/dev/tcp/127.0.0.1/%s) 2>/dev/null && break; sleep 2; done; xdg-open "http://localhost:%s%s" >/dev/null 2>&1 ) &\n' "$1" "$1" "${2:-/}"
+}
+# shellcheck disable=SC1091
+. "${PAI_DESKTOP_LIB:-/opt/desktop/lib.sh}"
+# Newest first, only runs with a last.usdz.
+nurec_runs() {
+  pai_stage_runs nurec | while read -r r d; do pai_nurec_usdz_in "$d" >/dev/null && echo "$r"; done
+}
+# Empty on cancel or on a bad run ID.
+pick_run() {   # <title> <text> <run>...
+  local t="$1" x="$2" r
+  shift 2
+  r=$(zenity --list --title="$t" --text="$x" --column=run --height=420 "$@" 2>/dev/null) || return 0
+  [[ "$r" =~ ^[A-Za-z0-9._-]+$ ]] && echo "$r"
+}
+
+case "${1:-}" in
+  status) term "Pipeline status" "pai-status" ;;
+  runs) mountpoint -q /mnt/runs || err "/mnt/runs is not mounted (no S3 Files runs/ file system in this region?)"
+        exec thunar /mnt/runs ;;
+  repo-terminal) exec xfce4-terminal --working-directory="$WD" ;;
+  nurec-view)
+    mapfile -t RUNS < <(nurec_runs)
+    [ "${#RUNS[@]}" -gt 0 ] || err "No NuRec runs with last.usdz under /mnt/runs (run \`launch nurec\` first)."
+    R=$(pick_run "NuRec viewer (Isaac Sim)" "NuRec run (newest first)" "${RUNS[@]}"); [ -n "$R" ] || exit 0
+    term "nurec-view $R" "nurec-view $R" ;;
+  alpasim-drive)
+    K=$(zenity --list --radiolist --title="AlpaSim manual driving" --text="Scene source" --column="" --column=source \
+        TRUE "NVIDIA scene (clipgt-…)" FALSE "Our NuRec run" FALSE "USDZ file (e.g. experiments/nvmap)" 2>/dev/null) || exit 0
+    if [[ "$K" == NVIDIA* ]]; then
+      S=$(zenity --entry --title="AlpaSim manual driving" --text="Scene ID (clipgt-<uuid>)" 2>/dev/null) || exit 0
+      [[ "$S" =~ ^clipgt-[A-Za-z0-9-]+$ ]] || err "Scene IDs look like clipgt-<uuid>"
+      term "alpasim-drive $S" "alpasim-drive --scene $S"
+    elif [[ "$K" == USDZ* ]]; then
+      F=$(zenity --file-selection --title="USDZ scene (/mnt/runs/…/<run>/…/last.usdz)" --file-filter="*.usdz" \
+          --filename=/mnt/runs/ 2>/dev/null) || exit 0
+      [[ "$F" =~ ^/mnt/runs/[A-Za-z0-9._/@+=-]+\.usdz$ ]] || err "Pick a .usdz under /mnt/runs (got $F)"
+      term "alpasim-drive $(basename "$(dirname "$F")")" "alpasim-drive --usdz '$F'"
+    else
+      mapfile -t RUNS < <(nurec_runs)
+      [ "${#RUNS[@]}" -gt 0 ] || err "No NuRec runs with last.usdz under /mnt/runs (run \`launch nurec\` first)."
+      R=$(pick_run "AlpaSim manual driving" "NuRec run with a scene (newest first)" "${RUNS[@]}"); [ -n "$R" ] || exit 0
+      term "alpasim-drive $R" "alpasim-drive --nurec-run $R"
+    fi ;;
+  fiftyone)
+    # mongod needs POSIX locks and hard links, which S3 Files does not have.
+    term "FiftyOne" "pai-install fiftyone || exit 1
+export FIFTYONE_DATABASE_DIR=\$HOME/.fiftyone/var/lib/mongo
+$(open_when_up 5151 /)
+exec \$HOME/venvs/fiftyone/bin/fiftyone app launch --remote --address 127.0.0.1 --port 5151 --wait -1" ;;
+  fiftyone-review)
+    term "FiftyOne review" "pai-install fiftyone-review || exit 1
+$(open_when_up 5151 /)
+exec pai-fiftyone app" ;;
+  fiftyone-load)
+    mapfile -t RUNS < <(pai_stage_runs autolabel | while read -r r d; do [ -f "$d/cuboids.json" ] && echo "$r"; done)
+    [ "${#RUNS[@]}" -gt 0 ] || err "No finished autolabel runs (cuboids.json) under /mnt/runs."
+    R=$(pick_run "FiftyOne: load auto-labels" "Auto-label run (newest first)" "${RUNS[@]}"); [ -n "$R" ] || exit 0
+    C=$(zenity --entry --title="FiftyOne: load auto-labels" --text="Cameras (all, or camera IDs separated by commas)" --entry-text=all 2>/dev/null) || exit 0
+    [[ "$C" =~ ^(all|[A-Za-z0-9_]+(,[A-Za-z0-9_]+)*)$ ]] || err "Cameras: all or camera IDs separated by commas"
+    term "pai-fiftyone load $R" "CAMERAS='$C' pai-fiftyone load '$R' && echo && echo 'Open it: FiftyOne review icon (or pai-fiftyone app pai-autolabel-$R)'" ;;
+  fiftyone-videos)
+    mapfile -t RUNS < <(pai_stage_runs annotation | while read -r r d; do ls "$d"/*.mp4 >/dev/null 2>&1 && echo "$r"; done)
+    [ "${#RUNS[@]}" -gt 0 ] || err "No annotation videos under /mnt/runs."
+    R=$(pick_run "FiftyOne: overlay videos" "Annotation run (newest first)" "${RUNS[@]}"); [ -n "$R" ] || exit 0
+    term "pai-fiftyone videos $R" "pai-fiftyone videos '$R'" ;;
+  fiftyone-search)
+    # The desktop role only reads search results.
+    mapfile -t RUNS < <(pai-fiftyone search-runs 2>/dev/null | tac)
+    [ "${#RUNS[@]}" -gt 0 ] || err "No search results readable (deploy PhysicalAiAutoDesktop with [stages.search] enabled = true and [storage] data_lake_read = true, then run \`search query\`)."
+    R=$(pick_run "FiftyOne: search result" "Search run (newest first)" "${RUNS[@]}"); [ -n "$R" ] || exit 0
+    term "pai-fiftyone search-load $R" "pai-fiftyone search-load '$R'" ;;
+  cds)
+    # Cosmos Dataset Search. The first start runs pai-install cds (licence check and build). API on 127.0.0.1:8890 only.
+    term "Cosmos Dataset Search" "pai-install cds && pai-cds up || exit 1
+xdg-open http://localhost:8890/v1/docs >/dev/null 2>&1 &
+echo
+echo 'Clips in: pai-cds sync PREFIX=clips/<drive>/ [COLLECTION=<id>] | search: pai-cds search \"<text>\" | stop: pai-cds down'
+exec bash -l" ;;
+  cvat)
+    term "CVAT" "pai-install cvat && pai-cvat up || exit 1
+xdg-open http://localhost:8080 >/dev/null 2>&1 &
+echo
+echo 'Sign in as pai-admin (password: pai-cvat password) | stop: pai-cvat down'
+exec bash -l" ;;
+  rerun) term "rerun" "pai-install rerun || exit 1
+exec \$HOME/venvs/rerun/bin/rerun" ;;
+  lichtblick) term "Lichtblick" "pai-install lichtblick && pai-install mcap || exit 1
+echo 'Open .mcap / ROS bag files from /mnt/runs or your home directory.'
+lichtblick >/dev/null 2>&1 &
+wait" ;;
+  ncore)
+    F=$(zenity --file-selection --title="NCore v4 component group (pai_<clip>.json)" --file-filter="*.json" \
+        --filename=/mnt/runs/ 2>/dev/null) || exit 0
+    [[ "$F" =~ ^[A-Za-z0-9._/@+=-]+$ ]] || err "Unsupported characters in $F"
+    term "ncore_vis" "pai-install ncore || exit 1
+cd \$HOME/src/ncore && export PYTHONPATH=\$HOME/src/ncore\${PYTHONPATH:+:\$PYTHONPATH}
+$(open_when_up 8888 /)
+exec \$HOME/venvs/ncore/bin/python tools/ncore_vis/cli.py --host 127.0.0.1 --port 8888 v4 --component-group '$F'" ;;
+  usdz)
+    F=$(zenity --file-selection --title="USDZ file (e.g. /mnt/runs/…/<run>/output/.../last.usdz)" --file-filter="*.usdz" \
+        --filename=/mnt/runs/ 2>/dev/null) || exit 0
+    [[ "$F" =~ ^[A-Za-z0-9._/@+=-]+$ ]] || err "Unsupported characters in $F"
+    term "pai-usdz $F" "pai-usdz info '$F' && echo && pai-usdz tree '$F' 3 && echo && pai-usdz check '$F'" ;;
+  dashboard)
+    # The desktop role's credentials do not go to the browser.
+    U=$(pai-status dashboard) || err "PhysicalAiAutoOps is not deployed in ${REGION:-this region} (or [ops] enabled = false)."
+    exec xdg-open "$U" ;;
+  sfn)
+    term "Step Functions" "pai-sfn ls 10
+echo
+echo 'Details: pai-sfn show <name> | pai-sfn history <name> | pai-sfn url --open <name>'
+echo 'Start:   pai-run pipeline run (or its icon in Pipeline commands)'
+exec bash -l" ;;
+  extend)
+    M=$(zenity --entry --title="Extend this desktop" --text="Minutes to add to the hard limit" --entry-text=60 2>/dev/null) || exit 0
+    [[ "$M" =~ ^[0-9]+$ ]] || err "Enter a number of minutes"
+    OUT=$(sudo -n /usr/local/bin/pai-extend "$M" 2>&1) || err "$OUT"
+    zenity --info --width=420 --text="$OUT" 2>/dev/null ;;
+  *) sed -n '3,5p' "$0"; exit 1 ;;
+esac

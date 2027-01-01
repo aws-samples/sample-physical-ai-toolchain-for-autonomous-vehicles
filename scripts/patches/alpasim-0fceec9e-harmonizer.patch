@@ -1,0 +1,85 @@
+diff --git a/src/grpc/alpasim_grpc/v0/sensorsim.proto b/src/grpc/alpasim_grpc/v0/sensorsim.proto
+index a3f77ba..aef8e2c 100644
+--- a/src/grpc/alpasim_grpc/v0/sensorsim.proto
++++ b/src/grpc/alpasim_grpc/v0/sensorsim.proto
+@@ -209,6 +209,14 @@ message RGBRenderRequest {
+     bool insert_ego_mask = 11;
+     // if `insert_ego_mask` is true, `ego_mask_id` has to correspond to one of the ego masks in the AvailableEgoMasksReturn
+     EgoMaskId ego_mask_id = 12;
++
++    // Modified by Amazon: the field of the NuRec renderer's RGBRenderRequest
++    // that asks for its Harmonizer postprocessing on this render (same number,
++    // so the wire format matches). Unset or false leaves the color output
++    // unharmonized. The renderer loads the Harmonizer only when it starts with
++    // it (NuRec serve-grpc --enable-harmonizer); a request with true fails on a
++    // renderer without it.
++    optional bool apply_harmonizer = 21;
+ }
+ 
+ message AvailableCamerasRequest {
+diff --git a/src/runtime/alpasim_runtime/config.py b/src/runtime/alpasim_runtime/config.py
+index 1597d35..a98b9e2 100644
+--- a/src/runtime/alpasim_runtime/config.py
++++ b/src/runtime/alpasim_runtime/config.py
+@@ -167,6 +167,11 @@ class RendererConfig:
+ 
+     kind: RendererKind = MISSING
+     video_model_config: VideoModelConfig | None = None
++    # Modified by Amazon: set RGBRenderRequest.apply_harmonizer on each sensorsim
++    # render request, so the renderer applies its Harmonizer to every frame. The
++    # renderer must start with the Harmonizer (NuRec serve-grpc
++    # --enable-harmonizer). Only kind=sensorsim reads it.
++    apply_harmonizer: bool = False
+ 
+ 
+ @dataclass
+diff --git a/src/runtime/alpasim_runtime/services/sensorsim_service.py b/src/runtime/alpasim_runtime/services/sensorsim_service.py
+index b56e9ed..fef06f0 100644
+--- a/src/runtime/alpasim_runtime/services/sensorsim_service.py
++++ b/src/runtime/alpasim_runtime/services/sensorsim_service.py
+@@ -72,8 +72,12 @@ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+         skip: bool,
+         camera_catalog: CameraCatalog,
+         artifact_paths: Mapping[str, str] | None = None,
++        apply_harmonizer: bool = False,
+     ):
+         super().__init__(address, skip, artifact_paths)
++        # Modified by Amazon: ask the renderer for its Harmonizer on each render
++        # (RendererConfig.apply_harmonizer)
++        self._apply_harmonizer = apply_harmonizer
+         self._available_ego_masks: AvailableEgoMasksReturn | None = None
+         self._available_ego_masks_lock = Lock()
+         self._camera_catalog = camera_catalog
+@@ -342,7 +346,7 @@ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+             delta=definition.rig_to_camera,
+         )
+ 
+-        return RGBRenderRequest(
++        request = RGBRenderRequest(
+             # SensorSim's wire schema names the clip ID scene_id.
+             scene_id=clip_id,
+             resolution_h=camera.render_resolution_hw[0],
+@@ -357,6 +361,10 @@ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+             insert_ego_mask=ego_mask_id is not None,
+             ego_mask_id=ego_mask_id,
+         )
++        # Modified by Amazon: unset unless asked, so a request stays as before
++        if self._apply_harmonizer:
++            request.apply_harmonizer = True
++        return request
+ 
+     @staticmethod
+     def _validate_rgb_metadata_matches_trigger(
+diff --git a/src/runtime/alpasim_runtime/worker/main.py b/src/runtime/alpasim_runtime/worker/main.py
+index 287d2b1..9d5877f 100644
+--- a/src/runtime/alpasim_runtime/worker/main.py
++++ b/src/runtime/alpasim_runtime/worker/main.py
+@@ -126,6 +126,8 @@ async def run_single_rollout(
+                 skip=ep.renderer.skip,
+                 camera_catalog=camera_catalog,
+                 artifact_paths=artifact_paths,
++                # Modified by Amazon: the Harmonizer request flag
++                apply_harmonizer=user_config.renderer.apply_harmonizer,
+             )
+         elif user_config.renderer.kind == RendererKind.video_model:
+             if user_config.renderer.video_model_config is None:

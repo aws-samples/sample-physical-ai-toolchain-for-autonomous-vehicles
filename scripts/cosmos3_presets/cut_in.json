@@ -1,0 +1,7 @@
+{
+  "name": "cut_in",
+  "mode": "predict",
+  "description": "A vehicle in the adjacent lane cuts in close ahead of the ego vehicle",
+  "prompt": "Dashcam video continuing the scene. A vehicle in the adjacent lane signals, moves into the ego lane close ahead of the ego vehicle, and the ego vehicle slows down to open a safe gap.",
+  "seed": 1
+}

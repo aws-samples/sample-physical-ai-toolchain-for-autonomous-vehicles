@@ -1,0 +1,26 @@
+# The rollout judge's agreement criteria: `pai flywheel judge agreement <labels> --judge-run rollout-judge/<run-id>
+# --criteria <dir>/judge-criteria.yaml`. Keep your copy: the first run on a holdout records its sha256, and a later
+# run there with another file is refused. The values are proposals: the criteria are the owner's.
+# Counts (below them the verdict is INSUFFICIENT_EVIDENCE):
+#   min_items, min_fails, min_passes: human-labelled holdout rollouts, and of them fails and passes
+#   min_scenes: their scenes
+#   min_stratum: the human fails and passes that each scorer-status stratum needs for its recall
+#   min_family: a policy family with fewer items stays advisory
+# Limits:
+#   fail_recall, pass_recall: the least Wilson lower bounds per stratum (and per family of min_family items). No
+#     answer counts as a miss
+#   inconclusive: the most share of no answer (inconclusive, an error or no row)
+#   flip_rate: the most share of changed outcomes, over min_repeat items of --repeat-run (a judge run with --no-reuse)
+judge_criteria:
+  version: 1
+  min_items: 100
+  min_fails: 30
+  min_passes: 30
+  min_scenes: 10
+  min_stratum: 10
+  min_family: 30
+  fail_recall: 0.80
+  pass_recall: 0.80
+  inconclusive: 0.15
+  flip_rate: 0.05
+  min_repeat: 30

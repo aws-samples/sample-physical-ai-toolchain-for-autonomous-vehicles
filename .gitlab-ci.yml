@@ -1,0 +1,68 @@
+# make test and the Trivy scans of the pins, as .github/workflows/test.yml and vulns.yml. For the scheduled scans,
+# create a weekly pipeline schedule (Build > Pipeline schedules). The jobs need a Docker executor without
+# Docker-in-Docker and use no runner tags, variables, secrets or AWS credentials: add tags in a CI file of your own that
+# includes this one. vulns-images downloads several GB. The images come from Public ECR (Docker Hub limits pulls). The
+# image smoke test needs Docker, so it runs on GitHub only. pre-commit and make nag run locally
+# (docs/pinned-dependencies.md).
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+
+default:
+  image: public.ecr.aws/docker/library/python:3.12-slim
+  interruptible: true
+
+# Full Debian 13: bash, git and Python 3.12, the requires-python floor. jq is for the desktop scripts. jsii (the synth)
+# needs CI_NODE_VERSION of pins/ci.toml: it does not support Debian 13's Node.js 20
+test:
+  image: public.ecr.aws/docker/library/python:3.12-trixie
+  timeout: 90m
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+  script:
+    - apt-get update && apt-get install -y --no-install-recommends jq
+    # Installs only if the archive matches its sha256 pin
+    - python3 -I tools/fetch_node.py /usr/local/bin
+    # pins/ci.toml [lock]
+    - 'pip install --require-hashes --only-binary :all: -r requirements-dev-lock.txt'
+    # A test that reads the checkout's pai.toml fails here, not on a deployment's machine
+    - printf 'not = [valid toml\n' > pai.toml
+    # Not root (root writes through a read-only mode), and umask 022 (the runner's checkout is writable for all). env -i
+    # and a clone URL without the job token keep the GitLab credential from the tests and the locked packages
+    - git remote set-url origin "$CI_PROJECT_URL.git"
+    - useradd --create-home tester && chown -R tester . && chmod -R go-w .
+    - runuser -u tester -- env -i PATH="$PATH" HOME=/home/tester LANG=C.UTF-8 sh -c 'umask 022 && make test'
+
+vulns-pins:
+  timeout: 20m
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - changes:
+        - pins/**/*
+        - requirements*.txt
+        - containers/search_runtime/requirements.txt
+        - scripts/**/*requirements*.txt
+        - .trivyignore.yaml
+        - tools/vuln_scan.py
+        - .gitlab-ci.yml
+  script:
+    - python3 -I tools/vuln_scan.py fetch-trivy /tmp/trivy-bin
+    - python3 -I tools/vuln_scan.py pins --trivy /tmp/trivy-bin/trivy
+
+vulns-images:
+  timeout: 2h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - changes:
+        - pins/images/public/Dockerfile
+        - .trivyignore.yaml
+        - tools/vuln_scan.py
+        - .gitlab-ci.yml
+  script:
+    - python3 -I tools/vuln_scan.py fetch-trivy /tmp/trivy-bin
+    - python3 -I tools/vuln_scan.py images --trivy /tmp/trivy-bin/trivy | tee vulns-images.md
+  artifacts:
+    paths: [vulns-images.md]
+    expire_in: 30 days

@@ -1,0 +1,7 @@
+# NVIDIA NCore's Argoverse 2 converter in the dataset import job (pai data import argoverse2 --ncore; python:3.12-slim
+# on Fargate), beside the ncore-torch and ingest-ncore sets: the job definition installs it only when the import names
+# it (IMPORT_NCORE_SET; stacks/ingest_stack.py). The versions of NCore's own lock at NCORE_AV2_REF
+# (deps/pip/requirements_3_11.txt: click and tqdm, which the converter imports). Its other imports are nvidia-ncore's
+# own dependencies (scipy, universal_pathlib) and the pyarrow of the dataset-import set
+click==8.1.8
+tqdm==4.67.1

@@ -1,0 +1,92 @@
+{
+  "_comment": "The content of the shared cache. scripts/cache_fill.sh (CodeBuild, PhysicalAiAutoCacheFill) writes exactly this to s3://<artifacts-bucket>/cache/hf/ and to ECR pai-auto/cache/alpasim-base (pai-auto/cache/cosmos-curate with FILL=curator, the images section with FILL=scenario; the runtimes do not write it). With [tools.cache] read_only = true in pai.toml (cache-mode read-only), the GPU runtimes only read the shared cache. With the default (writable), they also fill in what is missing. Each revision is a 40-character commit. \"pin:<name>\" is the value of that pin in pins/ (pins/pins.toml, images, pip; \":image\" is the <repo>:<tag> of an image, \":digest\" its sha256:…). The \"pin\" of a model is the name of its HF revision pin (it gives repo_id, repo_type and revision). stacks/pins.py cache_manifest() turns this file, without its lake section, into s3://<artifacts-bucket>/code/scripts/cache_manifest.json. The lake section is the data-lake side (lake_manifest()). How to update: docs/pinned-dependencies.md",
+  "hf_hub_version": "pin:HF_HUB_VERSION",
+  "default_models": ["alpamayo1_5", "cosmos_reason2_8b", "cosmos_embed1_448p"],
+  "models": {
+    "alpamayo1": {"pin": "A1_REV", "gated": false,
+                  "used_by": "run_alpasim.sh DRIVER=alpamayo1, run_alpamayo_export.sh", "approx_gb": 22},
+    "alpamayo1_5": {"pin": "A15_REV", "gated": false,
+                    "used_by": "run_alpasim.sh DRIVER=alpamayo1_5*, run_alpagym.sh", "approx_gb": 22},
+    "cosmos_reason2_8b": {"pin": "R2_REV",
+                          "used_by": "run_alpasim.sh DRIVER=alpamayo1_5*, run_transfer.sh QUALITY_GATE=1 (attribute check)", "approx_gb": 35},
+    "alpamayo2_super": {"pin": "A2S_REV", "gated": false,
+                        "used_by": "run_alpasim.sh DRIVER=alpamayo2", "approx_gb": 72},
+    "instant_nurec": {"pin": "INSTANT_NUREC_HF_REV", "gated": false,
+                      "used_by": "run_nurec.sh INSTANT_NUREC=1", "approx_gb": 4},
+    "asset_harvester": {"pin": "AH_HF_REV", "gated": false,
+                        "used_by": "run_nurec.sh HARVEST=1", "approx_gb": 27},
+    "cosmos3_nano": {"pin": "COSMOS3_NANO_REV", "gated": false,
+                     "used_by": "run_cosmos3.sh MODE=predict|caption (`launch cosmos3`, `launch cosmos3-caption`)"},
+    "cosmos3_nano_transfer_auto": {"pin": "COSMOS3_NANO_TRANSFER_AUTO_REV", "gated": false,
+                                   "used_by": "run_cosmos3.sh MODE=auto (`launch cosmos3-auto`)"},
+    "cosmos_embed1_448p": {"pin": "EMBED_MODEL_REVISION", "gated": false,
+                           "used_by": "the search runtime ([stages.search-runtime] enabled = true, containers/search_runtime/server.py reads the stacks/pins.py EMBED_TEXT_FILES of this revision)", "approx_gb": 2.4},
+    "cosmos_guardrail1": {"pin": "GUARDRAIL1_REV",
+                          "used_by": "run_cosmos3.sh MODE=predict|auto|caption|transfer (`launch cosmos3`, `launch cosmos3-auto`, `launch cosmos3-caption`, `launch cosmos3-transfer`): the revision cosmos-framework loads; run_transfer.sh (`launch transfer`, `launch transfer-mv`): the guardrails of Cosmos (Transfer 2.5); run_nurec_render.sh (`launch nurec-render`): the video guardrail; run_rollout_judge.sh (`launch rollout-judge`): the text guardrail of the milestone notes", "approx_gb": 7.2},
+    "harmonizer": {"pin": "HARMONIZER_HF_REV", "gated": false,
+                   "used_by": "run_nurec_render.sh (`launch nurec-render`): diffusion_harmonizer.pkl, checked against its sha256 before loading"},
+    "cosmos_predict2_t2i": {"pin": "COSMOS_T2I_REV",
+                            "used_by": "run_nurec_render.sh (`launch nurec-render`): the Harmonizer's base model"}
+  },
+  "alpasim_images": {
+    "_comment": "The AlpaSim commits for which CodeBuild builds the alpasim-base image and pushes it as pai-auto/cache/alpasim-base:<first 12 hex>. If scripts/alpasim_dockerfile.py removes NVIDIA DCGM / dcgm-exporter from the Dockerfile of that commit (the default), the tag is <first 12 hex>-nodcgm.",
+    "run_alpasim": "pin:ALPASIM_REF",
+    "run_alpagym": "pin:ALPAGYM_ALPASIM_REF"
+  },
+  "alpasim_repo": "https://github.com/NVlabs/alpasim.git",
+  "curator_images": {
+    "_comment": "The Cosmos Curator release for which CodeBuild (`cache fill --fill curator`) builds the image and pushes it as pai-auto/cache/cosmos-curate:<ref>-<12 of commit>-cuda-<12 of base digest> (scripts/curator_dockerfile.py). run_curate.sh pulls it only for that release and commit. base is the nvidia/cuda tag of the release Dockerfile, base_digest its multi-arch index digest (curator_cuda_base in images/ngc/Dockerfile). The build sets every FROM to this image and refuses any other image.",
+    "run_curate": {"ref": "pin:CURATOR_REF", "commit": "pin:CURATOR_COMMIT",
+                   "base": "pin:CURATOR_CUDA_BASE:image", "base_digest": "pin:CURATOR_CUDA_BASE:digest"}
+  },
+  "curator_repo": "https://github.com/NVIDIA/cosmos-curator.git",
+  "nurec_images": {
+    "_comment": "The NuRec commit for which CodeBuild (`cache fill --fill nurec`) builds the run image (//:run) and the tools image (//apps:nurec_tools) from source, as NuRec's install guide does: its dev image from deps/docker/Dockerfile-dev.build on dev_deps (by digest), then bazelisk build in that image without a GPU. It pushes them only to the account's private ECR as pai-auto/cache/nurec-run:<first 12 hex of commit> and pai-auto/cache/nurec-tools:<first 12 hex of commit>. run_base_digest is the digest of nurec_run_image_oci that MODULE.bazel at the commit must name (the base of both images). Every NuRec step pulls them (scripts/nurec_images.sh)",
+    "commit": "pin:NUREC_SRC_REF", "release": "pin:NUREC_SRC_REF:tag",
+    "dev_deps": "pin:NUREC_DEV_DEPS:image", "dev_deps_digest": "pin:NUREC_DEV_DEPS:digest",
+    "run_base_digest": "pin:NUREC_RUN_BASE_DIGEST",
+    "used_by": "both images: run_nurec.sh (`launch nurec`, the aux data and the training); the run image: nurec_novel_views.sh, run_nurec_render.sh (`launch nurec-render`), run_nurec_serve.sh (`launch nurec-serve`), run_alpasim.sh and run_alpasim_env.sh (services.renderer), the desktop's alpasim-drive"
+  },
+  "nurec_repo": "https://github.com/NVIDIA/NuRec.git",
+  "images": {
+    "scenario": {
+      "_comment": "The image of the scenario preview job ([stages.scenario] enabled = true): esmini at PIN_ESMINI_REF and the hash lock scripts/scenario/requirements.txt on the base, from scripts/scenario/Dockerfile. `cache fill --fill scenario` builds it and pushes it only to the account's private ECR. base is its BASE_IMAGE; stages names its one build stage and the build arg of that stage's base; args are its build args. The tag is a key of the base, the args and the build files (stacks/pins.py SCENARIO_IMAGE_FILES), so a change of one of them builds another image. No code of this repository, no data, no token.",
+      "base": "pin:PYTHON_312_SLIM",
+      "stages": {"build": "PIN_UBUNTU_2204"},
+      "args": {
+        "PIN_UBUNTU_2204": "pin:UBUNTU_2204",
+        "PIN_ESMINI_REF": "pin:ESMINI_REF",
+        "PIN_ESMINI_FMT_REF": "pin:ESMINI_FMT_REF"
+      },
+      "used_by": "the Batch scenario preview job (scripts/scenario/job.py: `scenario preview`)"
+    }
+  },
+  "_curator_render_comment": "The packages that the upstream Dockerfile renderer (cosmos_curate.client image build --dry-run) imports. Only the venv of the fill job installs them (pins/pip/curator-render).",
+  "curator_render_pip": "pin:CURATOR_RENDER_PIP",
+  "_buildkit_comment": "The BuildKit daemon that a docker buildx builder with the docker-container driver runs (cache_fill.sh, run_alpasim.sh and run_curate.sh read it with buildkit_image in scripts/cache.sh). Pinned by its multi-arch index digest: the buildx default is moby/buildkit:buildx-stable-1, a moving tag on Docker Hub.",
+  "buildkit_image": "pin:BUILDKIT_IMAGE",
+  "lake": {
+    "_comment": "The data-lake side of the cache fill (scripts/cache_fill.sh SIDE=lake, PhysicalAiAutoLakeCacheFill): the models that it puts into the data lake bucket, and the caption image of Stage 3b, which it builds and pushes only to the account's private ECR. A model key is on one side only. stacks/pins.py lake_manifest() turns this section into lake_cache_manifest.json beside pipeline/ingest/pins.env: a model gets repo_id, revision, key (one tar of its include folder, at the model_rev key of stacks/layout.py) and marker (its fill marker); the image gets repo, tag, base, args and files (caption_image()).",
+    "default_models": ["cosmos_guardrail1_lists"],
+    "models": {
+      "cosmos_guardrail1_lists": {"pin": "GUARDRAIL1_REV", "include": ["blocklist/*"],
+                                  "used_by": "run_caption.sh (`launch caption`, the auto captions, the HyperPod captions): the word lists of the text guardrail (custom, exact_match, whitelist, nltk_data) in one tar", "approx_gb": 0.03}
+    },
+    "images": {
+      "caption": {
+        "_comment": "The image of the Batch caption job: the base with the environment of the Cosmos text guardrail (text_guard_env of scripts/cosmos3/text_guard.sh, CUDA group PIN_CAPTION_IMAGE_GROUP), from containers/curation/caption.Dockerfile. base is its BASE_IMAGE, args its other build args. The tag is a key of the base, the args and the build files (stacks/pins.py CAPTION_IMAGE_FILES), so a change of one of them builds another image. No weights, no word lists, no data, no token.",
+        "base": "pin:PYTHON_312_SLIM",
+        "args": {
+          "PIN_UV_VERSION": "pin:UV_VERSION",
+          "PIN_UV_SHA256": "pin:UV_SHA256",
+          "PIN_COSMOS_FRAMEWORK_REF": "pin:COSMOS_FRAMEWORK_REF",
+          "PIN_GUARDRAIL1_REV": "pin:GUARDRAIL1_REV",
+          "PIN_CAPTION_IMAGE_GROUP": "pin:CAPTION_IMAGE_GROUP"
+        },
+        "used_by": "the Batch caption job (run_caption.sh with TG_PREBUILT: `launch caption`, the auto captions)"
+      }
+    },
+    "_buildkit_comment": "The BuildKit image of the image build: the same pin as buildkit_image of the GPU side.",
+    "buildkit_image": "pin:BUILDKIT_IMAGE"
+  }
+}

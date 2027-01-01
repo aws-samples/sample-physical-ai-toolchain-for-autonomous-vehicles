@@ -1,0 +1,7 @@
+{
+  "name": "hard_brake",
+  "mode": "predict",
+  "description": "The vehicle ahead brakes hard; the ego vehicle stops behind it",
+  "prompt": "Dashcam video continuing the scene. The vehicle directly ahead in the ego lane brakes hard and comes to a quick stop, and the ego vehicle decelerates firmly and stops behind it.",
+  "seed": 1
+}

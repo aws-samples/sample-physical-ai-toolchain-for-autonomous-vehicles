@@ -1,0 +1,94 @@
+# The redaction checkbox is required because issues are public (CONTRIBUTING.md).
+name: Bug report
+description: Something does not work as the docs say (a stack, a gate, a pai command, a script or a doc).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the existing issues first, and open one issue for each problem.
+        **A security issue goes to AWS Security as SECURITY.md tells you, never to an issue.**
+
+        Issues are public. Before you paste anything, replace these with placeholders such as `<account-id>`,
+        `<run-id>` or `<instance-id>`: secrets, tokens, passwords, AWS account IDs, account ARNs, internal hostnames,
+        run IDs, instance IDs and the names of your own recordings. Do not paste outputs derived from the
+        PhysicalAI-AV datasets (metric values, reasoning text, frames): they are NVIDIA Confidential Information.
+  - type: checkboxes
+    id: redaction
+    attributes:
+      label: Redaction
+      options:
+        - label: >-
+            I replaced every secret, token, password, account ID, account ARN, internal hostname, run ID, instance ID
+            and the names of my recordings with a placeholder, and I attached no output derived from PhysicalAI-AV.
+          required: true
+        - label: I searched the existing issues, and this is not a security issue.
+          required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: One problem, in a few sentences.
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: The pai command
+      description: The command that you ran, with placeholders for the IDs. Leave it empty for a documentation bug.
+      placeholder: pai launch alpasim --driver alpamayo1_5 --nurec-run <run-id>
+    validations:
+      required: false
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan or read output (redacted)
+      description: >-
+        The output of the same command without --yes (its plan), or of a read command such as pai status,
+        pai preflight or pai runs show <stage>/<run-id>. Replace the IDs with placeholders. Leave it empty for a
+        documentation bug.
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: region
+    attributes:
+      label: Regions
+      description: The data lake region and the GPU region (one region if they are the same).
+      placeholder: us-east-1 (data lake), us-east-2 (GPU)
+    validations:
+      required: false
+  - type: input
+    id: stack
+    attributes:
+      label: Stack and gate
+      description: The stack and the pai.toml settings of the problem, or "default set".
+      placeholder: PhysicalAiAutoOrchestration, [stages.orchestration] enabled = true
+    validations:
+      required: false
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What the docs say should happen. Link the doc if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (redacted)
+      description: The log lines around the error (for example from pai runs logs <stage>/<run-id>), with the IDs replaced.
+      render: text
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: The output of git rev-parse --short HEAD in your checkout.

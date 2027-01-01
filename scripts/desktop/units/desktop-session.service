@@ -1,0 +1,13 @@
+[Unit]
+Description=Physical AI desktop: re-arm the hard limit, mount S3 Files, (re)create the DCV session (console, or virtual as fallback)
+Wants=network-online.target dcvserver.service
+# After GDM (display-manager.service) starts: the console Xorg, or with DCV_GL=1 the greeter's Xorg on :0, starts first.
+# lib.sh _desktop_ensure_session waits for Xorg. Without gdm3, or with gdm3 masked, nothing waits.
+After=network-online.target dcvserver.service dcvsimpleextauth.service desktop-cleanup.service display-manager.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash /opt/desktop/session-ensure.sh
+TimeoutStartSec=15min
+[Install]
+WantedBy=multi-user.target

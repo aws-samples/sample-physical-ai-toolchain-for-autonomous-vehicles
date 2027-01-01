@@ -1,0 +1,28 @@
+Physical AI Toolchain for Autonomous Vehicles on AWS -- GPU desktop console session (scripts/desktop/gl.sh,
+scripts/desktop/lib.sh, scripts/desktop_setup.sh)
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This component integrates or adapts code from the following projects:
+
+- sample-remote-aws-development-station (https://github.com/aws-samples/sample-remote-aws-development-station)
+  MIT No Attribution (MIT-0; licence checked at b1907d60e44e613d90d4988735ffaa35ae13fa19,
+  2026-10-16) -- adapted and modified by Amazon from scripts/host-userdata.sh
+  (gpu_configure_console / gpu_disable_console): the GDM3 custom.conf with Wayland off and
+  automatic login of ubuntu, the nvidia-xconfig --preserve-busid --enable-all-gpus
+  --connected-monitor=DFP-0 xorg.conf with Option "HardDPMS" "false", moving a stale NVIDIA
+  xorg.conf aside when no GPU session uses it, the DCV [display] web-client-max-head-resolution /
+  enable-client-resize / max-num-heads and storage-root settings, os-auto-lock=false, and
+  usermod -aG video ubuntu. Here GDM logs ubuntu into Xfce (not GNOME) with TimedLogin, the
+  DCV session is created locally with dcv create-session --type console (no Session Manager
+  broker, no gateway), authentication is "none" behind an SSM port forward, and the file
+  transfer is upload-only. Its GRID driver selection, broker, gateway and keyring helpers are
+  not ported.
+
+Also followed as documented, not copied: the Amazon DCV Administrator Guide's prerequisites for the
+  DCV server on Linux with X11 (https://docs.aws.amazon.com/dcv/latest/adminguide/setting-up-installing-linux-x11-prerequisites.html:
+  desktop manager, Wayland, nvidia-xconfig) and its post-installation check that the dcv user can access the console X
+  server (https://docs.aws.amazon.com/dcv/latest/adminguide/setting-up-installing-linux-x11-post-installation-checks.html:
+  xhost lists SI:localuser:dcv) and, for DCV-GL in virtual sessions (gl.sh virtual-gl: GDM3 instead of LightDM, the
+  plain nvidia-xconfig, X stopped for dcvgladmin disable / enable), the X server check for GPU sharing (same page,
+  #checks-xserver-virtual: xhost lists LOCAL:); the DCV server itself is downloaded at run time under the Amazon DCV
+  EULA (not vendored).

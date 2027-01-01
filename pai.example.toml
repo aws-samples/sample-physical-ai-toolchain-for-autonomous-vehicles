@@ -1,0 +1,402 @@
+## The settings of a deployment. Copy this file to pai.toml (git-ignored), or run `pai config init`.
+## To change a setting, remove its leading "# " and edit the value. "# enabled = false" becomes "enabled = true".
+## docs/pai-toml-settings-reference.md explains each setting. `pai config show` prints each value.
+
+### Global: every stack ###
+[global]
+## Days that the app, job, Lambda and service logs keep their events (a CloudWatch Logs value).
+# log_retention_days = 30
+## Days that the security logs keep their events: the VPC flow logs.
+# audit_log_retention_days = 90
+## The Environment cost-allocation tag of every resource (docs/cost-model.md).
+# environment = "default"
+## The CostCenter cost-allocation tag of every resource.
+# cost_center = "unassigned"
+## The GPU regions of Stages 5-8 (1 or 2).
+# gpu_regions = ["<region>"]  # default: the CLI's region
+## The default --reservation (cr-…) of a pai launch on --backend ec2 without --types.
+# gpu_reservation = "<cr-id>"  # default: Spot, then On-Demand
+## Add the sample's Solution Adoption ID and tags to each stack's description.
+# solution_adoption_metrics = true
+## Run the cdk-nag AwsSolutions checks in the synth (make nag sets it).
+# nag = false
+## Security: the secrets use a customer-managed KMS key (about $1 a month per GPU region).
+# secrets_key = true
+
+### Network: the VPC (docs/design/network-attach.md) ###
+[network]
+## Attach the stacks to this existing VPC: no PhysicalAiAutoNetwork, no NAT gateway of the app.
+# vpc_id = "<vpc-id>"  # no default
+## The private subnets of that VPC as <subnet-id>:<az>, one per AZ, 2 AZs or more.
+# private_subnets = ["<subnet-id>:<az>", "<subnet-id>:<az>"]  # no default
+
+### Storage: the buckets (docs/design/s3-layout.md) ###
+[storage]
+## Bring your own data lake bucket: PhysicalAiAutoDataLake makes none (needs datalake_key_arn).
+# datalake_bucket = "<bucket>"  # no default
+## The KMS key of that bucket (its region is the data lake region).
+# datalake_key_arn = "<KMS key ARN>"  # no default
+## Bring your own restricted bucket of the raw payloads (needs restricted_key_arn).
+# restricted_bucket = "<bucket>"  # no default
+## The KMS key of that bucket.
+# restricted_key_arn = "<KMS key ARN>"  # no default
+## Bring the artifacts bucket of the GPU region of its key: PhysicalAiAutoArtifacts makes none.
+# artifacts_bucket = "<bucket>"  # no default
+## The KMS key of that bucket.
+# artifacts_key_arn = "<KMS key ARN>"  # no default
+## Archive and Deep Archive tiers on the restricted payloads raw/, extracted/ and ncore/.
+# archive = true
+## S3 Metadata journal and inventory tables on the data buckets (billed per update).
+# metadata = true
+## The GPU roles (not Cosmos 3) and the desktop read clips/ of the data lake (same region, read-only).
+# data_lake_read = false
+## Security: compute reads only the lake clips tagged pai-pii=redacted or none.
+# pii_strict_reads = false
+## Security: IAM roles that can also read the restricted payloads (exceptions to its read denies).
+# raw_readers = ["<role ARN>"]  # no default
+## The first date (YYYY-MM-DD) of the Athena partitions of the catalogue.
+# catalog_start = "2025-01-01"
+
+### Storage: the lifecycle of the buckets in days ###
+[storage.lifecycle]
+## Days that the restricted bucket keeps a noncurrent version (1 to 365).
+# restricted_noncurrent_days = 30
+## Days until the restricted payloads and every copy tagged pai-pii=unredacted expire (1 to 3650).
+# raw_retention_days = 3650  # no default
+## Days that the data lake keeps a noncurrent version (1 to 365).
+# datalake_noncurrent_days = 90
+## Days that the artifacts bucket keeps a noncurrent version (1 to 365).
+# artifacts_noncurrent_days = 90
+## Days that the artifacts bucket keeps clips/ (1 to 365).
+# artifacts_clips_days = 90
+## Days that the artifacts bucket keeps a noncurrent version of cache/ (1 to 365).
+# artifacts_cache_noncurrent_days = 90
+## Days that the artifacts bucket keeps a noncurrent version of checkpoints/ (1 to 90).
+# artifacts_checkpoint_noncurrent_days = 1
+## Days before S3 stops an unfinished multipart upload (1 to 30).
+# abort_multipart_days = 7
+## Days that the S3 inventory reports stay (1 to 365).
+# inventory_days = 30
+## Days that the server access logs stay (1 to 3650).
+# access_log_days = 90
+## Days without access before a restricted payload goes to Archive Access (90 to 730).
+# archive_access_days = 365
+## Days without access before Deep Archive Access, more than archive_access_days (180 to 730).
+# deep_archive_access_days = 730
+## Days that the S3 Metadata journal tables keep a record (7 to 3650).
+# metadata_journal_days = 90
+## Days that the Athena query results stay (1 to 365).
+# athena_results_days = 30
+
+### Storage: clip replication to the artifacts bucket ###
+[storage.replica]
+## Replicate the redacted clips of the listed sources to the artifacts bucket (needs anonymise).
+# enabled = false
+## The artifacts bucket that receives them (pai infra gpu-bucket-context prints it).
+# bucket = "<artifacts bucket>"  # no default
+## The KMS key of that bucket.
+# key_arn = "<KMS key ARN>"  # no default
+## The sources whose redacted clips replicate (lowercase letters, digits and -).
+# sources = ["<source>"]  # no default
+
+### Ops: dashboard, alerts and budget (docs/cost-model.md) ###
+[ops]
+## PhysicalAiAutoOps: the dashboard, the Batch failure alerts and the budget (almost no standing cost).
+# enabled = true
+## The Lambda that collects the running instances and Batch jobs for the dashboard.
+# collector = true
+## The SNS email subscription of the alerts (confirm the link in the email).
+# alert_email = "<email>"  # no default
+## A monthly AWS Budgets budget in USD (per account: set it in one region only).
+# budget_usd = 100.0  # no default
+## account, or project: the budget counts only the resources with the Project tag.
+# budget_scope = "account"
+## AWS Cost Anomaly Detection of the AWS services (one per account; false if the account has one).
+# cost_anomaly = true
+## The impact in USD that a cost anomaly needs for an alert.
+# anomaly_threshold_usd = 50.0
+## Activate the cost-allocation tags in Billing (per account).
+# activate_cost_tags = false
+## Change it and deploy again to activate a tag key that had not appeared yet ([A-Za-z0-9-], up to 32).
+# cost_tags_run = "<value>"  # no default
+
+### Stages 1-3a: Ingest on Fargate ###
+[stages.ingest]
+## The S3 event rules of the data lake; false deploys them disabled, so copied data starts no job.
+# triggers = true
+## The vCPUs that the quality check, split and probe jobs use at once (2-256; a job has 1 or 2).
+# max_vcpus = 16
+## The time limit of one split job (one camera of a drive) in hours (1-24): its billing guard.
+# split_timeout_hours = 4
+## The disk of one quality check or split job in GiB (21-200): about twice the size of a camera's video.
+# disk_gib = 100
+
+### Your ROS bag and MCAP recordings (docs/design/multi-sensor-ingest.md) ###
+[stages.recordings]
+## A probe and a recording job on Fargate for each ROS bag or MCAP upload (billed per upload).
+enabled = true
+## The vCPUs that the recording (8 each), NCore and export jobs use at once (8-256).
+# max_vcpus = 16
+
+### Datasets from public sources (docs/design/datasets.md) ###
+[stages.dataset-import]
+## The import job of public datasets on Fargate (pai data import; billed per import).
+# enabled = false
+## The vCPUs that the import jobs (4 each) use at once (4-256).
+# max_vcpus = 16
+
+### Stage 2: anonymisation (docs/design/anonymisation.md) ###
+[stages.anonymise]
+## Turn on before you upload drives that show people or plates; needs the EgoBlur models (pai setup).
+# enabled = false
+## The sha256 of face.jit, only when Meta's download differs from the pin.
+# face_sha256 = ""  # default: the pin in pins/pins.toml
+## The sha256 of lp.jit, only when Meta's download differs from the pin.
+# lp_sha256 = ""  # default: the pin in pins/pins.toml
+
+### Stage 3b: automatic captions ###
+[stages.captions]
+## A GPU Batch caption job for each new clip: the text that search uses (billed per upload).
+# enabled = true
+## The caption job also writes the search tags with Cosmos Reason (GPU seconds; not with [stages.search] tags).
+# tags = false
+## The time limit of one caption job in hours (1-24): its billing guard.
+# timeout_hours = 8
+## The windows of each drive that a caption job captions, from its start (0-100000; 0: every window).
+# windows = 8
+
+### Stage 3: Cosmos Curator ###
+[stages.curate]
+## PhysicalAiAutoCurate: Cosmos Curator on one GPU instance (a launch template, no standing cost).
+enabled = true
+## The billing guard of curate instances (30 to 1440 minutes).
+# guard_min = 410
+
+### Stage 3: lidar 3D cuboid auto-labels ###
+[stages.autolabel]
+## PhysicalAiAutoAutolabel: CenterPoint V3 / OpenPCDet lidar auto-labels (a launch template).
+# enabled = false
+## The billing guard of autolabel instances (30 to 1440 minutes).
+# guard_min = 120
+
+### Stage 3: overlay videos of the auto-labels ###
+[stages.annotation]
+## PhysicalAiAutoAnnotation: the overlay videos of pai launch annotation (a launch template).
+# enabled = false
+## The billing guard of annotation instances (30 to 1440 minutes).
+# guard_min = 90
+
+### Stage 3: auto-label training ###
+[stages.autolabel-train]
+## PhysicalAiAutoAutolabelTrain: a CenterPoint V3 fine-tune from your weights (a launch template).
+# enabled = false
+## The billing guard of autolabel-train instances (30 to 1440 minutes).
+# guard_min = 600
+
+### Stage 4: clip search (docs/search-tools.md) ###
+[stages.search]
+## PhysicalAiAutoSearch: Cosmos Embed and an S3 Vectors index (no standing cost).
+enabled = true
+## Bedrock tags for the indexed clips (billed per model call).
+# tags = false
+## The Bedrock inference profile ID of the tags.
+# tags_model = "<inference profile ID>"  # default: DEFAULT_TAG_MODEL in stacks/search_stack.py
+## A YAML file of added tag values and x_ fields (a change re-tags each clip on its next tags call).
+# tags_extension = "<tags.extension.yaml>"  # no default
+## Labelled index versions next to the live index, for pai search eval --index (billed per GB and query).
+# index_versions = ["<label>"]  # no default
+## The hard limit of one pai search embed job in hours (1-168): its billing guard.
+# embed_timeout_hours = 24
+## An embed job stops itself after this many minutes without progress (10-720).
+# embed_stall_minutes = 60
+
+### Stage 4: the search runtime (docs/search-tools.md) ###
+[stages.search-runtime]
+## Search answers in seconds (billed per session second); the deploy after pai cache fill adds it.
+# enabled = false
+## The index of the ingest private subnet of the runtime (pai preflight shows the AZs).
+# subnet = 0
+## The artifacts bucket of the model cache, only when the GPU region is not the data lake region.
+# model_bucket = "<artifacts bucket>"  # no default
+## The KMS key of that bucket.
+# model_key_arn = "<KMS key ARN>"  # no default
+
+### Stage 5: Cosmos (Transfer 2.5) ###
+[stages.transfer]
+## The instance types of the Transfer Batch compute environment.
+# batch_types = ["<instance type>"]  # default: TRANSFER_BATCH_TYPES in stacks/constants.py
+## The billing guard of transfer instances for one clip and one preset (107 to 1440 minutes).
+# guard_min = 197
+
+### Stage 5: Cosmos (Transfer 2.5) multiview ###
+[stages.transfer-mv]
+## PhysicalAiAutoTransferMultiview: 7 NCore cameras on one 8-GPU instance (a launch template).
+# enabled = false
+## The billing guard of transfer-mv instances for one preset and one chunk (130 to 1440 minutes).
+# guard_min = 180
+
+### Stages 3 and 5: Cosmos 3 (docs/design/cosmos3.md) ###
+[stages.cosmos3]
+## PhysicalAiAutoCosmos3: prediction, WSM, captions and transfer (a launch template, no standing cost).
+enabled = true
+## The billing guard of cosmos3 instances (30 to 1440 minutes).
+# guard_min = 215
+
+### Stage 5: World Scenario Map controls ###
+[stages.cosmos3-wsm]
+## The billing guard of cosmos3-wsm instances (30 to 1440 minutes).
+# guard_min = 180
+
+### Stage 5: Cosmos 3 (Nano Transfer-Auto) ###
+[stages.cosmos3-auto]
+## The billing guard of cosmos3-auto instances (30 to 1440 minutes).
+# guard_min = 425
+
+### Stage 3: Cosmos 3 caption A/B ###
+[stages.cosmos3-caption]
+## The billing guard of cosmos3-caption instances (30 to 1440 minutes).
+# guard_min = 195
+
+### Stage 5: Cosmos 3 transfer ###
+[stages.cosmos3-transfer]
+## The billing guard of cosmos3-transfer instances (30 to 1440 minutes).
+# guard_min = 275
+
+### Stage 6: NuRec reconstruction ###
+[stages.nurec]
+## The billing guard of nurec instances (30 to 1440 minutes).
+# guard_min = 320
+
+### Stage 6: NuRec render and Harmonizer ###
+[stages.nurec-render]
+## The billing guard of nurec-render instances (30 to 1440 minutes).
+# guard_min = 240
+
+### Stage 6: the NuRec render service (docs/nurec-alpasim-extras.md) ###
+[stages.nurec-serve]
+## The billing guard of nurec-serve instances (30 to 1440 minutes).
+# guard_min = 300
+
+### Stage 7: AlpaGym closed-loop RL ###
+[stages.alpagym]
+## The billing guard of alpagym instances (30 to 1440 minutes).
+# guard_min = 240
+
+### Stage 7: Alpamayo (1) export (docs/design/alpamayo-export.md) ###
+[stages.alpamayo-export]
+## PhysicalAiAutoAlpamayoExport: the ONNX of TensorRT Edge-LLM (a launch template, no standing cost).
+enabled = true
+## The billing guard of alpamayo-export instances (30 to 1440 minutes).
+# guard_min = 480
+
+### Stage 8: AlpaSim closed loop ###
+[stages.alpasim]
+## The billing guard of alpasim instances (30 to 1440 minutes).
+# guard_min = 180
+
+### Stage 8: the AlpaSim environment API (docs/nurec-alpasim-extras.md) ###
+[stages.alpasim-env]
+## The billing guard of alpasim-env instances (30 to 1440 minutes).
+# guard_min = 240
+
+### Stage 8: the rollout judge, an advisory Verifier (docs/flywheel-ops.md) ###
+[stages.rollout-judge]
+## PhysicalAiAutoRolloutJudge: the rollout judge on AlpaSim videos (a launch template, no standing cost).
+# enabled = false
+## The billing guard of rollout-judge instances (45 to 1440 minutes).
+# guard_min = 345
+
+### The scenario preview: esmini on a written scenario (docs/scenario-builder.md) ###
+[stages.scenario]
+## PhysicalAiAutoScenario: esmini previews of written scenarios on Fargate (no standing cost but its ECR image).
+enabled = true
+
+### Step Functions (docs/orchestration.md) ###
+[stages.orchestration]
+## PhysicalAiAutoOrchestration: Step Functions over the GPU stages and pipelines (no standing cost).
+enabled = true
+## The hyperpod backend of alpagym (needs [stages.hyperpod] enabled and a worker with RT cores).
+# hyperpod = false
+## The most GPU instances that Step Functions runs at the same time (1-32).
+# max_running = 4
+
+### SageMaker HyperPod for Stages 3 and 7 ###
+[stages.hyperpod]
+## PhysicalAiAutoHyperPod: a SLURM cluster (a large standing cost: destroy it after use).
+# enabled = false
+## The instance type of the workers.
+# worker = "<ml instance type>"  # default: ml.p4d.24xlarge (ml.g6e.12xlarge with orchestration hyperpod)
+## The cluster reads and writes the data lake of its region (the Stage 3b captions).
+# lake = false
+## Or: the data lake bucket in another region.
+# lake_bucket = "<data lake bucket>"  # no default
+## The KMS key of that bucket.
+# lake_key_arn = "<KMS key ARN>"  # no default
+
+### The lineage graph ###
+[stages.lineage]
+## PhysicalAiAutoLineage (Neptune); standing cost: the deploy plan asks --allow-standing-cost.
+# enabled = false
+## Also read the runs/*/run.json of the artifacts bucket in the same region, so the graph has the runs.
+# runs = false
+## Or: the artifacts bucket in another region.
+# runs_bucket = "<artifacts bucket>"  # no default
+## The KMS key of that bucket.
+# runs_key_arn = "<KMS key ARN>"  # no default
+
+### GPU developer desktop (docs/desktop.md) ###
+[tools.desktop]
+## Security: the desktop can start transfer, nurec, alpasim and alpagym runs.
+# trigger = false
+## The instance types that the desktop can start.
+# trigger_types = ["<instance type>"]  # default: TRIGGER_INSTANCE_TYPES in stacks/desktop_stack.py
+## Security: Claude Code on the desktop through Bedrock, on bedrock_models only.
+# bedrock = false
+## The ARNs of the foundation models and inference profiles that the desktop can invoke.
+# bedrock_models = ["<model or inference profile ARN>"]  # no default
+## The EBS volume initialization rate in MiB/s of a desktop made from an image (100-300, billed).
+# volume_init_rate = 300  # default: the EBS default
+
+### Shared model and package cache (S3 Files) ###
+[tools.cache]
+## The S3 Files shared cache of the models and packages in PhysicalAiAutoBase.
+# enabled = true
+## Security: the runtimes only read the cache; PhysicalAiAutoCacheFill fills it.
+# read_only = false
+## The AZ names or AZ IDs of a GPU region where S3 Files makes no mount target.
+# skip_azs = ["<az name or ID>"]  # default: S3FILES_UNSUPPORTED_AZ_IDS in app.py
+
+### Cache fill (pai cache fill) ###
+[tools.cache-fill]
+## PhysicalAiAutoCacheFill: the GPU side of pai cache fill on CodeBuild (billed per build minute).
+enabled = true
+
+### Data-lake cache fill (pai cache fill) ###
+[tools.lake-cache-fill]
+## PhysicalAiAutoLakeCacheFill: the data-lake side of pai cache fill for the captions (refused off while they run).
+# enabled = true
+
+### Experiment tracking (docs/optional-parts.md) ###
+[tools.tracking]
+## PhysicalAiAutoTracking: the MLflow App of SageMaker AI for pai track log (a standing cost).
+# enabled = false
+## Also put the metrics in the App (PhysicalAI-AV results are confidential).
+# results = false
+
+### Flywheel Ops: the registry of components and the scheduled Outer loop (pai flywheel) ###
+[tools.flywheel]
+## The Flywheel Spec of pai flywheel registry (template: scripts/flywheel/flywheel.example.yaml).
+# spec = "<spec file>"  # no default
+## The scheduled Outer loop: the approved Policy's library on GPUs each day (a standing cost).
+# schedule = false
+## When the Outer loop starts: an EventBridge Scheduler cron() or rate() expression, in UTC.
+# schedule_cron = "cron(0 3 * * ? *)"
+## The most AlpaSim launches of one Outer loop run (1-200): a larger library is refused before any GPU starts.
+# schedule_max_launches = 10
+
+### The local UI (pai ui; docs/pipeline-ui.md) ###
+[ui]
+## The https:// address that Open Virtual Engineering Workbench of pai ui opens (unset: no button).
+# vew_url = "https://<your-vew-address>/"  # no default
+## The target ODD file of pai ui's ODD coverage and its Overview part (unset: the coverage alone).
+# odd_file = "docs/examples/odd-urban-day.yaml"  # no default

@@ -1,0 +1,2 @@
+# bin -> txt in scripts/colmap_to_ncore.sh (4.1.0: the pycolmap release for the NCORE_REF commit)
+pycolmap==4.1.0

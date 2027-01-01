@@ -1,0 +1,80 @@
+# Starter library for scenes from your drives with a map and without actor tracks (docs/flywheel-ops.md). It adds the
+# map gates to own-path.example.yaml, which explains the shared parts. Every scene, map, start time and limit is a
+# placeholder: they are the owner's.
+# One evidence profile: every scenario has a map: (one that passes `pai map check`, or the drive's OpenDRIVE map) and
+# no scene has actor tracks (`evidence: ... map, 0 tracks`). Put your artifacts bucket in each map: URI.
+library:
+  name: own-map
+  version: 1            # raise on every change
+  split: own-split.example.csv
+  set: gold
+defaults:
+  drivers: [alpamayo1_5_1cam]
+  rollouts: 3
+  # types: [<instance-type>]
+
+gates:
+  - metric: progress_clipped_rel
+    min: 0.5            # placeholder
+  - metric: dist_to_gt_trajectory
+    max: 1.0            # placeholder, metres
+  # advisory event gates: see own-path.example.yaml
+  - metric: safety_monitor_triggered
+    max: 0
+    mark: advisory
+  - metric: offroad
+    max: 0
+    mark: advisory
+  - metric: wrong_lane
+    max: 0
+    mark: advisory
+  - metric: min_distance_to_lane_boundary_m
+    min: 0.2            # placeholder, metres
+    mark: advisory
+  - metric: plan_deviation
+    max: 1.0            # placeholder
+    mark: advisory
+  - metric: duration_frac_20s
+    min: 0.5            # placeholder
+    mark: advisory
+  # NO_ACTORS would fail the library: declared only
+  - metric: collision_at_fault
+    max: 0
+    mark: not_evaluated
+
+# Against a baseline batch of the same file (own-path.example.yaml)
+gate_policy:
+  version: 1
+  defaults: {tier: required, max_drop: 0}
+  metrics:
+    progress_clipped_rel: {stat: mean_delta, max_drop: 0.05}                     # placeholder
+    dist_to_gt_trajectory: {tier: supporting, stat: mean_delta, max_drop: 0.2}   # placeholder, metres
+    safety_monitor_triggered: {stat: rate_delta, max_drop: 0.05}                 # placeholder rise of the rate
+    offroad: {stat: rate_delta, max_drop: 0.05}                                  # placeholder rise of the rate
+    wrong_lane: {stat: rate_delta, max_drop: 0.05}                               # placeholder rise of the rate
+
+runs:
+  # nurec:<run-id> of `pai launch nurec` under a gold drive of the split, with the map of its drive
+  - id: drive-c-lane-keep
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc1"]
+    map: s3://<artifacts-bucket>/datasets/maps/own-drive-c/map.xodr
+    start_us: 500000
+    odd: [road_type=suburban, time_of_day=midday, weather=clear, ego_maneuver=straight, infrastructure=lane_markings]
+  - id: drive-c-left-turn
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc1"]
+    map: s3://<artifacts-bucket>/datasets/maps/own-drive-c/map.xodr
+    start_us: 9000000
+    odd: [road_type=intersection, time_of_day=midday, weather=clear, ego_maneuver=left_turn, infrastructure=crosswalk]
+  - id: drive-d-lane-keep
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wd1"]
+    map: s3://<artifacts-bucket>/datasets/maps/own-drive-d/map.xodr
+    start_us: 1000000
+    odd: [road_type=residential, time_of_day=afternoon, weather=overcast, ego_maneuver=straight]
+  # The log-to-sim gap, never gated. With the map, gates.json evidence says whether the logged ego leaves the road
+  # (replay_offroad: the map or the reconstruction is wrong there)
+  - id: drive-c-lane-keep-realism
+    scenes: ["nurec:01hz8q3m7k9v2x4n6p5r1s0wc1"]
+    map: s3://<artifacts-bucket>/datasets/maps/own-drive-c/map.xodr
+    consistency: true
+    drivers: [alpamayo1_5_1cam]
+    odd: [road_type=suburban, time_of_day=midday, weather=clear, ego_maneuver=straight, infrastructure=lane_markings]

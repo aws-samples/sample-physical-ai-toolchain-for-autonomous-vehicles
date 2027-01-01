@@ -1,0 +1,42 @@
+#!/bin/bash
+# =============================================================================
+# pai-usdz <info|ls|tree|check|cat|extract> <file.usdz | s3://… | nurec:<run-id>> [args]: inspect a USDZ (read-only)
+#
+#   pai-usdz info nurec:<run-id>          the last.usdz of a nurec run (from /mnt/runs; without the mount, give s3://)
+#   pai-usdz ls /mnt/runs/nurec/<run>/…/last.usdz
+#   pai-usdz check s3://<artifacts-bucket>/runs/nurec/<run>/…/last.usdz
+# The first start runs pai-install usd (usd-core, ~/venvs/usd). ls and extract do not use pxr.
+# An s3:// file is downloaded to ~/.cache/pai-usdz/ first (only prefixes that the desktop role can read).
+# =============================================================================
+set -uo pipefail
+# shellcheck disable=SC1091
+[ -r /etc/profile.d/pai.sh ] && . /etc/profile.d/pai.sh
+TOOL=/usr/local/lib/pai/usdz_tool.py
+[ -r "$TOOL" ] || TOOL="$(dirname "$0")/../lib/usdz_tool.py"
+CMD="${1:-}"; SRC="${2:-}"
+case "$CMD" in info|ls|tree|check|cat|extract) ;; *) sed -n '3,10p' "$0"; exit 1 ;; esac
+[ -n "$SRC" ] || { sed -n '3,10p' "$0"; exit 1; }
+shift 2
+
+if [[ "$SRC" == nurec:* ]]; then
+  R="${SRC#nurec:}"
+  [[ "$R" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad run id: $R" >&2; exit 1; }
+  # shellcheck disable=SC1091
+  . /opt/desktop/lib.sh
+  SRC=$(pai_nurec_usdz "$R") || { echo "no last.usdz for NuRec run $R" >&2; exit 1; }
+fi
+if [[ "$SRC" == s3://* ]]; then
+  [[ "$SRC" =~ ^s3://[a-z0-9.-]+/[A-Za-z0-9._/@+=-]+\.usdz$ ]] || { echo "not an s3://…/*.usdz URI: $SRC" >&2; exit 1; }
+  C="$HOME/.cache/pai-usdz"; mkdir -p "$C"
+  L="$C/$(printf '%s' "$SRC" | sha256sum | cut -c1-16)-$(basename "$SRC")"
+  [ -s "$L" ] || aws s3 cp --quiet "$SRC" "$L" || { echo "cannot download $SRC" >&2; exit 1; }
+  SRC="$L"
+fi
+[ -f "$SRC" ] || { echo "no such file: $SRC" >&2; exit 1; }
+
+PY=python3
+if [ "$CMD" != ls ] && [ "$CMD" != extract ]; then
+  pai-install usd || exit 1
+  PY=$(pai-install --python usd)
+fi
+exec "$PY" -I "$TOOL" "$CMD" "$SRC" "$@"

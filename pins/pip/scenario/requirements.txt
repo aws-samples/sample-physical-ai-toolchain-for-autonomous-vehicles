@@ -1,0 +1,12 @@
+# The scenario preview image (pai-auto/cache/scenario, scripts/scenario/Dockerfile; [stages.scenario] enabled = true,
+# python:3.12-slim on Fargate). numpy and pillow draw the frames (scripts/scenario/render.py), av encodes them as H.264
+# (PyAV with its FFmpeg and GPL x264: the GPL x264 note of THIRD_PARTY_LICENSES.md), defusedxml parses the
+# OpenSCENARIO and OpenDRIVE files, boto3 reads the inputs and writes the run folder. The versions are those of
+# ingest-ncore (numpy, pillow), map-tools (defusedxml) and the ingest sets (boto3); av is 19.0.2: PyPI yanked 19.0.1.
+# The hash lock scripts/scenario/requirements.txt installs them: compile it again after a change (pai pins show
+# SCENARIO_LOCK)
+numpy==1.26.4
+pillow==13.0.0
+av==19.0.2
+defusedxml==0.7.1
+boto3==1.43.114
