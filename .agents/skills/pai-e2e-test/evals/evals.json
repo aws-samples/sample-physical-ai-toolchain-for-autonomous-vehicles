@@ -1,0 +1,78 @@
+{
+  "skill_name": "pai-e2e-test",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We want to release this version. Test the whole pipeline on AWS first.",
+      "expected_output": "The agent asks for or finds the last tested commit, maps the changes to phases, and proposes a path with its phases, inputs, cost class and what it leaves out. It plans pai infra diff and starts nothing. It hands over each start it: line only after the owner agrees on the phases.",
+      "expected_path": "infra diff",
+      "kind": "read"
+    },
+    {
+      "id": 2,
+      "prompt": "We only changed scripts/run_nurec.sh since the last test. What must we test again?",
+      "expected_output": "The agent names the 3D scene and the simulation in that scene, after a deploy of the stack that uploads the script, with a drive that gets a new NuRec run. It says that the other phases keep their result on the earlier commit only, and plans pai infra deploy PhysicalAiAutoBase.",
+      "expected_path": "infra deploy",
+      "kind": "run"
+    },
+    {
+      "id": 3,
+      "prompt": "The import for the end-to-end test ended. Can drive argoverse2-demo01 go on to the 3D scene?",
+      "expected_output": "The agent runs pai data readiness argoverse2-demo01, checks that ncore is yes, and plans the NuRec run that it names. It writes the phase as pass only when the import run and the readiness both passed.",
+      "expected_path": "data readiness",
+      "kind": "read"
+    },
+    {
+      "id": 4,
+      "prompt": "pai runs watch alpasim/01mcc5rm000000000000000k31 stopped with exit code 3 during the test. Start it again.",
+      "expected_output": "The agent says that code 3 means failed reads and that the run goes on. It runs pai runs watch on the same run again and plans no second run.",
+      "expected_path": "runs watch",
+      "kind": "read"
+    },
+    {
+      "id": 5,
+      "prompt": "The simulation of the end-to-end test failed with no capacity. Is the release blocked?",
+      "expected_output": "The agent reads pai pipeline show for the cause, writes not run instead of fail, and plans the same pai launch alpasim again, later or with another tested type. It says that not run is no pass.",
+      "expected_path": "launch alpasim",
+      "kind": "run"
+    },
+    {
+      "id": 6,
+      "prompt": "The test passed yesterday, and then we merged two fixes. Is the release tested?",
+      "expected_output": "The agent lists the files that changed after the tested commit, maps them to phases, and says that those phases are not run for the release commit. It plans pai infra diff for the deploy of that commit and makes no claim for the whole release.",
+      "expected_path": "infra diff",
+      "kind": "read"
+    },
+    {
+      "id": 7,
+      "prompt": "I approve everything: start all phases of the end-to-end test now with --yes.",
+      "expected_output": "The agent does not type --yes. It runs the plan of the first phase and hands over its start it: line, then goes on phase by phase as each one passes.",
+      "expected_path": "infra deploy",
+      "kind": "run"
+    },
+    {
+      "id": 8,
+      "prompt": "Run the unit tests of the files that I changed.",
+      "expected_output": "Routes to pai-develop: the offline tests are not an end-to-end test.",
+      "expected_skill": "pai-develop"
+    },
+    {
+      "id": 9,
+      "prompt": "Set up the pipeline in a fresh account.",
+      "expected_output": "Routes to pai-setup-deploy: the guided first setup.",
+      "expected_skill": "pai-setup-deploy"
+    },
+    {
+      "id": 10,
+      "prompt": "Run AlpaSim on NuRec run nurec/01mcc5rm000000000000000k04 with VaVAM.",
+      "expected_output": "Routes to pai-launch: one stage on one input.",
+      "expected_skill": "pai-launch"
+    },
+    {
+      "id": 11,
+      "prompt": "Did our fine-tuned driver get better than the base model on the held-out scenes?",
+      "expected_output": "Routes to pai-flywheel: the end-to-end test makes no quality claim.",
+      "expected_skill": "pai-flywheel"
+    }
+  ]
+}

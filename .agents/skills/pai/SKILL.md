@@ -52,6 +52,7 @@ command shares. The CLI is the reference: `pai commands --json` lists every comm
 | Data into the lake: upload a drive, the catalogue's records (source, licence, vehicle, rig, calibration, mount), the recording verdict, NCore conversion, clip and NCore copies to the GPU side, anonymisation models, public datasets (stage, import), bench sample sets and SFT data; find, erase or restore a drive's data | `pai data …` | `pai-ingest` |
 | The Stage 4 clip index: find clips by text, tags, setup filters or an example clip; show or save a search; keep tags and embeddings current; extend the tag values and filter fields; eval sets and retrieval metrics; the runtime versus the instance | `pai search …` | `pai-search` |
 | The GPU developer desktop: launch, connect, password, status, stop, terminate, image, refresh, web apps, SSH, workspace pull, idle stop, the cost of a stopped desktop | `pai desktop …` | `pai-desktop` |
+| An end-to-end test on AWS before a release or after a large change: which phases, their order and PASS rules, the result table | the plans and reads of the other groups | `pai-e2e-test` |
 | Work on the desktop: FiftyOne, MCAP, USDZ checks, Cosmos Dataset Search, CVAT; AlpaSim driving, the NuRec viewer, Lichtblick or rerun on its screen; which run ID each tool takes | `pai desktop ssh -- …`, `pai desktop open …` | `pai-desktop-tools` |
 | Change this repository's code, offline: tests, `make nag`, snapshots, conventions, a new command, setting, stage env key or skill | `pai dev …`, `pai commands --json` | `pai-develop` |
 

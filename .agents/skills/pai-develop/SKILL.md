@@ -25,7 +25,7 @@ add operator tooling as Python in `pipeline_cli/` behind `pai`. The CLI's design
 - A pinned version, digest, commit, revision or sha256: they live in `pins/` only, and adding or moving one is the
   `pai-pins` skill (`pai pins show <name>`, `pai pins check`).
 - Running the pipeline: the `pai` router skill. The flags, backend or preset of one stage run: `pai-launch`.
-- A deploy: `pai-setup-deploy`.
+- A deploy: `pai-setup-deploy`. An end-to-end test on AWS: `pai-e2e-test`.
 - An edit of the guard files (`tools/agent_guard.py`, `tools/agent_autonomy.py`, `.claude/settings*.json`): write a
   patch under `tmp/` for the operator (AGENTS.md "Agent guard (Claude Code)").
 - How NVIDIA's tools work inside: NVIDIA's skills (the `pai` skill lists them in

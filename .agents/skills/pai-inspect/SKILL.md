@@ -21,8 +21,8 @@ changes something is the plan of another skill (Not for).
 
 ## Not for
 
-- Starting or rerunning a stage: `pai-launch`. Chained stages and many clips: `pai-pipeline`. A clip search:
-  `pai-search`.
+- An end-to-end test before a release: `pai-e2e-test`. Starting or rerunning a stage: `pai-launch`. Chained stages and
+  many clips: `pai-pipeline`. A clip search: `pai-search`.
 - Cancelling or repairing a run, the cache fill, MLflow, the lineage graph, the dashboard, the cost tags and the
   GPU-hours of a run (`pai runs lineage … --time`): `pai-ops`.
 - Deploys, secrets and teardown: `pai-setup-deploy`. Whether a result is attributable, approved or gated:

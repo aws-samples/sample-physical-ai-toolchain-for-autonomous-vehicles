@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The agent skill `pai-e2e-test`: an end-to-end test on AWS before a release, with its phases, a PASS rule for each, the
+  phases that a changed part needs, and a result table.
 - The progress of a `pai search embed`: the embed job replaces `progress.json` in its run folder after each group of
   clips (`containers/search/embed_progress.py`). `pai runs show` and `pai runs watch` (also `--json`) give the new
   clips done of all, the clips per minute, the estimated end and the skipped and refused clips, and after a stop the
