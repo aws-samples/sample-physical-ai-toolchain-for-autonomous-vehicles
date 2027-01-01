@@ -2,7 +2,7 @@
 # constraints). pcdet.datasets (once) imports cv2. nvidia-ncore and numpy are the same versions as ingest-ncore
 # (tests/test_recording.py)
 numpy==1.26.4
-scipy==1.13.1
+scipy==1.18.1
 numba==0.60.0
 easydict==1.13
 pyyaml==6.0.2
