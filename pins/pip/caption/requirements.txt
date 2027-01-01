@@ -2,7 +2,7 @@
 # torchvision 0.21, and the pair with av 19 is not checked; the cp311 abi3 wheel installs on 3.12). huggingface_hub is
 # in the range that transformers 4.x requires (<1.0); it is separate from hf-cli for the CLI
 transformers==4.57.6
-accelerate==1.15.0
+accelerate==1.16.0
 qwen-vl-utils==0.0.14
 av==17.1.0
 boto3==1.43.114
