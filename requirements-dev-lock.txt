@@ -136,9 +136,9 @@ aws-cdk-cloud-assembly-schema==54.26.0 \
     --hash=sha256:b63a8214f85327c728c440b96daff9008c4632b7c60a40852b1e3c1dbda48485 \
     --hash=sha256:f13e1d4ff3dc4fd681288912fcee39a34fdd964e490e1858f541187f6bb32e35
     # via aws-cdk-lib
-aws-cdk-lib==2.259.0 \
-    --hash=sha256:4ea916f3673bd372d5e5a7bf84eb5bfb20c171b74a02c14ec8af2620441457a3 \
-    --hash=sha256:5481f23b51dd771146c747d54e5d442f25a346a78c60077bd21b7d968af898e7
+aws-cdk-lib==2.279.0 \
+    --hash=sha256:3fecd31d16f44a2f9b005f1dd412a0633c59db602ed5a2789f283930d349e834 \
+    --hash=sha256:78c88491a9b71f35677686e2c8d2cea53e1129a0d494ba5e7669d3831de7ae3b
     # via
     #   -r requirements.txt
     #   cdk-nag
