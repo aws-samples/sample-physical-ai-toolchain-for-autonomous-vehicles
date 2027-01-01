@@ -43,7 +43,8 @@ UNKNOWN_NOTE = (
 _DROP = re.compile(r"^\++ |WARNING: Running pip")  # follow()'s grep: set -x lines, pip's root warning
 PHASE = re.compile(r"\[PHASE [^\]]*\] ")  # phase() of scripts/run_<stage>.sh
 TEXT = "text"  # text follow only: a log line, a header, the end's status lines
-WATCH = ("attach", "state", "phase", "wait", "relaunch", "child", "warn", "end")  # the events of `runs watch`
+# the events of `runs watch`
+WATCH = ("attach", "state", "phase", "progress", "wait", "relaunch", "child", "warn", "end")
 RELAUNCH_STATES = ("Ec2Relaunch",)  # after a lost instance (orchestration_stack._ec2_branch)
 WAIT_ERRORS = ("GpuCapacityExhausted", "TooManyRunners")  # the state machine tries these again later
 # A capacity clock's start and cancel, each said once as a wait; its ticks are not (sfn.clock_state)
@@ -72,6 +73,7 @@ class Event:
     exit: int | None = None
     next: str | None = None
     ts: str | None = None
+    progress: dict | None = None  # a search embed's progress (Reader.embed_progress)
 
 
 def _quoted(name: str, value) -> str:
@@ -104,6 +106,7 @@ def record(ref: str, e: Event) -> str:
             "detail": mask.one_line(e.detail, DETAIL_MAX),
             "exit": e.exit,
             "next": e.next,
+            "progress": e.progress,
         },
         ensure_ascii=False,
         separators=(",", ":"),
@@ -338,6 +341,7 @@ class Follow:
         self.phase: str | None = None
         self.doc: dict = {}  # the last DescribeExecution, or run_status
         self.relaunched: str | None = None  # said once
+        self.progress: dict | None = None  # a search embed's last progress.json
 
     @classmethod
     def execution(cls, reader, arn: str, tail: int = 0, run_uri: str | None = None, label: str | None = None) -> Follow:
@@ -435,6 +439,20 @@ class Follow:
             out.append(Event("child", text, text))
         return out
 
+    def _progress(self) -> list[Event]:
+        """A search embed's progress.json, when its words changed (a group of clips ended, or the run did)."""
+        log = self.logs[self.current or 0] if len(self.logs) == 1 else None
+        if log is None or (log.where, log.ref.split("/", 1)[0]) not in lib_runs.EMBED_PROGRESS_RUNS:
+            return []
+        try:
+            p = self.r.embed_progress(log.where, *log.ref.split("/", 1), self.status)
+        except (BotoCoreError, ClientError):  # the display only: the status reads decide the follow
+            return []
+        if not p or (self.progress and p["say"] == self.progress["say"]):
+            return []
+        self.progress = p
+        return [Event("progress", None, f"embed: {p['say']}", progress=p)]
+
     @property
     def lake(self) -> bool | None:
         return self.where in ("lake", "restricted") or None
@@ -479,6 +497,7 @@ class Follow:
                 )
         self.doc, self.status = d, status
         events += self._logs(final=not running)
+        events += self._progress()
         if self.map:
             events += self._map_children(final=not running)
         for i, e in enumerate(events):  # a phase event only when the phase changes
@@ -526,7 +545,7 @@ class Follow:
             nxt = hints.cmd("pipeline summary", self.map)
         else:
             nxt = hints.cmd("pipeline show", self.x.name) if self.x else None
-        return Event("end", None, detail, status=status, exit=code, next=nxt)
+        return Event("end", None, detail, status=status, exit=code, next=nxt, progress=self.progress)
 
     def attach(self, end: Event | None) -> Event:
         """The first watch line: the status now. No history, so a watch started again says nothing twice."""
@@ -541,6 +560,8 @@ class Follow:
             parts.append(f"state {self.x.state}")
         if self.phase:
             parts.append(_quoted("phase", self.phase))
+        if self.progress:
+            parts.append(self.progress["say"])
         if self.map:
             parts.append(f"children: {len(self.children)} of {len(self.map_ids)} ended")
         elif len(self.logs) > 1 and self.current is not None:

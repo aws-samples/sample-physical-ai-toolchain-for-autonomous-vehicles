@@ -607,3 +607,45 @@ def test_a_data_lake_machine_is_read_in_the_data_lake_region():
     sfn.Executions.sfn_client(reader, f"arn:aws:states:us-west-2:{ACCOUNT}:execution:pai-auto-caption:r1")
     sfn.Executions.sfn_client(reader, ARN)
     assert seen == [("stepfunctions", "lake"), ("stepfunctions", "gpu")]
+
+
+def test_a_search_embed_s_watch_and_show_give_its_progress_and_the_clips_left(fake, monkeypatch):
+    """progress.json of the embed job (containers/search/embed_progress.py): a progress event when a group ended, with
+    the rate and the estimated end; after a stop, the clips left for the next embed. Also in --json."""
+    ep = repo.load("containers/search/embed_progress.py")
+    rid = layout.new_run_id(MS)
+    sm = f"arn:aws:states:us-east-2:{ACCOUNT}:stateMachine:pai-auto-embed"
+    arn = sm.replace(":stateMachine:", ":execution:") + ":" + rid
+    fake.ssm.params["/pai-auto/search/embed-state-machine-arn"] = sm
+    sfn = fake.others["stepfunctions"]
+    sfn.executions[sm] = [{"name": rid, "status": "RUNNING", "startDate": T0, "executionArn": arn}]
+    key, ref = layout.run_prefix("search", rid, "datalake") + ep.NAME, f"search/{rid}"
+    objects = fake.s3["lake"].objects
+
+    def write(done, minutes=10):  # 200 clips in 10 minutes since the first group started
+        objects[key] = json.dumps(ep.doc(done, 1000, 2, 1, 0, minutes * 60)).encode()
+
+    sfn.enter("EmbedOnDemand")
+    write(200)
+    _clock(monkeypatch, lambda: write(400, 20), lambda: (write(500, 25), sfn.end(arn, "FAILED")))
+    r, out = _watch(ref, "--json")
+    assert r.exit_code == 1, r.output
+    lines = [json.loads(x) for x in out]
+    assert [x["event"] for x in lines] == ["attach", "progress", "progress", "end"], out
+    assert "200 of 1,000 new clips, 20 clips/min, ends about 1970-01-01 00:50 UTC" in lines[0]["detail"], out
+    assert lines[1]["progress"] == {
+        **{"done": 400, "total": 1000, "skipped": 2, "refused": 1, "left": 600, "clips_per_min": 20.0},
+        **{"updated": "1970-01-01T00:20:00Z", "eta": "1970-01-01T00:50:00Z", "say": lines[1]["progress"]["say"]},
+    }
+    # the stop: no estimate, the clips left and that the next embed takes them
+    assert lines[2]["progress"]["eta"] is None and lines[-1]["progress"] == lines[2]["progress"]
+    assert "500 of 1,000 new clips; 500 left: the next pai search embed continues with them" in lines[2]["detail"]
+    assert "(2 skipped, 1 refused: the next embed tries them again)" in lines[2]["detail"]
+    # runs show: the same numbers in the document, the words on stderr; a file that is not one shows nothing
+    objects[key.replace(ep.NAME, "embed.log")] = b"[PHASE +1s] embed\n"
+    r = CliRunner().invoke(cli.root, ["runs", "show", ref, "--region", "us-east-2"])
+    assert r.exit_code == 0, r.output
+    assert json.loads(r.stdout)["progress"]["left"] == 500 and "embed: 500 of 1,000" in r.stderr, r.output
+    objects[key] = json.dumps({**ep.doc(5, 4, 0, 0, 0, 60)}).encode()  # done above total
+    r = CliRunner().invoke(cli.root, ["runs", "show", ref, "--region", "us-east-2"])
+    assert r.exit_code == 0 and "progress" not in json.loads(r.stdout) and "embed:" not in r.stderr, r.output

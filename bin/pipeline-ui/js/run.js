@@ -2183,6 +2183,17 @@ function runProgress(dir, r, lit, def, logObj, started) {
   return [section("Progress", {id: "run-progress", cls: "run-progress"}, ls, stop), cancel ? [cancel] : []];
 }
 
+// A search embed's progress.json (containers/search/embed_progress.py, Reader.embed_progress): a bar of the new
+// clips done, and the server's words (the rate and estimated end while it runs, the clips left after a stop)
+function embedProgress(p) {
+  if (!isObj(p) || !p.total) return null;
+  const pct = Math.floor((100 * p.done) / p.total);
+  return section("Embed progress", {id: "run-embed", cls: "run-embed"},
+    h("p", {class: "prog-line"}, h("progress", {class: "embed-bar", max: p.total, value: p.done,
+      "aria-label": `${p.done} of ${p.total} new clips`}), ` ${pct}%`),
+    h("p", {class: "prog-line", text: `${cap(mask(p.say))}.`}));
+}
+
 // A launch's output (/api/launches) in the read-only viewer
 async function launchOutput(l) {
   try {
@@ -2620,6 +2631,7 @@ async function viewRun(b, dir, id, more) {
   };
   const [fail, failCmds] = runFailure(b, dir, id, r, logObj, finished, took, s);
   const [progress, progCmds] = running ? runProgress(dir, r, lit, def, logObj, started) : [null, []];
+  const embed = embedProgress(r.embed_progress);
   const use = useIn(r.next, [b, dir, id], seeId);
   // The PASS NCore copy (data sync-ncore) is the next step: Next shows it, and its block does not
   const copyNcore = stateOf(i.status) === "ok" ? blocks.flatMap((x) => (x.commands || []).filter((c) => String(c).startsWith(cli("data sync-ncore "))))
@@ -2754,10 +2766,10 @@ async function viewRun(b, dir, id, more) {
   // The order follows what the page is opened for: what a run made, why it failed, its Progress. A running service's
   // port forward (in Results) is used while it runs, so it comes next; a gate leads with its decision
   const serving = running && ((r.results || {}).facts || []).some(([k, v]) => k === "Port forward" && v);
-  const front = [media, results, kept, io];
+  const front = [media, embed, results, kept, io];
   const body = fail ? [fail, ...front, decision, caps, next, files, chartSlot, states, lineage, params, record]
-    : running ? (serving ? [progress, results, io, states, files, chartSlot, params]
-      : [progress, io, states, results, files, chartSlot, params])
+    : running ? (serving ? [progress, embed, results, io, states, files, chartSlot, params]
+      : [progress, embed, io, states, results, files, chartSlot, params])
       : dir === "flywheel-gate" ? [decision, ...front, caps, next, lineage, files, chartSlot, params, record, states]
         : [...front, decision, caps, next, lineage, files, chartSlot, params, record, states];
   render(...head, ...runNotes(r, dir), ...body, cmdSlot);

@@ -3326,6 +3326,8 @@ td.ov-cam-col { white-space: normal; }
 .run-progress .prog-line { margin: 0 0 4px; max-width: 120ch; }
 .run-progress .prog-line > .status { vertical-align: top; }
 .run-progress .next-cmd, .run-progress .cmd-say { margin-top: 12px; }
+/* A search embed's new clips done (run.js embedProgress) */
+.run-embed .embed-bar { width: min(100%, 480px); height: 12px; vertical-align: middle; accent-color: var(--legend); }
 .run-params .params-sub { margin: 16px 0 8px; font: var(--weight-strong) 14px/20px var(--sans); color: var(--legend); }
 .run-params > .params-tools { margin: 8px 0; }
 .fix-steps { margin: 0; padding-left: 24px; max-width: 120ch; }

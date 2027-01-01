@@ -34,6 +34,9 @@ index, or when you re-index after a deploy. Each command below is a plan: run it
   (hard limit `[stages.search] embed_timeout_hours`; it stops itself after `embed_stall_minutes` without progress).
   After a stopped run, plan `pai search embed` again: it embeds the rest. A higher limit is a `pai.toml` setting and a
   deploy of `PhysicalAiAutoSearch`.
+- While it runs, `pai runs show search/<RUN_ID>` (`progress`, and one `embed:` line on stderr) and the `progress`
+  lines of `pai runs watch` give the new clips done of all, the rate, the estimated end (UTC) and the skipped and
+  refused clips, from the job's `progress.json`. After a stop they give the clips left.
 - After a deploy that changes the embedding pins, the new index is empty until `pai search embed`.
 - `--index-version <label>` fills a labelled index of the same contract. The label must be in
   `[stages.search] index_versions` of `pai.toml`, deployed with `PhysicalAiAutoSearch`; the plan refuses another label.

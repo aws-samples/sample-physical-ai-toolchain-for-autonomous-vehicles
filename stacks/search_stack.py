@@ -239,6 +239,8 @@ class SearchStack(Stack):
                 s3d.Source.data("run_catalog.py", (REPO / "scripts/run_catalog.py").read_text(encoding="utf-8")),
                 s3d.Source.data("layout.py", (REPO / "stacks/layout.py").read_text(encoding="utf-8")),
                 s3d.Source.data("run_paths.sh", (REPO / "scripts/run_paths.sh").read_text(encoding="utf-8")),
+                # the write path of the embed job's progress.json (embed_progress.py): its PII tag
+                s3d.Source.data("s3_put.py", (REPO / "scripts/s3_put.py").read_text(encoding="utf-8")),
             ],
             memory_limit=1024,  # the default 128 MiB makes the sync of many small KMS objects take minutes
             destination_bucket=bucket,

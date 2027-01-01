@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The progress of a `pai search embed`: the embed job replaces `progress.json` in its run folder after each group of
+  clips (`containers/search/embed_progress.py`). `pai runs show` and `pai runs watch` (also `--json`) give the new
+  clips done of all, the clips per minute, the estimated end and the skipped and refused clips, and after a stop the
+  clips left; the run page of `pai ui` shows them as a bar. Deploy `PhysicalAiAutoSearch` for the job's part.
+
 ### Fixed
 
 - `pai ui`, **Launch**: the billing of a stage on AWS Batch gives the timeout of its Batch job and three attempts (a

@@ -1053,6 +1053,9 @@ def test_embed_embeds_only_the_new_clips_and_keeps_what_it_wrote(clip_index_mod,
     for k, val in (("VECTOR_BUCKET", "vb"), ("BUCKET", "lake"), ("VECTOR_INDEX", live), ("VECTOR_INDEXES", live)):
         monkeypatch.setenv(k, val)
     monkeypatch.setenv("EMBED_STALL_S", "3600")
+    progress_key = "runs/stage=search/dt=2027-01-01/run_id=r1/progress.json"
+    monkeypatch.setenv("PROGRESS_KEY", progress_key)
+    monkeypatch.setenv("RUN_ID", "r1")
     monkeypatch.chdir(tmp_path)
     # The no-progress guard: armed at the start, per clip and per client call, off at the end
     alarms, hooks = [], []
@@ -1074,6 +1077,15 @@ def test_embed_embeds_only_the_new_clips_and_keeps_what_it_wrote(clip_index_mod,
         return [c for c in v.calls if c[0] in ("put", "delete")]
 
     assert run() == [("delete", [OLD_KEY]), ("put", [kept]), ("put", [good])]
+    # progress.json: replaced at the start and after each group, with its PII class (s3_put)
+    assert s3.puts.count(progress_key) == 3 and s3.sent[progress_key] == ("pai-pii=none", {"pai-run": "r1"})
+    progress = json.loads(s3.objects[progress_key])
+    assert {k: progress[k] for k in ("done", "total", "skipped", "refused")} == {
+        "done": 2,
+        "total": 2,
+        "skipped": 1,
+        "refused": 0,
+    }
     assert fetched == [good, broken] and v.store[kept][0] == [0.0, 1.0] and v.store[kept][1]["source"] == "own"
     assert (tmp_path / "current_clip").read_text() == broken  # the last clip: what a run that hangs names
     assert alarms == [3600, 3600, 3600, 0] and [event for event, _ in hooks] == ["after-call"] * 2
@@ -1085,9 +1097,11 @@ def test_embed_embeds_only_the_new_clips_and_keeps_what_it_wrote(clip_index_mod,
     assert {k: result["timing"][k] for k in ("clips", "embedded", "new")} == {"clips": 3, "embedded": 2, "new": 1}
     # Only the clip that cannot be decoded is left: the run fails, whatever the index holds. Without it: no download
     assert run(3) == [] and fetched == [broken]
+    assert json.loads(s3.objects[progress_key])["total"] == 1
     # A clip that the role may not read is no failure: it gets its vector later
     refused.add(broken)
     assert run() == [] and (fetched, embedded) == ([broken], [])
+    assert json.loads(s3.objects[progress_key])["refused"] == 1
     del s3.objects[broken]
     assert run() == [] and fetched == embedded == []
     # The second write fails

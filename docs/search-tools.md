@@ -42,7 +42,10 @@ job. A job costs under $1 for a few drives:
 pai search embed
 ```
 
-Check: `pai runs watch search/<run-id>` ends with `exit=0`.
+Check: `pai runs watch search/<run-id>` ends with `exit=0`. While it runs, its `progress` lines and
+`pai runs show search/<run-id>` give the new clips done of all, the clips per minute, the estimated end and the
+skipped and refused clips; the run page of `pai ui` shows them as a bar. They come from `progress.json` in the run's
+folder, which the job replaces after each group of clips. After a stop they give the clips left.
 
 A run stops after `[stages.search] embed_stall_minutes` (default 60) without progress, or after `embed_timeout_hours`
 (default 24). It keeps its vectors, and the next embed does the rest.

@@ -95,7 +95,7 @@ python3 -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.i
 
 phase "fetch search code"
 # Shared with run_query.sh. layout.py holds the caption rule of clip_index.load_metadata.
-for f in cosmos_embed.py clip_index.py index_version.py vector_index.py tag_schema.py tag_schema_v2.json tag_extension.json layout.py; do
+for f in cosmos_embed.py clip_index.py index_version.py vector_index.py tag_schema.py tag_schema_v2.json tag_extension.json layout.py embed_progress.py s3_put.py; do
   aws s3 cp "s3://$BUCKET/pipeline/search/$f" "$HOME/$f" --quiet || { phase "FAIL: download $f"; exit 1; }
 done
 
@@ -108,6 +108,7 @@ import boto3
 
 import clip_index
 import cosmos_embed
+import embed_progress
 import index_version
 import vector_index
 
@@ -232,6 +233,17 @@ def fetch(folder, i, key):
 # interruption) keeps what it wrote, and the next run embeds the rest (docs/design/spot-resume.md D7).
 t1 = time.time()
 written, failed, refused = 0, [], 0
+# progress.json in the run's folder after each group: pai runs show|watch and pai ui read it
+PROGRESS_KEY = os.environ.get("PROGRESS_KEY", "")
+
+
+def report(done):
+    if PROGRESS_KEY:
+        embed_progress.write(s3, bucket, PROGRESS_KEY, embed_progress.doc(done, len(new), len(failed), refused, t1,
+                                                                          time.time()), os.environ["RUN_ID"])
+
+
+report(0)
 for start in range(0, len(new), WRITE_EVERY):
     group, records = new[start : start + WRITE_EVERY], []
     with tempfile.TemporaryDirectory() as folder:
@@ -257,6 +269,7 @@ for start in range(0, len(new), WRITE_EVERY):
     written += index_step(vector_index.put, v, vb, INDEX, records)
     print(f"[vectors] {written} vectors written into {vb}/{INDEX} ({start + len(group)} of {len(new)} new clips done)",
           flush=True)
+    report(start + len(group))
 
 if refused:
     print(f"[embed] {refused} clip(s) refused (their class is not readable here): not embedded")
@@ -287,7 +300,7 @@ json.dump(out, open("search_result.json", "w"), indent=2, ensure_ascii=False)
 print(f"[search] query='{q}' -> {json.dumps([{k: h[k] for k in ('clip', 'score')} for h in hits])}")
 PYEOF
 BUCKET="$BUCKET" VECTOR_BUCKET="$VECTOR_BUCKET" VECTOR_INDEX="$VECTOR_INDEX" VECTOR_INDEXES="$VECTOR_INDEXES" \
-  INDEX_VERSION="$INDEX_VERSION" python -u embed_index.py
+  INDEX_VERSION="$INDEX_VERSION" PROGRESS_KEY="${RUN_DIR%/}/progress.json" RUN_ID="$RUN_ID" python -u embed_index.py
 RC=$?
 phase "embed_index done rc=$RC"
 

@@ -69,7 +69,8 @@ changes something is the plan of another skill (Not for).
      and the logs without result values that its refusal names.
    - `pai runs logs DIR/RUN_ID --follow` holds the terminal until the run ends: read the log again instead.
    - `pai runs watch DIR/RUN_ID` (or an execution's name or ARN): follow a run, one line per event, the `end` line
-     last with `next=`, the read to run next. Exit 0 succeeded, 1 any other end, 124 still running at `--timeout`.
+     last with `next=`, the read to run next; a search embed adds `progress` lines (clips done, rate, estimated end).
+     Exit 0 succeeded, 1 any other end, 124 still running at `--timeout`.
      Give `--timeout N` below the host's limit for one call, and run it again while it exits 124 (the watch rule of
      the `pai-launch` skill).
    - `pai runs files DIR/RUN_ID`: names and sizes, no content. `pai runs lineage DIR/RUN_ID`: what it read and wrote,
