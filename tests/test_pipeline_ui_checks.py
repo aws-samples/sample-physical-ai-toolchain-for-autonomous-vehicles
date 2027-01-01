@@ -3581,6 +3581,17 @@ def test_the_launch_form_plans_a_world_model_launch_from_the_stages_values(fake)
     assert app.launch_preview({**req, "params": cut})["params"]["WIZ_EXTRA"] == cut["WIZ_EXTRA"]
 
 
+def test_how_it_runs_names_the_guardrail_licence_for_both_world_model_renderers():
+    """stages.HF_REPOS_SOME_INPUTS: Cosmos-Guardrail1 with RENDERER=omnidreams|sim-auto, omni-dreams-models with one."""
+    rows = dict(ui._stage_rows("alpasim"))
+    guard = "nvidia/Cosmos-Guardrail1"
+    both = "(with `--renderer omnidreams` or `--renderer sim-auto` only)"
+    assert any(m.startswith(f"`{guard}`") and m.endswith(both) for m in rows["Models"]), rows["Models"]
+    assert any(m.endswith("(with `--renderer omnidreams` only)") for m in rows["Models"]), rows["Models"]
+    sim = next(x for x in rows["Licences"] if x.startswith("A bare `--renderer sim-auto` launch"))
+    assert sim.split(": the account")[0].endswith(f"`{guard}`") and "`nvidia/omni-dreams-models` only with" in sim, sim
+
+
 def test_a_world_model_run_on_a_scene_from_your_drives_shows_its_conversion_its_lines_and_relaunches_it(fake):
     """With a driver plugin. The relaunch fills the keys with their pins, never a renderer_scene_* param."""
     st = ui.stages

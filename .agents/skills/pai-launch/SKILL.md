@@ -123,8 +123,9 @@ description: Plan one GPU stage on one clip, scene or folder with pai launch STA
   `--recipe`, the export's `onnx/` and `engines/sm120/`) puts `LICENSE.OpenMDW-1.1` and a `NOTICE` next to it, and a
   `licence` block into `run.json` (the base model, its revision, the source record of each training input). Tell the
   owner to keep the two files with the model when they copy it.
-- OmniDreams (`--renderer omnidreams`) runs Cosmos Guardrail (`nvidia/Cosmos-Guardrail1`) on its prompts and frames,
-  fail closed, and its image never leaves the instance ([AlpaSim](references/stages.md#alpasim-alpasim-batch-alpagym)).
+- `--renderer omnidreams` and `sim-auto` run Cosmos Guardrail (`nvidia/Cosmos-Guardrail1`) on prompts and frames,
+  fail closed; without its licence the launch stops before billing. Their images never leave the instance
+  ([AlpaSim](references/stages.md#alpasim-alpasim-batch-alpagym)).
 - No flag turns the guardrails off (`--offload-guardrail` only moves the guardrail models off the GPU). A runner log
   `FAIL: … IMDS …` or `guard_proxy: STOP` is a security control or the guardrail: never route around it; tell the
   owner ([references/troubleshooting.md](references/troubleshooting.md)).

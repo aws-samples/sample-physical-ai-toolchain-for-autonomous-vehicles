@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A recording that turns too little for the clock check gets the warning `low_turning:<seconds>`. It stays ready for
   NCore when its data is complete and a normal camera delay explains the offset of the cameras. Deploy
   `PhysicalAiAutoIngest`.
+- `pai launch alpasim --renderer sim-auto`, its Step Functions start and a scenario library batch stop before
+  anything bills when the licence of `nvidia/Cosmos-Guardrail1` is not accepted, as `--renderer omnidreams` does.
+  A condition of `HF_REPOS_SOME_INPUTS` can name more than one value (`RENDERER=omnidreams|sim-auto`).
 
 ## [0.1.0] - 2027-01-01
 

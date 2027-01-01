@@ -301,7 +301,9 @@ T25_REASON1_REV = { value = "3210bec0495fdc7a8d3dbb8d58da5711eab4b423", repo = "
 # Cosmos Guardrail (the revision that the Cosmos code of TRANSFER_REF and cosmos-framework read; the video guardrail of
 # run_nurec_render.sh; scripts/cosmos3/text_guard.sh: the text guardrail of run_rollout_judge.sh (milestone notes) and
 # of run_caption.sh (`launch caption` and the auto captions), which read the word lists blocklist/ of this revision
-# from the data-lake fill (cosmos_guardrail1_lists in the lake section of pins/cache.json))
+# from the data-lake fill (cosmos_guardrail1_lists in the lake section of pins/cache.json); the guardrail of
+# `launch alpasim --renderer omnidreams` and `--renderer sim-auto` (scripts/omnidreams_renderer/fetch.py,
+# scripts/sim_auto_renderer/fetch.py))
 GUARDRAIL1_REV = { value = "d6d4bfa899a71454a700907664f3e88f503950cf", repo = "nvidia/Cosmos-Guardrail1" }
 # --- The models of the shared cache (cache fill; the runners read them with pinned_rev of scripts/cache.sh)
 # The Alpamayo model of --alpamayo-version 1 and --driver alpamayo1 (Alpamayo (1): A1_REV of alpamayo1_bench.sh,

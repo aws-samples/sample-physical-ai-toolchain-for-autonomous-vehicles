@@ -903,7 +903,8 @@ guardrail ([design](design/generative-simulation.md)). It takes the drivers, sce
 
 1. Accept the licences of `nvidia/Cosmos-Guardrail1`, for NVIDIA scenes
    `nvidia/PhysicalAI-Autonomous-Vehicles-NuRec`, and for `--driver alpamayo1_5_1cam` `nvidia/Cosmos-Reason2-8B`, with
-   the Hugging Face account of the pipeline.
+   the Hugging Face account of the pipeline. Without the licence of `nvidia/Cosmos-Guardrail1`, the check before the
+   start stops the launch, before anything bills.
 2. Plan a run with the default scene, or with a scene from your drives:
 
    ```bash

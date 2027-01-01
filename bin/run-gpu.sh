@@ -2044,16 +2044,16 @@ read -ra BACKOFF <<< "$("${PYTHON:-python3}" -I "$REPO_DIR/stacks/sfn_runner/sta
 [ "${#BACKOFF[@]}" -gt 0 ] || die "no capacity schedule (stacks/sfn_runner/stages.py capacity-backoff): nothing launched"
 
 # --- Before billing (runners only, not in the plan): the stage's HF token, NGC key and GPU subnets' network ---
-# RENDERER=omnidreams reads NVIDIA scenes (by default the preset's)
-# with the driver set above: the check gets both (stages.py HF_REPOS_SOME_INPUTS), so that a missing licence of the
-# default driver or scenes stops here and not on the instance.
+# RENDERER=omnidreams and sim-auto read NVIDIA scenes (by default the preset's) with the driver set above: the check
+# gets both and the renderer (stages.py HF_REPOS_SOME_INPUTS; a route b scene's default renderer is not exported),
+# so that a missing licence of the default driver, the scenes or the guardrail stops here and not on the instance.
 if [ "$RUNNER_JOB" = 1 ] && [ "${DRY_RUN:-0}" != 1 ]; then
   if [ "$JOB" = alpasim ] && [ "${RENDERER:-}" = omnidreams ]; then
     OMNI_SCENES="${SCENE_IDS:-${SUITE:-preset}}"; [ -z "${NUREC_RUN:-}${SCENE_USDZ:-}${TRANSFER_AUTO_RUN:-}" ] || OMNI_SCENES=""
-    DRIVER="${DRIVER:-}" SCENE_IDS="$OMNI_SCENES" pai_launch_check "$CLI launch $JOB" "$JOB" || exit 1
+    RENDERER=omnidreams DRIVER="${DRIVER:-}" SCENE_IDS="$OMNI_SCENES" pai_launch_check "$CLI launch $JOB" "$JOB" || exit 1
   elif [ "$JOB" = alpasim ] && [ "${RENDERER:-}" = sim-auto ]; then   # with the same defaults as omnidreams
     SIM_SCENES="${SCENE_IDS:-${SUITE:-preset}}"; [ -z "${NUREC_RUN:-}${SCENE_USDZ:-}${TRANSFER_AUTO_RUN:-}" ] || SIM_SCENES=""
-    DRIVER="${DRIVER:-}" SCENE_IDS="$SIM_SCENES" pai_launch_check "$CLI launch $JOB" "$JOB" || exit 1
+    RENDERER=sim-auto DRIVER="${DRIVER:-}" SCENE_IDS="$SIM_SCENES" pai_launch_check "$CLI launch $JOB" "$JOB" || exit 1
   else
     pai_launch_check "$CLI launch $JOB" "$JOB" || exit 1
   fi

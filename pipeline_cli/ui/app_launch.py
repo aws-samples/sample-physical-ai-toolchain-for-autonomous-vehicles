@@ -313,14 +313,9 @@ def _stage_rows(st: str) -> list[list]:
     return [r for r in rows if r[1]]
 
 
-def _reads(cond: str, env: dict) -> bool:
-    """Whether a launch's values hold the input of a stages.HF_REPOS_SOME_INPUTS repository: VAR (not empty),
-    VAR=<value> (a trailing * matches a prefix) or VAR!=<value> (the rule of bin/lib/checklist.py _has_input)."""
-    var, _, want = cond.partition("=")
-    if var.endswith("!"):
-        return env.get(var[:-1], "") != want
-    v = env.get(var, "")
-    return bool(v) if not want else v == want or (want.endswith("*") and v.startswith(want[:-1]))
+def _input_flags(cond: str, rows) -> str:
+    """A stages.HF_REPOS_SOME_INPUTS condition as the launch flags that read its repository."""
+    return " or ".join(f"`{lib_launch.flag_text(w, rows)}`" for w in stages.input_words(cond))
 
 
 def _world_model_rows(st: str) -> dict | None:
@@ -357,17 +352,16 @@ def _world_model_rows(st: str) -> dict | None:
         out["guard"] += ". ".join(
             ["", f"`{flag}` adds {mins[bare['DRIVER']]} min for its image build and downloads", *more]
         )
-        out["only"].update({x: f" (with `{flag}` only)" for x, c in some.items() if c == f"RENDERER={r}"})
-        needs = [x for x in stages.HF_REPOS[st] if x not in some or _reads(some[x], bare)]
-        warns = [
-            f"`{x}` only with `{lib_launch.flag_text(some[x], rows)}`" for x in stages.HF_REPOS[st] if x not in needs
-        ]
+        needs = [x for x in stages.HF_REPOS[st] if x not in some or stages.input_read(some[x], bare)]
+        warns = [f"`{x}` only with {_input_flags(some[x], rows)}" for x in stages.HF_REPOS[st] if x not in needs]
         given = " ".join(lib_launch.words(rows, {k: v for k, v in bare.items() if k != "RENDERER"}))
         out["licences"].append(
             f"A bare `{flag}` launch (its defaults `{given}`) reads {', '.join(f'`{x}`' for x in needs)}: the "
             "account of the Hugging Face token needs their licences accepted"
             + (f"; it reads {', '.join(warns)}" if warns else "")
         )
+    # a repository that only some renderers read: " (with `--renderer omnidreams` or `--renderer sim-auto` only)"
+    out["only"] = {x: f" (with {_input_flags(c, rows)} only)" for x, c in some.items() if c.startswith("RENDERER=")}
     return out
 
 
