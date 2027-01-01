@@ -35,7 +35,7 @@ FROM traefik:v3.6@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0c
 # --- pai-install cvat on the desktop (the tags of CVAT_VERSION) ---
 FROM cvat/server:v2.83.0@sha256:eb86a2f59786c7887b6b1f529852d0af125f536ed3891cc19a7b57bd532b8522 AS cvat_server
 FROM cvat/ui:v2.83.0@sha256:5129eaa98b23cf023d2b23af8e12d8e2a2f85b87e771360cc9ceaab56ff57011 AS cvat_ui
-FROM postgres:15-alpine@sha256:e18480a22d6e48f4d816a6696769b1ec09ac73a824c5649e49c7d8b684913f3d AS cvat_postgres
+FROM postgres:15-alpine@sha256:9b8a3e9df409af98166c2faa940273f65a7a09fe4d5639c12027106aaaf3f8c1 AS cvat_postgres
 FROM redis:7.2.11-alpine@sha256:1a34bdba051ecd8a58ec8a3cc460acef697a1605e918149cc53d920673c1a0a7 AS cvat_redis
 FROM apache/kvrocks:2.15.0@sha256:0192707bd335ad546d8ec7826b1553b674fff27d6cea4195e22c0f1adbdbea40 AS cvat_kvrocks
 FROM openpolicyagent/opa:1.12.2@sha256:b1400dba9c2356292d8229cbceddcd95158c7d2a8e1f53947ae3bd8e70478b61 AS cvat_opa
