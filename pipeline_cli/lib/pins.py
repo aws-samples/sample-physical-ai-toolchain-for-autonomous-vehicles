@@ -398,7 +398,7 @@ def steps(rec, gated: tuple | None = None) -> list[str]:
     m, src = rec.meta, rec.source.rsplit(":", 1)[0]
     up = _upstream(rec) or "its upstream"
     image = str(rec.value).split("@")[0]
-    ngc = "nvcr.io/" in str(rec.value)
+    ngc = image.startswith("nvcr.io/")
     by_kind = {
         "image": [
             (

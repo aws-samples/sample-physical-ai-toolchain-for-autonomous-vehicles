@@ -102,6 +102,13 @@ class Upstream(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(part)))
             self.end_headers()
             self.wfile.write(part)
+        elif self.path == "/folded":  # a header over two lines (obsolete folding): http.client keeps the line break
+            self.send_response(200)
+            self.send_header("X-Folded", "a;\r\n Set-Cookie: injected=1")
+            self.send_header("X-Plain", "b")
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
         elif self.path == "/events":
             # an EventSourceResponse, chunked. The second event waits for the test
             self._stream_head()
@@ -160,7 +167,7 @@ class Upstream(http.server.BaseHTTPRequestHandler):
         self.wfile.write(
             (
                 "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                f"Sec-WebSocket-Accept: {accept}\r\n\r\n"
+                f"X-Folded: a;\r\n b\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
             ).encode()
         )
         self.wfile.flush()
@@ -480,6 +487,7 @@ def test_a_websocket_from_the_proxy_origin_echoes(proxy):
     assert head.startswith(b"HTTP/1.1 101")
     accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode(), usedforsecurity=False).digest()).decode()
     assert f"Sec-WebSocket-Accept: {accept}".encode() in head
+    assert b"\r\nX-Folded: a; b\r\n" in buf  # a header over two lines comes as one
     frame = _frame(b"hello")
     s.sendall(frame)
     got = rest
@@ -554,6 +562,12 @@ def test_a_chunked_response_is_not_sent_with_the_app_s_length(proxy):
     r, body = get(proxy, "GET", "/cl-and-chunked")
     assert r.status == 200 and body == b"hello" and r.getheader("Content-Length") is None
     assert r.getheader("Transfer-Encoding") == "chunked"
+
+
+def test_a_response_header_over_two_lines_reaches_the_browser_as_one(proxy):
+    r, body = get(proxy, "GET", "/folded")
+    assert r.status == 200 and body == b"ok" and r.getheader("X-Plain") == "b"
+    assert r.getheader("X-Folded") == "a; Set-Cookie: injected=1" and r.getheader("Set-Cookie") is None
 
 
 def test_a_body_cut_short_closes_the_browser_s_connection(proxy):
