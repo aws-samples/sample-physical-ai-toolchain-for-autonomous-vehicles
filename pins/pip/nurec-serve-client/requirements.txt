@@ -3,6 +3,6 @@
 # through the SSM port forward. The hash lock scripts/nurec_serve/requirements.txt installs these versions (compile it
 # again after a change: pai pins show NUREC_SERVE_CLIENT_LOCK). protobuf has the version of pai-install-mcap, below 7
 # for grpcio-tools 1.81
-grpcio==1.81.2
-grpcio-tools==1.81.2
-protobuf==6.33.6
+grpcio==1.86.1
+grpcio-tools==1.86.1
+protobuf==7.37.1
