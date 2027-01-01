@@ -135,7 +135,7 @@ repos:
   # with its reason in its Metadata, set in the CDK code (_checkov_skip in stacks/base_stack.py)
   - repo: https://github.com/bridgecrewio/checkov
     # ash-ignore-next-line: SECRET-HEX-HIGH-ENTROPY-STRING the public commit of this hook's release tag, not a secret
-    rev: 286946086f105c8edee1d9968823671da17b7242  # frozen: 3.4.6
+    rev: 7604c6bca0470f3ec22e4770405d2ca0584ffb02  # frozen: 3.4.16
     hooks:
       - id: checkov_diff
         name: checkov (tests/snapshots)
