@@ -5,6 +5,6 @@
 # (scipy, universal_pathlib) and the pyarrow, pillow and av (the video decoder) of the ingest-ncore set
 click==8.1.8
 tqdm==4.67.1
-DracoPy==2.0.0
+DracoPy==2.2.0
 imageio==2.37.2
 pandas==2.2.3
