@@ -5,7 +5,7 @@
 # set's version: scripts/map_check.py checks the map.xodr of an imported drive (containers/dataset_import/dataset_maps.py).
 # pyarrow is the ingest-ncore version: the PhysicalAI-AV adapter reads clip_index.parquet and each camera's
 # timestamps.parquet
-imageio-ffmpeg==0.6.0
+imageio-ffmpeg==0.8.2
 numpy==1.26.4
 pillow==13.0.0
 boto3==1.43.114
