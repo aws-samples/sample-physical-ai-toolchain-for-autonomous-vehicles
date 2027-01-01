@@ -4,7 +4,7 @@
 numpy==1.26.4
 scipy==1.13.1
 numba==0.60.0
-easydict==1.13
+easydict==1.15
 pyyaml==6.0.2
 scikit-image==0.24.0
 tqdm==4.67.1
