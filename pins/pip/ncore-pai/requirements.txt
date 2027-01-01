@@ -4,7 +4,7 @@
 # own lock at NCORE_PAI_REF (deps/pip/requirements_3_11.txt). Its other imports are nvidia-ncore's own dependencies
 # (scipy, universal_pathlib) and the pyarrow, pillow and av (the video decoder) of the ingest-ncore set
 click==8.1.8
-tqdm==4.67.1
+tqdm==4.70.2
 DracoPy==2.0.0
 imageio==2.37.2
 pandas==2.2.3
