@@ -20,6 +20,7 @@ from pipeline_cli.lib.jobs import QUEUES
 from pipeline_cli.lib.runs import (
     RECORDLESS,
     STOP_LAUNCHER,
+    batch_limits,
     deployment_guards,
     name_time,
     run_step,
@@ -765,7 +766,8 @@ class LaunchPages:
             return {k: stages.FORMATS[k] for k in keys if k in stages.FORMATS}
 
         # The page's rules (required, one_of, excludes, needs, why) only guide the form: the server's checks decide.
-        # waits: the pin-step refusals of a Dry run. max_wait_min: the longest guard and wait over all parameters
+        # waits: the pin-step refusals of a Dry run. max_wait_min: the longest guard and wait over all parameters.
+        # batch_wait_min: one attempt on Batch, which takes none of the options that extend a guard
         def lookups(keys, stage=None) -> dict[str, str]:
             return {
                 **{
@@ -780,7 +782,7 @@ class LaunchPages:
         def form_keys(v) -> list[str]:
             return [k for k in v["env"] if k not in lib_launch.LAUNCHER_KEYS]
 
-        limits = stage_limits()  # this deployment's guards
+        limits, on_batch = stage_limits(), batch_limits()  # this deployment's guards
         return {
             "stages": {
                 s: {
@@ -794,6 +796,7 @@ class LaunchPages:
                     **{k: v.get(k, d) for k, d in (("one_of", []), ("excludes", []), ("needs", {}), ("why", {}))},
                     "lookups": lookups(form_keys(v), s),
                     "max_wait_min": limits[s],
+                    **({"batch_wait_min": on_batch[s]} if s in on_batch else {}),
                     "waits": PIN_WAITS.get(s, []),
                     "lists": {
                         **{k: t for (st, k), t in CLIP_LISTS.items() if st == s},

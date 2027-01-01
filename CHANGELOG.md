@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `pai ui`, **Launch**: the billing of a stage on AWS Batch gives the timeout of its Batch job and three attempts (a
+  Spot retry, then one On-Demand), not the EC2 limit and two attempts. In a capacity reservation, the line of a passed
+  dry run says that the reservation bills.
+- `pai ui`, **Launch**: on a phone, a confirmation puts each label over its value, so a run or reservation ID keeps its
+  line.
+- `pai ui`, **Search**: the help shows the mark of an index run with skipped clips as the page does.
 - `pai desktop app`: the local proxy joins a response header over two lines into one.
 
 ## [0.1.0] - 2027-01-01

@@ -2011,6 +2011,11 @@ dialog#confirm { width: min(480px, 92vw); padding: 24px; background: var(--pop-b
 #confirm .kv dt { font-size: var(--size-label); line-height: 20px; font-weight: var(--weight-label); color: var(--scale); }
 #confirm .kv dd { color: var(--legend); }
 #confirm pre { max-height: 200px; }
+/* One column on a phone, so an ID in a value keeps the whole width */
+@media (max-width: 480px) {
+  #confirm .kv { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  #confirm .kv dd + dt { margin-top: 12px; }
+}
 #confirm .actions { justify-content: flex-end; margin-top: 24px; }
 
 /* --- Widths ------------------------------------------------------------------------------------------------------- */

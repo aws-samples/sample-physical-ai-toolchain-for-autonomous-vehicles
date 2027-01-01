@@ -2265,6 +2265,7 @@ def test_search_embed_results_show_the_clips_indexed_and_the_sample_query(fake):
     search_run(fake, rid2, {**doc, "timing": {"clips": 24, "embedded": 24}}, d="search")
     res2 = ui.App(fake).run("search", rid2, "lake")["results"]
     assert res2["status"] == {"kind": "ok", "word": "24 clips in the index"} and "This run" not in dict(res2["facts"])
+    assert "headline" not in res2  # a headline turns the Outcome lamp of an ok result to a caution
     assert ui.line_search_embed({"query": "q", "hits": []}) == {"kind": "caution", "word": "No sample hits", "text": ""}
     assert ui.line_search_embed({"hits": []}) == {"kind": "ok", "word": "Indexed", "text": ""}
     assert ui.line_search_embed({"_unreadable": True}) is None and ui.line_search_query({"hits": "x"}) is None

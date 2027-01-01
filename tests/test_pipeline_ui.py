@@ -5804,9 +5804,13 @@ def test_the_stage_gates_match_pipeline_run():
 
 def test_the_launch_spec_names_required_keys_and_no_terminal_only_keys(fake):
     spec = ui.App(fake, operate=True).launch_spec()["stages"]
+    # one Batch attempt ends at its job timeout (stacks/gpu_batch_stack.py), below the longest EC2 wait
+    for s in ("nurec", "alpasim"):
+        assert spec[s]["batch_wait_min"] == ui.stages.batch_timeout_min(s) < spec[s]["max_wait_min"]
     for s, v in ui.stages.STAGES.items():
         assert spec[s]["required"] == v["required"] and "operator_only" not in spec[s]
         assert spec[s]["max_wait_min"] == ui.stage_limits()[s]
+        assert ("batch_wait_min" in spec[s]) == ("batch" in v["backends"])
         # the value rules the form groups its fields by are the ones validate_params checks
         assert [spec[s][k] for k in ("one_of", "excludes", "needs")] == [
             v.get("one_of", []),

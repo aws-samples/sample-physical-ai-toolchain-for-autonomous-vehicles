@@ -400,7 +400,12 @@ const CONFIG = {region: "us-east-2", src_region: "eu-west-1"};
 const t = new Function("dom", "cli", "CONFIG", `const {okTime, when, dur, limitText, limitHours, plural, mask} = dom;
 ${part(ops, "// The Check of Start and of Apply", "// The confirm panel")}
 ${line(ops, "orJoin")}
+${line(ops, "attemptMin")}
+${line(ops, "attemptsOf")}
 ${line(ops, "worstText")}
+const h = (tag, at, ...xs) => xs.flat(9).join(""), code = (x) => x, prose = (x) => [x], infoButton = (label, x) => x;
+${part(ops, "const billingLine", "// In a capacity reservation")}
+const billing = (st, backend) => billingLine(attemptMin(st, backend), null, backend).join("");
 ${line(ops, "LOOP_STEPS")}
 ${line(ops, "loopSteps")}
 ${line(ops, "loopMin")}
@@ -410,7 +415,7 @@ ${part(fly, "const decideTitle", "// The decision's plans")}
 const lakeRegion = () => (CONFIG.src_region !== CONFIG.region ? \` --src-region \${CONFIG.src_region}\` : "");
 ${part(run, "// A Batch job page's commands", "async function viewJob")}
 return {deskPlanOf, deskBilled, deskStopText, deskPassedOver, deskUntil, deskRunWord, deskRowAction, deskRowWhy, DESK_LIMITS,
-  stopWords, keepsBilling, worstText, loopMin, decideTitle, jobCmds};`)(
+  stopWords, keepsBilling, worstText, billing, loopMin, decideTitle, jobCmds};`)(
   dom, (w) => `pai ${w}`, CONFIG);
 const [cases, iid, iid2] = JSON.parse(fs.readFileSync(0, "utf8"));
 const plans = Object.fromEntries(Object.entries(cases).map(([k, [lines, exit]]) => [k, t.deskPlanOf(lines, exit)]));
@@ -447,6 +452,7 @@ console.log(JSON.stringify({plans, billed: [t.deskBilled(plans.spot, 8, null), t
   worst: [t.worstText(690, ["g6e.4xlarge", "g7e.4xlarge", "g6e.8xlarge"]), t.worstText(690, null), t.worstText(1563, null),
     dom.limitHours(t.loopMin({nurec: {max_wait_min: 690}, alpasim: {max_wait_min: 325}, alpagym: {max_wait_min: 370}})),
     t.loopMin({nurec: {max_wait_min: 690}, alpasim: {max_wait_min: 325}})],
+  billing: ["", "batch"].map((b) => t.billing({max_wait_min: 690, batch_wait_min: 360}, b)),
   title: [t.decideTitle("approve", {component: "simulator", version: "c".repeat(64), verdict: "GO",
     warnings: ["indicative: 8 scenarios"], checks: ["wrong_lane has too few pairs"]}), t.decideTitle("reject", {component: "policy", version: "d".repeat(64), verdict: "NO-GO"})],
   jobs: [t.jobCmds(job, "drive-a"), t.jobCmds("a b", null), t.jobCmds(`${job}:3`, "a;b")]}));
@@ -619,6 +625,11 @@ def test_the_workbench_check_and_the_billing_words_read_the_launcher_s_plan(tmp_
         f"28{nb}h 30{nb}min",
         0,
     ]
+    # Billing follows the backend: on Batch its own job timeout, and a retry on Spot, then one On-Demand
+    ec2, on_batch = got["billing"]
+    assert ec2.startswith(f"At most 11{nb}h 30{nb}min per attempt, 23{nb}h worst case ") and "shutdown -h" in ec2
+    assert on_batch.startswith(f"At most 6{nb}h per attempt, 18{nb}h worst case ") and "shutdown -h" not in on_batch
+    assert f"Worst case: 18{nb}h (three attempts)." in on_batch
     assert got["title"] == [  # every caveat of the gate, also its metric rows that did not pass
         "Approve simulator cccccccccccc (GO, 1 warning: indicative: 8 scenarios; wrong_lane has too few pairs)?",
         "Reject policy dddddddddddd (NO-GO)?",

@@ -2145,9 +2145,9 @@ def test_the_flywheel_lists_its_exports_and_reads_a_policy_version_as_its_traine
 
 def test_approve_and_save_review_start_bin_flywheel_after_their_plan(fake, tmp_path, monkeypatch):
     """The body names the gate, and its gate.json gives the component and version. A reject needs a note."""
+    fw = flywheel_records(fake, tmp_path)  # before FakePopen: its first import of aws_cdk starts Node
     FakePopen.calls = []
     monkeypatch.setattr(subprocess, "Popen", FakePopen)
-    fw = flywheel_records(fake, tmp_path)
     monkeypatch.setenv("PAI_CONTEXT_JSON", json.dumps({"flywheelSpec": fw["spec"]}))
     app, approve = ui.App(fake, operate=True), {"gate": fw["gate"], "decision": "approve", "dry_run": True}
     for refused, req in ((ui.App(fake), approve), (app, {**approve, "dry_run": False})):

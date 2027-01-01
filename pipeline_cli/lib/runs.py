@@ -58,6 +58,17 @@ def stage_limits(guards: dict[str, int] | None = None) -> dict[str, int]:
     }
 
 
+def batch_limits(guards: dict[str, int] | None = None) -> dict[str, int]:
+    """The time limit of one AWS Batch attempt in minutes, for each stage with that backend (as orchestration_stack
+    stage_timeout): its job timeout. A Transfer job gets its own, so its longest wait."""
+    guards = deployment_guards() if guards is None else guards
+    return {
+        s: stages.max_wait_min(s, guards) if s == "transfer" else stages.batch_timeout_min(s, guards)
+        for s, v in stages.STAGES.items()
+        if "batch" in v["backends"]
+    }
+
+
 def folder_limits(limits: dict[str, int]) -> dict[str, int]:
     """The time limit of a folder that several stages write: the largest of them."""
     return {

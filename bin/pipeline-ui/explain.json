@@ -533,7 +533,7 @@
      ],
      [
       "Indexed, Some skipped",
-      "An index run's Outcome. △ Some skipped: clips failed to embed, or their read was refused (their class is not readable here, for example a clip that waits for anonymisation). `embed.log` names and counts them."
+      "An index run's Outcome. ⓘ Some skipped: clips failed to embed, or their read was refused (their class is not readable here, for example a clip that waits for anonymisation). `embed.log` names each clip that failed and counts the refused reads."
      ]
     ]
    },
@@ -3635,7 +3635,7 @@
     "terms": [
      [
       "Status",
-      "Clips in the index, or △ when some were skipped. Ended without a result: the job stopped before it wrote `search_result.json`."
+      "Clips in the index, or ⓘ when some were skipped. Ended without a result: the job stopped before it wrote `search_result.json`."
      ],
      [
       "Output",
