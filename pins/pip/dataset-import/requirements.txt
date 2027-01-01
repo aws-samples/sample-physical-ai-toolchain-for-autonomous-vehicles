@@ -8,6 +8,6 @@
 imageio-ffmpeg==0.6.0
 numpy==1.26.4
 pillow==13.0.0
-boto3==1.43.114
+boto3==1.45.8
 defusedxml==0.7.1
 pyarrow==25.0.1
