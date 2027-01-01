@@ -3,7 +3,7 @@
 # requirements-dev.txt
 [build-system]
 # 77 or newer: the first setuptools that reads an SPDX expression in project.license (PEP 639)
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
