@@ -10,7 +10,7 @@
 FROM public.ecr.aws/docker/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS python_312_slim
 # The GPU Batch job container (scripts/batch_shim.sh) and the esmini build of scripts/openscenario.sh (ESMINI_BASE) and
 # of the scenario preview image
-FROM public.ecr.aws/ubuntu/ubuntu:22.04@sha256:bea3e9ce454d8bbd1fc005efd77dd06e9ac3bcdeceb3efd9d2e0c7d6fc1a11e7 AS ubuntu_2204
+FROM public.ecr.aws/ubuntu/ubuntu:22.04@sha256:6b9a65177e10e66138afa53e4d7d6d501e294980ef532adc55af51eaf459e398 AS ubuntu_2204
 
 # --- Images that the runners pull ---
 # scripts/run_nurec.sh HARVEST=1 (Asset Harvester): the PyTorch devel image from Docker Hub with torch 2.10 + CUDA 12.8,
