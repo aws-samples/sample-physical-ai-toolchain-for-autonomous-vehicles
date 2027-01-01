@@ -4,4 +4,4 @@
 # (deps/pip/requirements_3_11.txt: click and tqdm, which the converter imports). Its other imports are nvidia-ncore's
 # own dependencies (scipy, universal_pathlib) and the pyarrow of the dataset-import set
 click==8.1.8
-tqdm==4.67.1
+tqdm==4.70.2
