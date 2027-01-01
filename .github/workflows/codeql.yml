@@ -35,11 +35,11 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
-          # Vendored and generated code
+          # Vendored and generated code, and the tests: they ship nothing, and their fixtures look like findings
           config: |
             paths-ignore:
               - bin/pipeline-ui/vendor
-              - tests/snapshots
+              - tests
       - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066   # v4.39.3
         with:
           category: "/language:${{ matrix.language }}"

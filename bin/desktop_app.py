@@ -92,6 +92,8 @@ SECURITY_HEADERS = (
 # RFC 9110 token. A value must not add a line to the WebSocket handshake, which is built as text.
 _TOKEN = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
 _BAD_VALUE = re.compile(r"[\r\n\x00]")
+# A line break in a response header (obsolete line folding): a proxy joins the lines with a space (RFC 9112, 5.2)
+_FOLD = re.compile(r"[ \t]*[\r\n\x00]+[ \t]*")
 _LENGTH = re.compile(r"[0-9]{1,15}")  # Content-Length (refuses the +2, 2_0 and spaces that int() accepts)
 
 # Stops the forward if this process dies. $1 = the child's process group, $2 = the grace in 0.1 s (never script
@@ -346,6 +348,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             lk = k.lower()
             if lk in DROP_RESPONSE or lk.startswith("access-control-") or (lk == "content-length" and r.chunked):
                 continue
+            v = _FOLD.sub(" ", v)  # http.client keeps the line breaks
             self.send_header(k, self._location(v) if lk == "location" else v)
         for k, v in SECURITY_HEADERS:
             self.send_header(k, v)
@@ -390,13 +393,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return
                 buf += data
             raw, rest = buf.split(b"\r\n\r\n", 1)
-            lines = raw.decode("latin-1").split("\r\n")
-            out = [lines[0]]
+            lines = re.sub(r"\r\n[ \t]+", " ", raw.decode("latin-1")).split("\r\n")
+            out = [_FOLD.sub(" ", lines[0])]
             for line in lines[1:]:
                 k = line.split(":", 1)[0].strip().lower()
                 if k in DROP_RESPONSE - {"connection", "upgrade"} or k.startswith("access-control-"):
                     continue
-                out.append(line)
+                out.append(_FOLD.sub(" ", line))
             out += [f"{k}: {v}" for k, v in SECURITY_HEADERS]
             self.connection.sendall(("\r\n".join(out) + "\r\n\r\n").encode("latin-1") + rest)
             up.settimeout(None)

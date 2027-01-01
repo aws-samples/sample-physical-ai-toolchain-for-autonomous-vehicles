@@ -89,6 +89,7 @@ GITHUB_RELEASE = (
 HF_DOWNLOAD = "Hugging Face downloads; an allowlist with huggingface.co alone passes the 302 and fails the download"
 
 _CTX = ssl.create_default_context()
+_CTX.minimum_version = ssl.TLSVersion.TLSv1_2
 
 
 def _line(category: str, target: str, level: str, message: str) -> dict:
