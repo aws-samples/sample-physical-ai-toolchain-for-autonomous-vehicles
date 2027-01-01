@@ -1165,7 +1165,7 @@
      ],
      [
       "Scene score",
-      "AlpaSim's pass rule: no at-fault collision, no off-road and no exit sideways from the logged path; full progress score from 80 %."
+      "AlpaSim's pass rule: no at-fault collision, no off-road and no exit sideways from the logged path; full progress score from 80 %. A scene without other road users or without a map gives no evidence for those rules: the page says Not scored."
      ],
      [
       "SIL",

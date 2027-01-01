@@ -414,7 +414,7 @@ class App(StationPages, RunPages, DataPages, LaunchPages, FlywheelPages, Desktop
 
     def _file_line(self, info: dict, where: str, base: str, spec: dict) -> None:
         """A listing's Result line from an ended run's first result file, read once. Spec keys: line_file (another
-        file), line_also (a second JSON file), line_missing (no first file)."""
+        file), line_also (a second JSON file), line_missing (no first file), line_with (the line and the run's params)."""
         name, also = spec.get("line_file", spec["files"][0]), spec.get("line_also")
         key = base + name
         failed = []  # a failed second read or a missing first file: the line is kept an hour, not for good
@@ -442,6 +442,8 @@ class App(StationPages, RunPages, DataPages, LaunchPages, FlywheelPages, Desktop
             return finish_line(spec["line"](first, *more()))
 
         line = self.cache.get(("file-line", where, key), lambda v: KEEP if v and not failed else 3600, read)
+        if line and spec.get("line_with"):  # outside the kept line, which holds only the files' facts
+            line = spec["line_with"](line, info["params"])
         if line:
             info["result"] = line
 

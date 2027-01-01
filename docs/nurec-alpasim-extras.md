@@ -394,6 +394,16 @@ driver, with the past and the predicted path.
 Without a map, a simulation on a NuRec scene follows the recorded route and has no off-road or wrong-lane metrics.
 `--scene-map` adds an OpenDRIVE map of the same drive. NVIDIA scenes have their own map.
 
+AlpaSim scores only what the scene holds:
+
+- **Off-road and wrong lane** need a map.
+- **Collisions** need other road users with tracks. For a drive without labels, add
+  [auto-label tracks](#17-auto-label-tracks-in-a-scene-from-your-drives-pai-launch-nurec---autolabel-run).
+- AlpaSim stops the scoring 4 m off the recorded path.
+
+`pai ui` and the gates of a [scenario library](#scenario-libraries-splits-and-gates) give a check without evidence as
+not scored, never as a pass.
+
 | You have | Do |
 |---|---|
 | A drive that `pai data import` brought in with its map | [Use the imported map](#use-an-imported-map) |

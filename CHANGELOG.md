@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pai ui`, **Launch**: on a phone, a confirmation puts each label over its value, so a run or reservation ID keeps its
   line.
 - `pai ui`, **Search**: the help shows the mark of an index run with skipped clips as the page does.
+- `pai ui`: an AlpaSim run with no other road user in its scored window gives its collisions as **Not scored: no road
+  users**, not as 0 collisions passed. The result of a run without road users or without a map names them and has no
+  pass mark.
 - `pai desktop app`: the local proxy joins a response header over two lines into one.
 - A split, quality check or probe job runs again after a Fargate Spot reclaim, up to four attempts in all, also when a
   reclaim ends an attempt during its start. An exit code of the job itself is final. Deploy `PhysicalAiAutoIngest`.

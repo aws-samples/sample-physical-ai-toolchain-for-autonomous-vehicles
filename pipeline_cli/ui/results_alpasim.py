@@ -14,12 +14,15 @@ from pipeline_cli.ui.events import (
     AFTER_TILES,
     EVENTS_ABOUT,
     FAIL_WORDS,
+    NO_MAP,
+    NO_ROAD_USERS,
     _rollouts_status,
     after_of,
     after_word,
     cut_word,
     facts_of,
     rollout_cues,
+    without_evidence,
 )
 from pipeline_cli.ui.common import (
     _REGION_PAT,
@@ -289,7 +292,12 @@ def alpasim_summary(doc, facts_doc=None) -> dict | None:
         if isinstance(x, dict) and isinstance(x.get("metrics"), dict) and not x["metrics"].get("error")
         if (a := after_of(x, facts))
     ]
+    # The library gates' NO_ACTORS: every rollout without an error had no other road user in its scored window. A scene
+    # can have tracks outside that window, so scene_tracks does not say it. A recorded collision wins
+    seen = [AL.MC.actors_seen(m) for m in ok_rows if not m.get("error")]
+    no_users = bool(seen) and all(a is False for a in seen) and not events.get("collision_at_fault")
     return {
+        "gaps": [NO_ROAD_USERS] if no_users else [],  # the checks without evidence (events.without_evidence)
         "means": {k: (v, first.get(k + "_std")) for k, v in first.items() if not k.endswith("_std")},
         "rollouts": len(rows),
         "errors": errors,
@@ -657,10 +665,11 @@ ALPASIM_FIGURES = ("metrics_plot.png", "aggregate/metrics_results.png")
 
 def _drive_stats(doc: dict, s: dict, status: dict, params: dict) -> dict:
     """The Driving result's tiles. Only at-fault collisions, off-road and corridor exits have a rule (0 allowed).
-    Without a map, off-road and wrong lane are not scored. Without the scene score: no pass or fail."""
+    Without a map, off-road and wrong lane are not scored; without another road user, collisions are not. Without the
+    scene score: no pass or fail."""
     rows = [x for x in (doc.get("rollouts") or []) if isinstance(x, dict) and isinstance(x.get("metrics"), dict)]
     n = s["rollouts"]
-    no_map = str(params.get("scene_has_map")) == "0"
+    no_map, no_users = str(params.get("scene_has_map")) == "0", NO_ROAD_USERS in s["gaps"]
     # the verdict already says Not scored for such a run
     scored = bool(s.get("scored")) and (s.get("unscored") or 0) < n
     # no tile invents a limit that the scene score does not have
@@ -693,6 +702,18 @@ def _drive_stats(doc: dict, s: dict, status: dict, params: dict) -> dict:
         if k == "offroad" and no_map:
             tiles.append(
                 {"key": k, "label": label, "value": "–", "unit": "", "mark": "idle", "rule": "Not scored: no map"}
+            )
+        elif k == "collision_at_fault" and no_users and not e:
+            # nobody was there to hit: 0 is no evidence, as in the library gates (NO_ACTORS)
+            tiles.append(
+                {
+                    "key": k,
+                    "label": label,
+                    "value": "–",
+                    "unit": "",
+                    "mark": "caution" if late.get(k) else "idle",
+                    "rule": after(k) if late.get(k) else "Not scored: no road users",
+                }
             )
         elif e is None:
             tiles.append(
@@ -789,7 +810,13 @@ def _drive_stats(doc: dict, s: dict, status: dict, params: dict) -> dict:
             "value": "–" if d is None else f"{d:.1f}",
             "unit": "" if d is None else "m",
             "mark": None,
-            "rule": "None in range" if d is None else say,
+            "rule": say
+            if d is not None
+            else "No road users"
+            if no_users
+            else "None in range"
+            if any("min_distance_to_obstacle_m" in x["metrics"] for x in rows)
+            else "Not recorded",
         }
     )
     # the head counts the part-scored rollouts, so its clean counts never read as a full pass
@@ -805,7 +832,10 @@ def line_alpasim(doc, facts_doc=None) -> dict | None:
     # In the run page's words, not the raw means
     st, n, ev = _rollouts_status(s), s["rollouts"], s.get("events") or {}
     said = []
-    if "collision_at_fault" in ev and "collided" not in st["word"].lower():
+    if NO_ROAD_USERS in s["gaps"]:
+        if NO_ROAD_USERS not in st["word"]:
+            said.append(NO_ROAD_USERS)
+    elif "collision_at_fault" in ev and "collided" not in st["word"].lower():
         said.append(f"{ev['collision_at_fault']} of {n} collided at fault")
     lo = s.get("lowest_progress")
     if lo is None and (v := (s["means"].get("progress") or (None,))[0]) is not None:
@@ -814,6 +844,11 @@ def line_alpasim(doc, facts_doc=None) -> dict | None:
         pct = max(0.0, min(1.0, lo)) * 100
         said.append(f"{'lowest ' if n > 1 else ''}route progress {pct:.0f} %")
     return {**st, "text": " · ".join(said)}
+
+
+def line_alpasim_params(line: dict, params: dict) -> dict:
+    """line_alpasim with what only run.json says: a scene without a map, as on the run page."""
+    return without_evidence(line, NO_MAP) if str(params.get("scene_has_map")) == "0" else line
 
 
 def line_alpasim_world(doc, facts_doc=None) -> dict | None:
@@ -992,7 +1027,8 @@ def _rollouts_block(doc, params: dict | None = None, names=(), facts_doc=None) -
         if x.get("status") == "pass" and AL.MC.scoring_cut(m):
             return {"kind": "caution", "word": cut_word([AL.MC.scored_s(m)])}
         if x.get("status") == "pass":
-            return {"kind": "ok", "word": "Passed"}
+            # AlpaSim's word, without the green mark when a rule had no evidence
+            return {"kind": "idle" if no_map or AL.MC.actors_seen(m) is False else "ok", "word": "Passed"}
         return {"kind": "idle", "word": "Not scored"}
 
     def bad(x) -> tuple:
@@ -1039,7 +1075,11 @@ def _rollouts_block(doc, params: dict | None = None, names=(), facts_doc=None) -
             "note": scene or None,
             "status": lamp(x),
             "cells": [
-                event(num(x, "collision_at_fault"), "Collided", "collision_at_fault" in a),
+                "Not scored"
+                if AL.MC.actors_seen(x.get("metrics")) is False
+                and not num(x, "collision_at_fault")
+                and "collision_at_fault" not in a
+                else event(num(x, "collision_at_fault"), "Collided", "collision_at_fault" in a),
                 "Not scored" if no_map else event(num(x, "offroad"), "Left the road", "offroad" in a),
                 *([event(num(x, "left_corridor_laterally"), "Off the logged path")] if corridor else []),
                 "Not scored"
@@ -1111,6 +1151,8 @@ def read_alpasim(docs: dict, ctx: dict) -> dict:
     main_doc, nurec_doc = docs.get("aggregate/results-summary.json"), docs.get("nurec/aggregate/results-summary.json")
     # rollout-facts.json is the main pass's
     main = alpasim_summary(main_doc, docs.get("rollout-facts.json"))
+    if main and str(params.get("scene_has_map")) == "0":
+        main["gaps"].append(NO_MAP)
     recorded = params.get("renderer") == "recorded" or nurec_doc is not None
     nurec = alpasim_summary(nurec_doc) if recorded else None
     notes, warnings = [], []
@@ -1124,8 +1166,8 @@ def read_alpasim(docs: dict, ctx: dict) -> dict:
             # without a NuRec pass to compare, only one side of the numbers is there
             if nurec_doc is None or nurec is None:
                 status = {"kind": "caution", "word": "No readable NuRec pass"}
-            elif status["kind"] == "ok" and _rollouts_status(nurec)["kind"] == "idle":
-                # one side has no verdict
+            elif [_rollouts_status({**s, "gaps": []})["kind"] for s in (main, nurec)] == ["ok", "idle"]:
+                # one side has no verdict (a pass with a check without evidence has one)
                 status = {"kind": "caution", "word": "The NuRec pass is not scored"}
             elif _rollouts_status(nurec)["kind"] not in ("ok", "idle"):
                 # an error did not complete; a broken scene-score rule did not pass
@@ -1167,6 +1209,8 @@ def read_alpasim(docs: dict, ctx: dict) -> dict:
         notes.append(WORLD_MODEL_RUN_NOTE)
     if str(params.get("scene_has_map")) == "0":
         facts.append(["Map", f"None in the scene: {', '.join(AL.MAP_METRICS)} are not scored"])
+    if NO_ROAD_USERS in (main or {}).get("gaps", []):
+        facts.append(["Road users", "None in the scored window of any rollout: collisions have no evidence"])
     if str(params.get("start_offset_us") or "").isdigit():
         facts.append(["Start offset", f"{int(params['start_offset_us']) / 1e6:g} s after the first rig pose"])
     if recorded and params.get("recorded_frames") is not None:
