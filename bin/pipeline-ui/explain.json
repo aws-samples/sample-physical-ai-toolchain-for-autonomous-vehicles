@@ -3055,7 +3055,7 @@
  },
  "run:transfer": {
   "title": "Augmentation: Single-view Transfer",
-  "subtitle": "Cosmos (Transfer 2.5) re-renders camera clips under preset prompts, such as rain or snow.",
+  "subtitle": "Cosmos (Transfer 2.5) re-renders camera clips under preset prompts, such as real2real_rain or real2real_snow.",
   "sections": [
    {
     "title": "What it is for",

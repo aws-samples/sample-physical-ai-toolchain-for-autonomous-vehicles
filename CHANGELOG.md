@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pai launch alpasim --renderer sim-auto`, its Step Functions start and a scenario library batch stop before
   anything bills when the licence of `nvidia/Cosmos-Guardrail1` is not accepted, as `--renderer omnidreams` does.
   A condition of `HF_REPOS_SOME_INPUTS` can name more than one value (`RENDERER=omnidreams|sim-auto`).
+- `pai launch transfer` refuses a `--preset` name that is no preset of `pai launch presets transfer` or of a
+  `--preset-file` in its plan, not in the `Validate` state after the start; its help names real presets.
 
 ## [0.1.0] - 2027-01-01
 

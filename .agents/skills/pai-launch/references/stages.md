@@ -51,8 +51,8 @@ not a ULID.
   depth and class-colour renders to the preset's controls, `preview` uses them alone, `preset` not at all. The prompt
   is the scenario's description and look unless `--prompt-text`; say that the look was requested, not measured. EC2
   only (`docs/scenario-builder.md#transfer-of-a-preview`).
-- **Presets:** `--preset real2real_rain,real2real_night` (comma-separated names from `pai launch presets transfer`);
-  `--prompt-text` replaces the preset prompt and turns the attribute check off. `real2real_low_edge` (low edge weight,
+- **Presets:** `--preset real2real_rain,real2real_night` (comma-separated names from `pai launch presets transfer`;
+  the plan refuses any other name); `--prompt-text` replaces the preset prompt and turns the attribute check off. `real2real_low_edge` (low edge weight,
   seg computed from the source) runs on Cosmos (`--model transfer2.5`) only, not with `--model cosmos3`.
 - **A preset of your own:** `--preset-file /<path>/<name>.json` (repeat it; with `--preset` or alone). The file name
   is the preset name (`a-z`, `0-9`, `_`), never one of `--preset`, of `scripts/transfer_presets/` or of a deployed

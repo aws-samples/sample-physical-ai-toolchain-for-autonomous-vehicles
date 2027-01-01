@@ -510,7 +510,8 @@ STAGES: dict[str, dict] = {
         "about": (
             "Cosmos (Transfer 2.5) re-renders clips (CLIPS: a clip of the data lake as the scene of CLIPS_SECONDS "
             "around it, an NCore clip with INPUT=ncore, or the front video of a scenario preview, SCENARIO_RUN) under "
-            "preset prompts such as rain or snow, and the quality gate sorts the videos into outputs/ and rejected/."
+            "preset prompts such as real2real_rain or real2real_snow (PRESET; `launch presets transfer` lists them), "
+            "and the quality gate sorts the videos into outputs/ and rejected/."
         ),
         "ngc_key": False,
         "home": False,
