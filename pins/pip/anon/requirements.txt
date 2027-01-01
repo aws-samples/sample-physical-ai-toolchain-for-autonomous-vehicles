@@ -4,7 +4,7 @@
 # are the same versions as the other pins of this repository
 torch==2.9.1
 torchvision==0.24.1
-av==19.0.1
+av==19.1.0
 numpy==1.26.4
 opencv-python-headless==4.10.0.84
 pillow==13.0.0
