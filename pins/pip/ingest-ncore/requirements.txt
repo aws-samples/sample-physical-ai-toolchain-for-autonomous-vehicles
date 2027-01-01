@@ -6,7 +6,7 @@
 nvidia-ncore==19.9.4
 numpy==1.26.4
 opencv-python-headless==4.10.0.84
-av==19.0.1
+av==19.1.0
 pyarrow==25.0.1
 pillow==13.0.0
 awscli==1.46.1
