@@ -31,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   pass mark.
 - `pai ui` and `pai data status`: a drive with an incomplete split says that the split waits, runs or failed, and gives
   the command that lists the Batch jobs.
+- `pai ui`, **Agent guard**: mode `auto` says that the agent must start with the `AWS_PROFILE` that `.env` sets, and its
+  start commands show the place of the profile when the page knows none.
 - `pai desktop app`: the local proxy joins a response header over two lines into one.
 - A split, quality check or probe job runs again after a Fargate Spot reclaim, up to four attempts in all, also when a
   reclaim ends an attempt during its start. An exit code of the job itself is final. Deploy `PhysicalAiAutoIngest`.

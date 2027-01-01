@@ -4013,8 +4013,10 @@ def test_each_agent_start_line_sets_the_aws_profile_of_dotenv(tmp_path):
         ["on", "AWS_PROFILE=op-dev codex"],
     ]
     assert named["kiro"] == "AWS_PROFILE=op-dev kiro-cli chat"
-    assert [x for _, x in bare["claude"]] == ["PAI_AGENT_GUARD=auto claude", "PAI_AGENT_GUARD=ask claude", "claude"]
-    assert bare["codex"] == [["auto", "PAI_AGENT_GUARD=auto codex"], ["on", "codex"]]
+    # no profile known: a line of auto mode still shows that it needs one
+    auto = "AWS_PROFILE=<profile> PAI_AGENT_GUARD=auto"
+    assert [x for _, x in bare["claude"]] == [f"{auto} claude", "PAI_AGENT_GUARD=ask claude", "claude"]
+    assert bare["codex"] == [["auto", f"{auto} codex"], ["on", "codex"]]
     assert bare["kiro"] == "kiro-cli chat"
 
 
