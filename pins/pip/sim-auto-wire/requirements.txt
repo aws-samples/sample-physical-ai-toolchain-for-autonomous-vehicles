@@ -2,6 +2,6 @@
 # src/cosmos3_sim_auto/Dockerfile at ALPASIM_REF compiles its common.proto, sensorsim.proto and video_model.proto with
 # grpcio-tools into the generator's Python 3.13 environment, with these versions (tests/test_sim_auto_renderer.py compares
 # them with that Dockerfile). grpcio-tools pairs with its grpcio and a protobuf range, so the three move together
-grpcio==1.78.0
-grpcio-tools==1.78.0
-protobuf==6.33.5
+grpcio==1.86.1
+grpcio-tools==1.86.1
+protobuf==7.37.1
