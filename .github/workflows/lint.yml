@@ -29,7 +29,7 @@ jobs:
           python3 -I stacks/pins.py ci.env > "$RUNNER_TEMP/ci.env"
           . "$RUNNER_TEMP/ci.env"
           echo "python=${PIN_PYTHON_VERSION:?no PIN_PYTHON_VERSION in ci.env}" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
         with:
           python-version: ${{ steps.pins.outputs.python }}
       # pins/ci.toml [lock], with pre-commit. The pins check imports the checkout's CLI (python3 -c runs in the root)

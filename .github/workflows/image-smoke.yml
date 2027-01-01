@@ -38,7 +38,7 @@ jobs:
           . "$RUNNER_TEMP/ci.env"
           echo "python=${PIN_PYTHON_VERSION:?no PIN_PYTHON_VERSION in ci.env}" >> "$GITHUB_OUTPUT"
           echo "node=${PIN_CI_NODE_VERSION:?no PIN_CI_NODE_VERSION in ci.env}" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
         with:
           python-version: ${{ steps.pins.outputs.python }}
       # For jsii, the synth of app.py
