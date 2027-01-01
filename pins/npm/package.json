@@ -3,7 +3,7 @@
   "name": "pai-pins-npm",
   "private": true,
   "dependencies": {
-    "@anthropic-ai/claude-code": "2.1.301",
+    "@anthropic-ai/claude-code": "2.1.358",
     "aws-cdk": "2.1145.0"
   }
 }
