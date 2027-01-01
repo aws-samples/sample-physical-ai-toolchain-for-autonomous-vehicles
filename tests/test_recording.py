@@ -549,8 +549,12 @@ def test_recordings_gate_wiring(default_asm, full_asm):
     assert cfn.base_id(target["BatchParameters"]["JobDefinition"]["Ref"]) == "ProbeJobDef"
     probe = _job_def(res, "ProbeJobDef")
     assert probe["RetryStrategy"] == {
-        "Attempts": 2,
-        "EvaluateOnExit": [{"Action": "RETRY", "OnStatusReason": "Host EC2*"}, {"Action": "EXIT", "OnExitCode": "1"}],
+        "Attempts": 4,
+        "EvaluateOnExit": [  # in this order: a reclaimed task has the exit code 137 too
+            {"Action": "RETRY", "OnStatusReason": "Your Spot Task was interrupted*"},
+            {"Action": "EXIT", "OnExitCode": "1*"},
+            {"Action": "EXIT", "OnExitCode": "2*"},
+        ],
     }
     command = probe["ContainerProperties"]["Command"][2]
     assert _event_env(target)["PROBE_KEY"] == "$.detail.object.key" and "$PROBE_KEY" in command, "the uploaded key"
@@ -3308,9 +3312,22 @@ def test_the_split_limit_is_its_setting_and_the_records_of_its_queue_wait_for_it
             assert env["SPLIT_TIMEOUT_MIN"] == str(hours * 60), jd
 
     dc, lake = load_module("drive_catalog_split", ROOT / "scripts/drive_catalog.py"), LakeS3()
-    for stage, attempts_min in (("qc", 2 * 15), ("probe", 2 * 30), ("split", 2 * 360)):
+    for stage, attempts_min in (("qc", 4 * 15), ("probe", 4 * 30), ("split", 4 * 360)):
         env = {"PAI_EVENT_TIME": EVENT_TIME, "PAI_EVENT_ID": stage, "SPLIT_TIMEOUT_MIN": "360", "AWS_BATCH_JOB_ID": "j"}
         job = dc.job_start(dc.RC.Boto3Store(BUCKET, "us-east-2", client=lake), stage, RAW + "cam.mp4", env)
         deadline = lake.json(layout.register_key(job.run_id))["deadline_at"]
         wait_s = dc.RC.parse_time(deadline) - dc.RC.parse_time(EVENT_TIME)
         assert wait_s == (attempts_min + 360 * dc.QUEUE_WAVES) * 60, stage
+
+
+@pytest.mark.parametrize("stage", ["qc", "probe", "split"])
+def test_an_ingest_job_goes_on_after_an_attempt_that_spot_reclaimed_during_its_start(stage):
+    dc, lake = load_module("drive_catalog_retry", ROOT / "scripts/drive_catalog.py"), LakeS3()
+    store = dc.RC.Boto3Store(BUCKET, "us-east-2", client=lake)
+    env = {"PAI_EVENT_TIME": EVENT_TIME, "PAI_EVENT_ID": stage, "AWS_BATCH_JOB_ID": "job-1"}
+    claims = [dc.job_start(store, stage, RAW + "cam.mp4", {**env, "AWS_BATCH_JOB_ATTEMPT": n}) for n in ("1", "3")]
+    assert [c.attempt for c in claims] == [1, 2] and claims[0].run_id == claims[1].run_id
+    with pytest.raises(dc.RC.CatalogError):  # attempt 1 no longer holds the run
+        dc.job_end(store, claims[0], succeeded=True, passed=True)
+    dc.job_end(store, claims[1], succeeded=True, passed=True)
+    assert status_of(lake, stage, claims[1].run_id)["status"] == "succeeded"

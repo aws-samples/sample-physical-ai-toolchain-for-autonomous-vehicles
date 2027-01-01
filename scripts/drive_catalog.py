@@ -831,7 +831,7 @@ def fence(store, drive_id: str, now: Optional[float] = None) -> dict:
 # Job timeouts in minutes, as stacks/ingest_stack.py sets them. The split's is a setting: SPLIT_TIMEOUT_MIN, 240 by
 # default, which the jobs of its shared queue (QC, the probe, the split) get.
 JOB_LIMIT_MIN = {"qc": 15, "probe": 30, "extract": 360, "split": 240}
-JOB_ATTEMPTS = {"qc": 2, "probe": 2, "extract": 1, "split": 2}  # a retry after a Spot reclaim gets the full limit again
+JOB_ATTEMPTS = {"qc": 4, "probe": 4, "extract": 1, "split": 4}  # a retry after a Spot reclaim gets the full limit again
 QUEUE_WAVES = 3  # the rounds of the longest job of its queue that a job can wait for
 JOB_LAUNCHER = "stacks/ingest_stack.py"
 

@@ -1165,10 +1165,11 @@ def _entry(rec: dict, outcome: str, t: str, exit_code=None, reason=None) -> dict
 
 
 def batch_claim_ok(record: dict, compute: dict) -> bool:
-    """A claim through Batch's own retry: the same job, with AWS_BATCH_JOB_ATTEMPT up by one. Batch starts the retry
-    only after the earlier container stopped, so its order is the "stopped" check."""
+    """A claim through Batch's own retry: the same job, with a later AWS_BATCH_JOB_ATTEMPT. Batch starts a retry only
+    after the earlier container stopped, so its order is the "stopped" check. The number can skip: a Spot reclaim during
+    the start ends an attempt before its claim."""
     job, n, last = compute.get("batch_job_id"), compute.get("batch_attempt"), record.get("batch_attempt")
-    return bool(job) and job == record.get("batch_job_id") and _whole(n) and _whole(last) and n == last + 1
+    return bool(job) and job == record.get("batch_job_id") and _whole(n) and _whole(last) and n > last
 
 
 def stopped_check(*, ec2_state=None, batch_status=None, sfn_status=None, slurm_state=None):

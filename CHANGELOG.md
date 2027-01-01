@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   line.
 - `pai ui`, **Search**: the help shows the mark of an index run with skipped clips as the page does.
 - `pai desktop app`: the local proxy joins a response header over two lines into one.
+- A split, quality check or probe job runs again after a Fargate Spot reclaim, up to four attempts in all, also when a
+  reclaim ends an attempt during its start. An exit code of the job itself is final. Deploy `PhysicalAiAutoIngest`.
 
 ## [0.1.0] - 2027-01-01
 

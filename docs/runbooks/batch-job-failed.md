@@ -18,6 +18,7 @@ split, recording, import, caption or anonymisation. A GPU job is a stage that `p
 |---|---|
 | The last `PHASE` line is `INCOMPLETE` or `FAIL` | Read the log above that line |
 | `Host EC2 … terminated` | Spot reclaimed the host, and Batch tries again. If it reclaimed every attempt and its execution failed, see [Spot resume](../orchestration.md#spot-resume) |
+| `Your Spot Task was interrupted.` | Spot reclaimed a quality check, probe or split job on each of its attempts. Nothing is wrong with the input: submit the job again. For a split, use the `split incomplete` steps of the `pai-ingest` skill |
 | `Job attempt duration exceeded timeout` | The job reached its billing guard. Give it less work, or [raise the guard](../limits.md) and deploy |
 | Exit code 2 from a data-lake job | The job refused its input. Its log says why |
 | A caption job has no word lists or no caption image | Run the `pai cache fill` line that the message prints, then `pai launch caption --drive <drive>` |

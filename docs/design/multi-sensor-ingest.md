@@ -27,7 +27,7 @@ complete upload. The job reads only the listed files.
 
 ### D4. Jobs in `PhysicalAiAutoIngest`, behind `[stages.recordings] enabled = true`
 
-The probe runs on `QcQueue` (Fargate Spot, a retry after a reclaim). The recording, NCore, export and samples jobs run
+The probe runs on `QcQueue` (Fargate Spot, up to three retries after a reclaim). The recording, NCore, export and samples jobs run
 on `RecordingQueue` (Fargate On-Demand) with one attempt, because a retry repeats hours of work
 ([limits](../limits.md#stages-14)). With the setting off, `pai data upload` refuses a recording.
 
