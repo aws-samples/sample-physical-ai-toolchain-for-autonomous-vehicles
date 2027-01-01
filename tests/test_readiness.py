@@ -162,6 +162,16 @@ def test_readiness_names_the_steps_that_a_drive_does_not_support_and_the_next_pl
     ), out
 
 
+def test_a_drive_that_turns_too_little_is_limited_for_ncore(fake):
+    _drive(fake, ("front_cam",))
+    assert _rows()[0]["ncore"].startswith("yes: ")
+    objects = fake.s3["restricted"].objects
+    (key,) = [k for k in objects if k.endswith("/verdict.json")]
+    objects[key] = json.dumps({**json.loads(objects[key]), "warnings": ["low_turning:7.6s"]}).encode()
+    row = _rows()[0]["ncore"]
+    assert row.startswith("limited: ") and row.endswith("low_turning:7.6s: the camera clocks are not checked"), row
+
+
 def test_a_window_counts_as_captioned_only_with_a_caption_that_counts(fake, monkeypatch):
     """A withheld record is no caption (stacks/layout.py caption_text). The reads stop at CAPTION_READS."""
     from pipeline_cli.lib import sources

@@ -606,6 +606,7 @@ def _sensor_findings(found: dict, rig_: dict) -> tuple[dict, list]:
     imu = found["imu"]
     if imu:
         gyro_t, gyro_w = found["rotation"][imu]
+        out["turning_s"] = checks.turning_s(gyro_t, gyro_w)
         pairs = [(sid, t.t0, t.t1, t.rate) for sid, t in found["tracks"].items() if t.cam is not None]
         pairs += [(sid, t, t, w) for sid, (t, w) in found["rotation"].items() if sid != imu and t]
         for sid, t0, t1, rate in pairs:
@@ -651,10 +652,14 @@ def _output_findings(rig_: dict, measured: dict, done: dict) -> tuple[dict, list
         if "latency_ms" in m and sensors[sid]["time"] == "header"
     }
     cameras = [sid for sid, s in sensors.items() if s["type"] == "camera"]
-    known = checks.known_delays(medians, cameras, sweeps, measured["clock"])
+    turning_s = checks.low_turning(cameras, measured)
+    known, out["sensor_offsets_ms"], f = checks.checked_offsets(
+        medians, cameras, sweeps, measured["clock"], turning_s is not None
+    )
     out["known_delays_ms"] = {sid: round(v, 1) for sid, v in known.items()}
-    out["sensor_offsets_ms"], f = checks.sensor_offsets(medians, known)
     findings += f
+    if turning_s is not None:
+        findings.append(checks.Finding(f"low_turning:{turning_s:.1f}s", warn=True))
     out["rig_origin"], f = checks.rig_origin(np.concatenate(ground) if ground else np.empty((0, 3)))
     findings += f + ([] if usable else [checks.Finding("no_sensors", ncore=True)])
     poses = rig_["poses"]

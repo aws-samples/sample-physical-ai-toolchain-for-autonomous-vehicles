@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pai desktop app`: the local proxy joins a response header over two lines into one.
 - A split, quality check or probe job runs again after a Fargate Spot reclaim, up to four attempts in all, also when a
   reclaim ends an attempt during its start. An exit code of the job itself is final. Deploy `PhysicalAiAutoIngest`.
+- A recording that turns too little for the clock check gets the warning `low_turning:<seconds>`. It stays ready for
+  NCore when its data is complete and a normal camera delay explains the offset of the cameras. Deploy
+  `PhysicalAiAutoIngest`.
 
 ## [0.1.0] - 2027-01-01
 

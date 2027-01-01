@@ -43,13 +43,18 @@ Each run writes only into its own `run_id=<run>/` folder, and readers take the n
 outputs. A finding on a `required` sensor or on the whole drive fails it, and most timing findings only warn.
 `ncore_blockers` stop only NCore, because video needs no calibration or common clock.
 The sensor offset check first subtracts the known delays (`known_delays_ms`): a lidar's sweep, and the delay of the
-cameras that the gyro shows.
+cameras that the clock check (D7) confirms.
 
 ### D7. Clock check: image rotation rate against gyro rate
 
 The check correlates the gyro's rotation-rate magnitude with that of each camera with intrinsics, and of odometry,
 over a lag in ±`clock_search_ms`. A magnitude is the same in every frame, so the check needs no extrinsics. A lag
 above the limit warns and blocks NCore.
+
+A drive that turns for less than `clock_min_excited_s` gets the warning `low_turning:<seconds>`: no camera clock can be
+checked. It stays ready for NCore when the common delay of its cameras is at most `unconfirmed_delay_max_ms` and
+explains their offset to the other sensors. A larger common delay, and a camera that differs from the others, still
+block NCore or fail the drive. A gyro or a camera with missing data is not low turning: the offset then blocks NCore.
 
 ### D8. NCore converter
 
