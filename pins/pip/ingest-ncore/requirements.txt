@@ -3,7 +3,7 @@
 # extraction modules and decodes mp4). pillow is the same version as the other pins (it reads the ego mask of the supplier; 13.0.0 fixes the
 # decoder advisory of 12.3.0). awscli is for run_manifest.sh. The own dependencies of nvidia-ncore
 # (zarr<3, scipy, universal_pathlib and others) resolve at start time (the same as pcdet)
-nvidia-ncore==19.9.4
+nvidia-ncore==20.1.0
 numpy==1.26.4
 opencv-python-headless==4.10.0.84
 av==19.0.1
