@@ -25,7 +25,7 @@ runs the reads and the plans. The operator runs every start and every secret ste
 - One GPU stage: `pai-launch`. Chained stages and many clips: `pai-pipeline`.
 - Uploads, catalogue records, the anonymisation models: `pai-ingest`. The desktop: `pai-desktop`.
 - A pin upgrade: `pai-pins`. A change to this repository's code: `pai-develop`.
-- Unsure which command or skill: the router `pai`.
+- An end-to-end test of a deployed version: `pai-e2e-test`. Unsure which command or skill: the router `pai`.
 
 ## Prerequisites
 

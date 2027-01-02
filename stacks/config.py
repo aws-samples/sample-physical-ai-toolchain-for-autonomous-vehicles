@@ -181,8 +181,8 @@ _TABLE = (
         "bool",
         True,
         "Security: the NGC key and HF token secrets use a customer-managed KMS key with rotation (SecretsKey of each "
-        "PhysicalAiAutoBase, about $1 a month per GPU region); false: the AWS managed key aws/secretsmanager.",
-        note="Security: the secrets use a customer-managed KMS key (about $1 a month per GPU region).",
+        "PhysicalAiAutoBase, which bills in each GPU region); false: the AWS managed key aws/secretsmanager.",
+        note="Security: the secrets use a customer-managed KMS key (it bills in each GPU region).",
     ),
     S(
         "network",
@@ -261,7 +261,7 @@ _TABLE = (
         "s3Metadata",
         "bool",
         True,
-        "S3 Metadata journal and inventory tables on the data buckets (about $0.30 per million journal updates and a "
+        "S3 Metadata journal and inventory tables on the data buckets (billed per journal update, and a "
         "one-time backfill; docs/cost-model.md).",
         note="S3 Metadata journal and inventory tables on the data buckets (billed per update).",
     ),
@@ -341,7 +341,7 @@ _TABLE = (
         "ops",
         "bool",
         True,
-        "PhysicalAiAutoOps: the dashboard, the Batch failure alerts and the budget (almost no standing cost).",
+        "PhysicalAiAutoOps: the dashboard, the Batch failure alerts and the budget (it bills a KMS key and metrics).",
     ),
     S(
         "ops",
@@ -799,8 +799,8 @@ _TABLE = (
         "hyperpod",
         "bool",
         False,
-        "PhysicalAiAutoHyperPod: a SLURM cluster that starts at once (a large standing cost: destroy it after use).",
-        note="PhysicalAiAutoHyperPod: a SLURM cluster (a large standing cost: destroy it after use).",
+        "PhysicalAiAutoHyperPod: a SLURM cluster that starts at once (a standing cost: destroy it after use).",
+        note="PhysicalAiAutoHyperPod: a SLURM cluster (a standing cost: destroy it after use).",
     ),
     S(
         "stages.hyperpod",

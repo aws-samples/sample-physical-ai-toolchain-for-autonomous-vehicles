@@ -22,7 +22,7 @@ Read this file when you choose `--orch`, `--backend`, `--types` or `--reservatio
   that the owner made and tagged `Project=pai-auto`. It takes the reservation's type and AZ only, with no Spot and no
   wait, on `--backend ec2` and without `--types`. The plan prints the reservation's line; a reservation that cannot take
   the run is refused, and the plan then prints the same launch with `--reservation none`. Hand that plan over only on
-  the owner's word: an unused reservation still bills, and the run without it bills at Spot or On-Demand prices. `pai
+  the owner's word: an unused reservation still bills, and the run without it bills as Spot or On-Demand. `pai
   pipeline run` refuses `--reservation` (its jobs run on GPU Batch).
 
 ## `--wait`, `--force` and `--run-tag`

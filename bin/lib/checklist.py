@@ -274,6 +274,7 @@ def gpu_types_row(stack: str, region: str, missing: str) -> str:
 _STAGES: dict = {}
 _HF_REPOS: dict = {}
 _HF_SOME: dict = {}
+_INPUT: dict = {}
 
 
 def _stages() -> dict:
@@ -283,6 +284,7 @@ def _stages() -> dict:
         _STAGES.update(g["STAGES"])
         _HF_REPOS.update(g["HF_REPOS"])
         _HF_SOME.update(g["HF_REPOS_SOME_INPUTS"])
+        _INPUT.update(read=g["input_read"], words=g["input_words"])
     return _STAGES
 
 
@@ -1197,15 +1199,9 @@ def launch_keys(spec: str) -> tuple[str, ...]:
 
 
 def _has_input(cond: str) -> bool:
-    """Is a HF_REPOS_SOME_INPUTS condition true in this environment?
-
-    VAR (not empty), VAR=<value> (a trailing * matches a prefix) or VAR!=<value> (also unset).
-    """
-    var, _, want = cond.partition("=")
-    if var.endswith("!"):
-        return os.environ.get(var[:-1], "") != want
-    v = os.environ.get(var, "")
-    return bool(v) if not want else v == want or (want.endswith("*") and v.startswith(want[:-1]))
+    """Is a HF_REPOS_SOME_INPUTS condition true in this environment? The rule is stages.py input_read."""
+    _stages()
+    return _INPUT["read"](cond, os.environ)
 
 
 def launch_repos(spec: str) -> tuple[tuple[str, ...], dict[str, str]]:
@@ -1220,7 +1216,7 @@ def launch_repos(spec: str) -> tuple[tuple[str, ...], dict[str, str]]:
         conds = _HF_SOME.get(w, {})
         for r in _HF_REPOS.get(w, ()) if w in _stages() else (w,) if REPO_RE.fullmatch(w) else ():
             if r in conds and not _has_input(conds[r]):
-                some.setdefault(r, []).append(conds[r] if "=" in conds[r] else f"{conds[r]}=…")
+                some.setdefault(r, []).extend(_INPUT["words"](conds[r]))
             else:
                 need[r] = None
     return tuple(need), {r: " or ".join(dict.fromkeys(c)) for r, c in some.items() if r not in need}

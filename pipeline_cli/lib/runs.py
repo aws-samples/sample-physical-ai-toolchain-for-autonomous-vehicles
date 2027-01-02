@@ -25,6 +25,9 @@ LAYOUT_BUCKET = {"gpu": "artifacts", "lake": "datalake", "restricted": "restrict
 RC = repo.run_catalog()
 # `pipeline run --search-run`'s check of a search hit
 SG = repo.load("bin/lib/search_generate.py")
+# progress.json of a search embed (the job replaces it after each group of clips)
+EMBED_PROGRESS = repo.load("containers/search/embed_progress.py")
+EMBED_PROGRESS_RUNS = {("lake", "search")}
 # The lineage graph's rule of a run's own writes
 LIN = repo.load("containers/lineage/build_lineage.py")
 # The restricted-bucket tier where a stage writes outside its run folder, under run_id=<run>/
@@ -55,6 +58,17 @@ def stage_limits(guards: dict[str, int] | None = None) -> dict[str, int]:
     return {
         s: stages.max_wait_min(s, guards) + (stages.HYPERPOD_QUEUE_MIN if "hyperpod" in v["backends"] else 0)
         for s, v in stages.STAGES.items()
+    }
+
+
+def batch_limits(guards: dict[str, int] | None = None) -> dict[str, int]:
+    """The time limit of one AWS Batch attempt in minutes, for each stage with that backend (as orchestration_stack
+    stage_timeout): its job timeout. A Transfer job gets its own, so its longest wait."""
+    guards = deployment_guards() if guards is None else guards
+    return {
+        s: stages.max_wait_min(s, guards) if s == "transfer" else stages.batch_timeout_min(s, guards)
+        for s, v in stages.STAGES.items()
+        if "batch" in v["backends"]
     }
 
 
@@ -304,6 +318,31 @@ RM = repo.load("scripts/lineage/run_manifest.py")
 RD = repo.load("scripts/lineage/run_diff.py")
 EVAL_SET, HARNESS = RD.EVAL_SET, RD.HARNESS
 identity_of, identity_line, diff_records = RD.identity_of, RD.identity_line, RD.diff_records
+
+
+# --- a search embed's progress.json (containers/search/embed_progress.py) -----------------------------------------
+def progress_say(p: dict, run_state: str) -> str:
+    """The words of an embed's progress: while it runs its rate and estimated end, after it what is left."""
+    words = f"{p['done']:,} of {p['total']:,} new clips"
+    if run_state == "running":
+        if p["clips_per_min"]:
+            words += f", {p['clips_per_min']:g} clips/min"
+        if p["eta"]:
+            words += f", ends about {p['eta'][:16].replace('T', ' ')} UTC"
+    elif p["left"]:
+        words += f"; {p['left']:,} left: the next {hints.cmd('search embed')} continues with them"
+    else:
+        words += " done"
+    counts = [f"{p[k]:,} {k}" for k in ("skipped", "refused") if p[k]]
+    if counts:
+        words += f" ({', '.join(counts)}: the next embed tries them again)"
+    return words
+
+
+def progress_line(doc) -> str | None:
+    """`embed: …` of a `runs show` document that has an embed's progress."""
+    p = doc.get("progress") if isinstance(doc, dict) else None
+    return f"embed: {p['say']}" if isinstance(p, dict) and p.get("say") else None
 
 
 # --- why an alpasim-batch run's launches failed (scripts/alpasim_batch.py launch_cause) ----------------------------
@@ -817,7 +856,21 @@ class Runs:
         }
         if i.get("record_written"):
             out["result"] = self.json_object(where, base + name)
+        progress = self.embed_progress(where, d, run_id, i["status"])
+        if progress:
+            out["progress"] = progress
         return out
+
+    def embed_progress(self, where: str, d: str, run_id: str, status: str | None) -> dict | None:
+        """A search embed's progress.json as embed_progress.summary gives it, with its words (say). None for another
+        run, without the file or when it is not one."""
+        if (where, d) not in EMBED_PROGRESS_RUNS:
+            return None
+        key = self.run_base(where, d, run_id) + EMBED_PROGRESS.NAME
+        self.check_key(where, key)
+        run_state = state(status)
+        p = EMBED_PROGRESS.summary(self.read_json(where, key, max_bytes=4096), run_state)
+        return {**p, "say": progress_say(p, run_state)} if p else None
 
     def run_register(self, d: str, run_id: str) -> dict | None:
         """A ULID run's register record, or an error when it breaks run_catalog.py's rules or names another run or

@@ -126,7 +126,7 @@ The runtime only reads: new captions and tags reach the index only through `pai 
 - A withheld caption still shows in a hit: `pai search embed` (or one `--sync` search) removes its caption and tags.
 - A deploy changed the embedding pins: the new index is empty until `pai search embed`.
 - A deploy of `PhysicalAiAutoSearch` changed the tag schema or the rules version: tag again, then `pai search embed`,
-  or the cheaper `pai search query "<text>" --mode keyword --sync` (a CPU instance).
+  or, without a GPU, `pai search query "<text>" --mode keyword --sync` (a CPU instance).
 - A labelled index of `[stages.search] index_versions`: `pai search embed --index-version LABEL`.
 
 `pai search embed` is one billed GPU Batch job; it refuses while another embed runs (`--force` overrides). Follow

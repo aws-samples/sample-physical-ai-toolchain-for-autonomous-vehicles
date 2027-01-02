@@ -116,7 +116,7 @@ def _rollouts_status(s: dict | None) -> dict:
         if late := after_word(s.get("after") or [], n):
             return {"kind": "caution", "word": late}
         # the count leads, so the collision answer is in one place on each row
-        if "collision_at_fault" in ev:
+        if "collision_at_fault" in ev and NO_ROAD_USERS not in (s.get("gaps") or []):
             return {"kind": "idle", "word": f"0 of {n} collided at fault · no scene score"}
         return {"kind": "idle", "word": f"No scene score · {words}"}
     if late := after_word(s.get("after") or [], n):
@@ -126,7 +126,23 @@ def _rollouts_status(s: dict | None) -> dict:
         # it wins over "u of n not scored": both do not fit in 60 characters
         return {"kind": "caution", "word": cut_word(s["cut"], n)}
     # unscored rollouts passed nothing either
-    return {"kind": "caution", "word": f"{u} of {n} not scored"} if u else {"kind": "ok", "word": words}
+    if u:
+        return {"kind": "caution", "word": f"{u} of {n} not scored"}
+    return without_evidence({"kind": "ok", "word": words}, *(s.get("gaps") or []))
+
+
+NO_ROAD_USERS, NO_MAP = "no road users", "no map"
+
+
+def without_evidence(status: dict, *gaps: str) -> dict:
+    """A passed status with the checks that had no evidence (no road users, no map) in words: the neutral mark, never
+    the green one. Any other status stays."""
+    word = str(status.get("word") or "")
+    if not gaps or status.get("kind") not in ("ok", "idle"):
+        return status
+    if status["kind"] == "ok":
+        return {**status, "kind": "idle", "word": f"{word} · not scored: {', '.join(gaps)}"}
+    return {**status, "word": f"{word}, {', '.join(gaps)}"} if " · not scored: " in word else status
 
 
 def merge_collisions(at: dict, words) -> list[dict]:

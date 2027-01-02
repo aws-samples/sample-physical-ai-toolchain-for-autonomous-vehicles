@@ -21,8 +21,8 @@ changes something is the plan of another skill (Not for).
 
 ## Not for
 
-- Starting or rerunning a stage: `pai-launch`. Chained stages and many clips: `pai-pipeline`. A clip search:
-  `pai-search`.
+- An end-to-end test before a release: `pai-e2e-test`. Starting or rerunning a stage: `pai-launch`. Chained stages and
+  many clips: `pai-pipeline`. A clip search: `pai-search`.
 - Cancelling or repairing a run, the cache fill, MLflow, the lineage graph, the dashboard, the cost tags and the
   GPU-hours of a run (`pai runs lineage … --time`): `pai-ops`.
 - Deploys, secrets and teardown: `pai-setup-deploy`. Whether a result is attributable, approved or gated:
@@ -40,9 +40,10 @@ changes something is the plan of another skill (Not for).
 ## Workflow
 
 1. **The account.** `pai status [--regions R,R]`: stacks, running instances, Batch jobs, running cache fill builds,
-   NAT gateways, and each standing cost as a WARN (not a FAIL). Past cost is in Cost Explorer, prices in
-   `docs/cost-model.md`. `pai smoke`: the post-deploy checks. `pai preflight`: tools, credentials, quotas, secrets
-   (never their values), licences, egress. `pai setup`: per feature, what is done and the next commands. Exit codes:
+   NAT gateways, and each standing cost as a WARN (not a FAIL). Past cost is in Cost Explorer, what bills in
+   `docs/cost-model.md`. State no amount: for one, point to the AWS Pricing Calculator (https://calculator.aws/).
+   `pai smoke`: the post-deploy checks. `pai preflight`: tools, credentials, quotas, secrets (never their values),
+   licences, egress. `pai setup`: per feature, what is done and the next commands. Exit codes:
    0 no FAIL, 10 all skipped, 4 a FAIL, 2 a precondition missing.
 2. **An execution.** `pai pipeline list [--machine KEY] [--limit N]`, then `pai pipeline show EXECUTION [--json]` (a
    name or ARN): status, start, stop, error and cause. Map the error with the table of
@@ -69,7 +70,8 @@ changes something is the plan of another skill (Not for).
      and the logs without result values that its refusal names.
    - `pai runs logs DIR/RUN_ID --follow` holds the terminal until the run ends: read the log again instead.
    - `pai runs watch DIR/RUN_ID` (or an execution's name or ARN): follow a run, one line per event, the `end` line
-     last with `next=`, the read to run next. Exit 0 succeeded, 1 any other end, 124 still running at `--timeout`.
+     last with `next=`, the read to run next; a search embed adds `progress` lines (clips done, rate, estimated end).
+     Exit 0 succeeded, 1 any other end, 124 still running at `--timeout`.
      Give `--timeout N` below the host's limit for one call, and run it again while it exits 124 (the watch rule of
      the `pai-launch` skill).
    - `pai runs files DIR/RUN_ID`: names and sizes, no content. `pai runs lineage DIR/RUN_ID`: what it read and wrote,

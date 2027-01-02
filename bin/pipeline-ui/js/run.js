@@ -2183,6 +2183,17 @@ function runProgress(dir, r, lit, def, logObj, started) {
   return [section("Progress", {id: "run-progress", cls: "run-progress"}, ls, stop), cancel ? [cancel] : []];
 }
 
+// A search embed's progress.json (containers/search/embed_progress.py, Reader.embed_progress): a bar of the new
+// clips done, and the server's words (the rate and estimated end while it runs, the clips left after a stop)
+function embedProgress(p) {
+  if (!isObj(p) || !p.total) return null;
+  const pct = Math.floor((100 * p.done) / p.total);
+  return section("Embed progress", {id: "run-embed", cls: "run-embed"},
+    h("p", {class: "prog-line"}, h("progress", {class: "embed-bar", max: p.total, value: p.done,
+      "aria-label": `${p.done} of ${p.total} new clips`}), ` ${pct}%`),
+    h("p", {class: "prog-line", text: `${cap(mask(p.say))}.`}));
+}
+
 // A launch's output (/api/launches) in the read-only viewer
 async function launchOutput(l) {
   try {
@@ -2620,6 +2631,7 @@ async function viewRun(b, dir, id, more) {
   };
   const [fail, failCmds] = runFailure(b, dir, id, r, logObj, finished, took, s);
   const [progress, progCmds] = running ? runProgress(dir, r, lit, def, logObj, started) : [null, []];
+  const embed = embedProgress(r.embed_progress);
   const use = useIn(r.next, [b, dir, id], seeId);
   // The PASS NCore copy (data sync-ncore) is the next step: Next shows it, and its block does not
   const copyNcore = stateOf(i.status) === "ok" ? blocks.flatMap((x) => (x.commands || []).filter((c) => String(c).startsWith(cli("data sync-ncore "))))
@@ -2754,10 +2766,10 @@ async function viewRun(b, dir, id, more) {
   // The order follows what the page is opened for: what a run made, why it failed, its Progress. A running service's
   // port forward (in Results) is used while it runs, so it comes next; a gate leads with its decision
   const serving = running && ((r.results || {}).facts || []).some(([k, v]) => k === "Port forward" && v);
-  const front = [media, results, kept, io];
+  const front = [media, embed, results, kept, io];
   const body = fail ? [fail, ...front, decision, caps, next, files, chartSlot, states, lineage, params, record]
-    : running ? (serving ? [progress, results, io, states, files, chartSlot, params]
-      : [progress, io, states, results, files, chartSlot, params])
+    : running ? (serving ? [progress, embed, results, io, states, files, chartSlot, params]
+      : [progress, embed, io, states, results, files, chartSlot, params])
       : dir === "flywheel-gate" ? [decision, ...front, caps, next, lineage, files, chartSlot, params, record, states]
         : [...front, decision, caps, next, lineage, files, chartSlot, params, record, states];
   render(...head, ...runNotes(r, dir), ...body, cmdSlot);
@@ -3139,6 +3151,7 @@ async function viewDrive(name) {
       : holds,
     // without the lines of How to fix
     commandsSection([["Everything that came from this drive (read only)", cli(`data find ${name}${lakeRegion()}`)],
+      splitJobs(d),
       // a replaced drive's copy is not needed; the erase is a plan line
       by ? ["Erase this replaced drive (an erase cannot be undone)", cli(`data erase ${name}${lakeRegion()}`)] : null],
     {skip: fixCmds(row, fixOpts).map(([, c]) => c)}));
@@ -3162,7 +3175,9 @@ async function viewDrive(name) {
     ["Cameras", cameras ? `${cameras} from the recording job` : null],
     // clips.json once split cut every camera; until then the passed cameras without a done record
     ["Clips", d.clips_index ? viewButton(pl.clips[0], d.clips_index, "text", {label: "clips.json", aria: `Clip index of drive ${name}`})
-      : (d.split_incomplete || []).length ? `Split incomplete: ${d.split_incomplete.map(mask).join(", ")}` : null],
+      : (d.split_incomplete || []).length ? h("span", {}, `Split incomplete: ${d.split_incomplete.map(mask).join(", ")}. `,
+        "It waits for an earlier job, still runs, or failed: ", h("button", {type: "button", class: "quiet inline-link", onclick: () => jumpTo("page-cmds")}, "Commands"),
+        " has the line that lists the jobs.") : null],
     ["Decoded", v ? extracted() : null]]),
   // after a failed recording check the later steps write nothing
   checkFailed ? null : factsPanel("Where things go", [["Passed QC", held1("validated", passed, "None")],
@@ -3232,6 +3247,9 @@ const jobCmds = (id, drive) => [
     cli(`runs job ${id}${lakeRegion()}`)] : null,
   /^[A-Za-z0-9._-]{1,128}$/.test(drive || "") ? ["The drive's state: the recording verdict and each file's stages",
     cli(`data status --drive ${drive}${lakeRegion()}`)] : null].filter(Boolean);
+// A split that is not complete. Every queue: with anonymisation on, the split waits for the blurred copy
+const splitJobs = (d) => ((d.split_incomplete || []).length && !d.clips_index
+  ? ["The Batch jobs of the last 7 days: what the split waits for, or whether it runs or failed", cli(`runs jobs${lakeRegion()}`)] : null);
 
 async function viewJob(id) {
   const j = await api("/api/job", {id});

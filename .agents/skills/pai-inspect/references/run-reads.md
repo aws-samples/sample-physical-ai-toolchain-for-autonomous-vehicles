@@ -6,7 +6,7 @@ Read this when a read needs more than its line in SKILL.md: what it prints, its 
 
 - `pai smoke`: an undeployed stack is SKIP. `PhysicalAiAutoLakeCacheFill` missing while a caption path is deployed is
   a FAIL.
-- `docs/cost-model.md` also gives the standing costs per stack.
+- `docs/cost-model.md` also says what each stack bills while it exists.
 
 ## An execution
 

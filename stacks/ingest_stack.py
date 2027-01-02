@@ -64,6 +64,10 @@ def lake_models() -> dict[str, dict]:
     return {k: m for k, m in pins.lake_manifest()["models"].items() if not k.startswith("_")}
 
 
+# The attempts of a job on Fargate Spot, and the status reason of a reclaimed task. Batch's "Host EC2*" is the reason of
+# an EC2 host only. A queue cannot move only the last attempt to On-Demand, so the attempts cover the reclaims.
+SPOT_ATTEMPTS = 4
+FARGATE_RECLAIM = "Your Spot Task was interrupted*"
 # The anonymise job's billing guard (its machine's timeout too). A one-hour file reaches it at the upper detection
 # estimate (docs/design/anonymisation.md).
 ANONYMISE_TIMEOUT = Duration.hours(6)
@@ -531,7 +535,7 @@ class IngestStack(Stack):
         files: list[str],
         args: str,
         timeout: Duration,
-        retry_attempts: int = 2,
+        retry_attempts: int = SPOT_ATTEMPTS,
         disk_gib: int | None = None,
         torch_cpu: bool = False,
         restricted: bool = False,
@@ -604,12 +608,14 @@ class IngestStack(Stack):
             propagate_tags=True,  # the job tags (cost allocation) go to the ECS task
             container=container,
             timeout=timeout,  # billing guard
-            # Retry only after a Spot reclaim: a quality FAIL (exit 1) is final. retry_attempts=1: no retry (the
-            # On-Demand jobs that take hours).
+            # A Fargate Spot reclaim retries. An exit code of the job itself (1 and 2: a verdict or a refusal, 137: out
+            # of memory) is final. Without a match, AWS Batch retries: a task that did not start. retry_attempts=1: no
+            # retry (the On-Demand jobs that take hours).
             retry_attempts=retry_attempts,
             retry_strategies=[
-                batch.RetryStrategy.of(batch.Action.RETRY, batch.Reason.SPOT_INSTANCE_RECLAIMED),
-                batch.RetryStrategy.of(batch.Action.EXIT, batch.Reason.custom(on_exit_code="1")),
+                batch.RetryStrategy.of(batch.Action.RETRY, batch.Reason.custom(on_status_reason=FARGATE_RECLAIM)),
+                batch.RetryStrategy.of(batch.Action.EXIT, batch.Reason.custom(on_exit_code="1*")),
+                batch.RetryStrategy.of(batch.Action.EXIT, batch.Reason.custom(on_exit_code="2*")),
             ],
         )
 

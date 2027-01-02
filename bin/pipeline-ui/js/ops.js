@@ -186,7 +186,7 @@ function deskStopText(n, idle, apply, own, now = Date.now()) {
 }
 const deskPassedOver = (p) => p.never.map((id) => [id, "its first setup did not finish."]);
 // A row of its own, so that Billed stays one short line
-const costRow = () => ["Rough costs", [code("docs/cost-model.md"), " (GPU desktop)"]];
+const costRow = () => ["What bills", [code("docs/cost-model.md"), " (GPU desktop)"]];
 // Start's description (aria-describedby): its label does not say billed
 const DESK_BILLED = "Billed while it runs.";
 // A workbench row's own action (--operate). n: how many run. A row's Stop shows only while one runs: desktop stop
@@ -403,7 +403,7 @@ async function viewDesktop(action) {
       statusOut.replaceChildren(h("pre", {text: mask(st.text) || "(no output)"}));
       keepLimits(st);
     } catch (e) { statusOut.replaceChildren(errorBlock("Could not read the setup status.", e.message || String(e), nextFor(e.message, e.status))); }
-  }}, "Check setup and disk cost");
+  }}, "Check setup and disks");
   const first = up[0];
   const deskHeadState = () => {
     const [kind, text] = deskRunWord(first.id, first.launched);
@@ -901,7 +901,7 @@ async function viewDesktop(action) {
     section("Apps", {id: "desktop-apps", selected: action === "apps"}, running || action === "apps" ? appRows
       : [h("p", {class: "empty-text", text: "The apps open on a running workbench."}),
         h("details", {class: "disclosure", "data-key": "desk-apps"}, h("summary", {text: `The ${plural(appRows.length, "app")}`}), appRows)]),
-    // The setup state and what a kept disk costs (a read, in both modes)
+    // The setup state and the kept disks (a read, in both modes)
     h("div", {class: "desk-status"}, h("div", {class: "actions"}, statusBtn), statusOut)),
     actionsSec));
   renderDetail(
@@ -1645,15 +1645,19 @@ function parseParams(text) {
   return out;
 }
 
-// min: one attempt's limit (max_wait_min). A Spot relaunch adds one attempt, so the worst case is two. types: null when
-// DRIVER picks them. The limit is a time, never a price
-const worstText = (min, types) => `Worst case: ${limitHours(2 * min)}${types && types.length ? ` on ${orJoin(types)}` : ""} (two attempts).`;
+// min: one attempt's limit (attemptMin). types: null when DRIVER picks them. The limit is a time, never a price.
+// Attempts: on Batch a Spot reclaim retries the job once, then sends it once to the On-Demand queue
+// (stacks/stage_machine.py); elsewhere a run relaunches once (stages.SPOT_RELAUNCHES)
+const attemptMin = (st, backend) => (backend === "batch" && st.batch_wait_min) || st.max_wait_min;
+const attemptsOf = (backend) => (backend === "batch" ? 3 : 2);
+const worstText = (min, types, backend) => `Worst case: ${limitHours(attemptsOf(backend) * min)}${types && types.length ? ` on ${orJoin(types)}` : ""} (${backend === "batch" ? "three" : "two"} attempts).`;
 // One line, the whole sentence in its ⓘ (which stays on the line of the last words)
-const billingLine = (min, types) => [min ? `At most ${limitHours(min)} per attempt, ${limitHours(2 * min)} worst ` : "Until the billing guard ",
-  h("span", {class: "nowrap"}, min ? "case " : "stops the run ", infoButton("About billing", h("p", {}, ...billingText(min, types))))];
-const billingText = (min, types) => ["Billed from launch until the runner exits. ", ...(min
-  ? [`It stops by itself after at most ${limitHours(min)} per attempt (billing guard, `, code("shutdown -h"),
-    "); a Spot relaunch adds one more attempt. ", worstText(min, types), " ", ...prose("Rough cost: docs/cost-model.md.")]
+const billingLine = (min, types, backend) => [min ? `At most ${limitHours(min)} per attempt, ${limitHours(attemptsOf(backend) * min)} worst ` : "Until the billing guard ",
+  h("span", {class: "nowrap"}, min ? "case " : "stops the run ", infoButton("About billing", h("p", {}, ...billingText(min, types, backend))))];
+const billingText = (min, types, backend) => ["Billed from launch until the runner exits. ", ...(min
+  ? [`It stops by itself after at most ${limitHours(min)} per attempt (`, ...(backend === "batch"
+    ? ["the timeout of its Batch job); after a Spot reclaim, one more attempt on Spot and then one On-Demand. "]
+    : ["billing guard, ", code("shutdown -h"), "); a Spot relaunch adds one more attempt. "]), worstText(min, types, backend), " ", ...prose("What bills: docs/cost-model.md.")]
   : ["Its billing guard (", code("shutdown -h"), ") stops it by itself."])];
 // In a capacity reservation: no Spot, so no relaunch, and the reservation bills, not the run
 // (stages.reservation_launch)
@@ -1663,7 +1667,7 @@ const reservedText = (min) => ["The run takes the reservation's type, with no Sp
   : ["Its billing guard (", code("shutdown -h"), ") stops it by itself. "]),
   "If the reservation ends first, the instance of an On-Demand Capacity Reservation runs on as On-Demand until the ",
   "billing guard stops it, and EC2 terminates the instance of a Capacity Block before the block ends. The dry run's ",
-  "output warns. ", ...prose("Rough cost: docs/cost-model.md.")];
+  "output warns. ", ...prose("What bills: docs/cost-model.md.")];
 const reservedLine = (min) => [min ? `At most ${limitHours(min)}, one attempt in the ` : "Until the billing guard stops the run, in the ",
   h("span", {class: "nowrap"}, "reservation ", infoButton("About billing", h("p", {}, ...reservedText(min))))];
 
@@ -1674,7 +1678,7 @@ const loopMin = (stages) => (loopSteps(stages).every(([, m]) => m) ? loopSteps(s
 const loopText = (stages) => ["Billed while each step runs. The steps run one after another, and each stops by itself after its "
   + "own limit per attempt (billing guard, ", code("shutdown -h"), "): ",
   loopSteps(stages).map(([w, m]) => `${w} ${limitHours(m)}`).join(", "), ". A Spot relaunch adds one more attempt of a step. ",
-  `Worst case: ${limitHours(2 * loopMin(stages))} (two attempts of each step). `, ...prose("Rough cost: docs/cost-model.md.")];
+  `Worst case: ${limitHours(2 * loopMin(stages))} (two attempts of each step). `, ...prose("What bills: docs/cost-model.md.")];
 const loopBilling = (stages) => (!loopMin(stages) ? "Each step stops at its own limit"
   : [`At most ${limitHours(loopMin(stages))} over its steps, ${limitHours(2 * loopMin(stages))} worst `,
     h("span", {class: "nowrap"}, "case ", infoButton("About billing", h("p", {}, ...loopText(stages))))]);
@@ -2341,6 +2345,7 @@ async function viewLaunch(preStage, preParams, src) {
       if (rid === previewRes) return;
       previewRes = rid;
       launchDetail();
+      syncStart();   // the line of a passed dry run names the reservation too
     };
     const stageTypes = () => {
       typesHint.replaceChildren(h("span", {}, typesDefault(isStage() ? spec.stages[kindSel.value].types : null)));
@@ -2445,6 +2450,7 @@ async function viewLaunch(preStage, preParams, src) {
     allSum.textContent = `All ${plural(names.length, "setting")}`;
     allKeys.hidden = !n;
   }
+  const backendNow = () => (direct() ? "" : backendSel.value);
   // The default types are in the field's note, not here
   function launchDetail() {
     const st = isStage() ? spec.stages[kindSel.value] : null;
@@ -2467,11 +2473,15 @@ async function viewLaunch(preStage, preParams, src) {
         ["Steps", st ? null : "NuRec, AlpaSim, AlpaGym, then AlpaSim on the trained weights"],
         ["Waits on", st && (st.waits || []).length ? st.waits.map((w) => h("div", {}, prose(maskErr(sentence(w))))) : null],
         ["Billing", !st ? loopBilling(spec.stages) : previewRes ? reservedLine(st.max_wait_min)
-          : billingLine(st.max_wait_min, st.types)],
+          : billingLine(attemptMin(st, backendNow()), st.types, backendNow())],
         ["Start", CONFIG.operate ? "Needs a passing dry run of the same input" : null]]));
   }
   function startSays() {
-    const min = isStage() && spec.stages[kindSel.value].max_wait_min;
+    const min = isStage() && attemptMin(spec.stages[kindSel.value], backendNow());
+    // In a reservation the reservation bills, and there is one attempt (reservedText)
+    if (isStage() && previewRes) {
+      return `Start launches ${runsWhat()} in the reservation, which bills${min ? ` (the run: at most ${limitText(min)}, one attempt)` : ""}.`;
+    }
     return `Start launches ${runsWhat()}, billed ` +
       `until the runner exits${min ? ` (at most ${limitText(min)} per attempt)` : ""}.`;
   }
@@ -2539,14 +2549,14 @@ async function viewLaunch(preStage, preParams, src) {
         const typed = typesIn.value.trim();
         const tried = !isStage() || rid ? null : typed ? typed.split(/[\s,]+/).filter(Boolean)
           : (c.types || []).length ? c.types : previewTypes || spec.stages[kindSel.value].types;
-        const min = isStage() && spec.stages[kindSel.value].max_wait_min;
+        const min = isStage() && attemptMin(spec.stages[kindSel.value], req.backend);
         if (!(await confirmDialog("Start a billed run?", [
           ["Path", direct() ? "Direct EC2" : "Step Functions"],
           // A block per word, so that a flag and an ID stay whole (app.css #confirm-body pre .tok)
           ["Command", h("pre", {}, c.command.split(" ").flatMap((w, i) => [i ? " " : null, h("span", {class: "tok", text: w})]))],
           ...(rid ? [["Capacity reservation", code(rid)], ["Instance types", "The reservation's type (the dry run's plan names it)."]]
             : isStage() ? [["Instance types", typesRow()]] : [["Backend and instance types", "Set per step by the loop."]]),
-          ["Billing", rid ? reservedText(min) : isStage() || !loopMin(spec.stages) ? billingText(min, tried)
+          ["Billing", rid ? reservedText(min) : isStage() || !loopMin(spec.stages) ? billingText(min, tried, req.backend)
             : loopText(spec.stages)]], "Start billed run", "billed"))) return;
       }
       const r = await post("/api/launch", req);
@@ -2609,7 +2619,7 @@ async function viewLaunch(preStage, preParams, src) {
   paramsTa.addEventListener("input", onParams);
   typesIn.addEventListener("input", () => { syncStart(); syncCommand(); });
   resIn.addEventListener("input", () => { syncStart(); syncCommand(); });
-  backendSel.addEventListener("change", () => { syncStart(); syncCommand(0); });
+  backendSel.addEventListener("change", () => { syncStart(); syncCommand(0); launchDetail(); });
   // A path change changes the keys, Backend and the panel
   pathSel.addEventListener("change", refreshKind);
   dryBtn.addEventListener("click", () => send(true));

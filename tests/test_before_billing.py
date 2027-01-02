@@ -13,6 +13,8 @@ import subprocess
 import sys
 import urllib.error
 
+import pytest
+
 from helpers import (
     CLI,
     ROOT,
@@ -432,7 +434,8 @@ def test_a_route_b_launch_checks_the_licences_of_its_renderer_and_no_nvidia_scen
         + "\n"
         + re.search(rf'if \[ "\$STAGE" = alpasim \] && {world}fi(?= ;;)', pipeline, re.S).group(0),
     )
-    renderers = {"": ("sim-auto", ()), "omnidreams": ("omnidreams", ("nvidia/omni-dreams-models", "nvidia/Cosmos-Guardrail1"))}  # fmt: skip
+    guard = "nvidia/Cosmos-Guardrail1"
+    renderers = {"": ("sim-auto", (guard,)), "omnidreams": ("omnidreams", ("nvidia/omni-dreams-models", guard))}
     for given, (renderer, needed) in renderers.items():
         for code in launchers:
             path = f"{os.path.dirname(sys.executable)}:/usr/bin:/bin"
@@ -446,6 +449,63 @@ def test_a_route_b_launch_checks_the_licences_of_its_renderer_and_no_nvidia_scen
                 monkeypatch.setenv(k, v)
             need, some = cl.launch_repos("alpasim")
             assert set(need) == set(needed) and S._NUREC in some, (need, some, code)
+
+
+GUARD = "nvidia/Cosmos-Guardrail1"
+# run-gpu.sh alpasim also reads the AlpaSim launch template
+ALPASIM_AWS = GPU_AWS.replace(
+    '  *"get-parameter"*) echo "An',
+    '  *"get-parameter"*"/alpasim/launch-template-id"*) echo lt-0abc ;;\n  *"get-parameter"*) echo "An',
+)
+SFN_AWS = r"""echo "$*" >> "$FAKE_LOG"
+case "$*" in
+  *"get-parameter"*"/artifacts/bucket"*) echo gpu-bucket ;;
+  *"get-parameter"*"-state-machine-arn"*) echo arn:aws:states:us-east-2:123456789012:stateMachine:pai-auto-x ;;
+  *"get-parameter"*) echo "An error occurred (ParameterNotFound)" >&2; exit 254 ;;
+  *) echo None ;;
+esac
+"""
+
+
+def test_a_sim_auto_launch_without_the_guardrail_licence_stops_before_billing(tmp_path):
+    """run_alpasim.sh stops RENDERER=sim-auto without Cosmos-Guardrail1 on the instance, so the direct and the Step
+    Functions start stop before it. The NuRec renderer does not read it: only a WARNING."""
+    assert ALPASIM_AWS != GPU_AWS
+    launchers = (("bin/run-gpu.sh", ["alpasim"], ALPASIM_AWS), ("bin/pipeline-run.sh", ["stage", "alpasim"], SFN_AWS))
+    for n, ((launcher, args, aws), renderer) in enumerate((x, r) for x in launchers for r in ("sim-auto", "nurec")):
+        repo = _tree(tmp_path / f"t{n}")
+        (repo / "bin/lib/net_check.sh").write_text(NET_LOG)
+        env, log = _env(
+            tmp_path / f"t{n}", aws, FAKE_LIC="3", FAKE_LIC_REPO=GUARD, ALLOW_STALE_SCRIPTS="1", RENDERER=renderer
+        )
+        r = subprocess.run(["bash", str(repo / launcher), *args], capture_output=True, text=True, timeout=120, env=env)
+        calls = log.read_text().splitlines()
+        # the run ID (its register record in the data lake) and the GPU come after the check
+        after = [c for c in calls if "datalake/bucket" in c or "run-instances" in c or "start-execution" in c]
+        if renderer == "sim-auto":
+            assert r.returncode == 1 and not after, (launcher, r.stderr)
+            assert f"has not accepted the NVIDIA licence for {GUARD}" in r.stderr, r.stderr
+            assert f"ERROR: {CLI} launch alpasim: nothing was launched" in r.stderr
+        else:
+            assert after and "nothing was launched" not in r.stderr, (launcher, r.stderr)
+            assert f"{GUARD} (needed only with RENDERER=omnidreams or RENDERER=sim-auto:" in r.stderr, r.stderr
+
+
+def test_a_library_batch_of_sim_auto_launches_stops_before_billing_without_the_guardrail_licence(tmp_path):
+    """bin/pipeline_library.py runs the same check for each renderer of its launches."""
+    lp = load_module("pipeline_library_guardrail", ROOT / "bin/pipeline_library.py")
+    repo = _tree(tmp_path)
+    (repo / "bin/lib/net_check.sh").write_text(NET_LOG)
+    lp.ROOT = repo  # the copy with the fake net_check.sh; a module of its own (load_module)
+    env, log = _env(tmp_path, GPU_AWS, FAKE_LIC="3", FAKE_LIC_REPO=GUARD)
+    nurec = {"params": {"DRIVER": "vavam", "NUREC_RUN": "01mcc5rm000000000000000021"}}
+    lp.require_licences(env, "us-east-2", [nurec])
+    sim = {"params": {**nurec["params"], "RENDERER": "sim-auto"}}
+    with pytest.raises(lp.Refused, match="the check before billing stopped the batch"):
+        lp.require_licences(env, "us-east-2", [nurec, sim])
+    # one check for each renderer: the NuRec one only warns, the sim-auto one needs the guardrail first
+    checks = [c for c in log.read_text().splitlines() if c.startswith("net_check")]
+    assert len(checks) == 3 and checks[-1].startswith(f"net_check --repos {GUARD},"), checks
 
 
 def test_cache_fill_checks_the_licences_of_the_gated_models_it_fills(tmp_path):

@@ -1,6 +1,6 @@
 """HyperPodStack: a SLURM SageMaker HyperPod cluster for the Stage 3b captions and the hyperpod backend of AlpaGym.
-ml.p4d / p5 capacity is scarce and costly, so app.py makes this stack only with -c hyperpod=true: a cdk deploy by
-mistake cannot start a cluster. Destroy it after use (docs/teardown.md).
+ml.p4d / p5 capacity is scarce and bills by the hour, so app.py makes this stack only with -c hyperpod=true: a cdk
+deploy by mistake cannot start a cluster. Destroy it after use (docs/teardown.md).
 """
 
 from aws_cdk import (

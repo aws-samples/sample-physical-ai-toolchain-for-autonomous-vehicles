@@ -1,24 +1,24 @@
-# Cost model
+# What bills
 
-What the deployment costs while nothing runs (the idle floor), what each run costs, and how to set a budget. The figures
-are rough list prices in US East, on Spot for GPU runs. To stop the idle cost, see [teardown.md](teardown.md).
+What bills while nothing runs (the idle floor), what each run bills, and how to set a budget. For an amount, use the
+[AWS Pricing Calculator](https://calculator.aws/). To stop what bills, see [teardown.md](teardown.md).
 
 ## Summary
 
-The default deployment costs about $1–2 a day while nothing runs. These stacks bill while they exist:
+The default deployment bills also while nothing runs. These stacks bill while they exist:
 
 | Stack | Bills while idle | Created when |
 |---|---|---|
 | `PhysicalAiAutoNetwork` | a NAT gateway, by the hour | always, except in an existing VPC |
-| `PhysicalAiAutoDataLake`, `PhysicalAiAutoArtifacts` | KMS keys (about $1 a month each), S3 storage | always |
+| `PhysicalAiAutoDataLake`, `PhysicalAiAutoArtifacts` | KMS keys, S3 storage | always |
 | `PhysicalAiAutoBase`, `PhysicalAiAutoLakeCacheFill` | secrets and their KMS key (`[global] secrets_key`), the cached images in ECR | by default |
-| `PhysicalAiAutoOrchestration` | CloudWatch alarms, about $1 a month, and the [Outer loop](#the-scheduled-outer-loop) | `[stages.orchestration] enabled` |
-| `PhysicalAiAutoOps` | a KMS key and custom metrics, about $2 a month | by default (`[ops] enabled`) |
-| `PhysicalAiAutoLineage` | Neptune Serverless, over $100 a month | `[stages.lineage] enabled` |
-| `PhysicalAiAutoHyperPod` | the cluster, tens of dollars an hour | `[stages.hyperpod] enabled` |
+| `PhysicalAiAutoOrchestration` | CloudWatch alarms, and the [Outer loop](#the-scheduled-outer-loop) | `[stages.orchestration] enabled` |
+| `PhysicalAiAutoOps` | a KMS key and custom metrics | by default (`[ops] enabled`) |
+| `PhysicalAiAutoLineage` | Neptune Serverless | `[stages.lineage] enabled` |
+| `PhysicalAiAutoHyperPod` | the instances of the cluster | `[stages.hyperpod] enabled` |
 | `PhysicalAiAutoTracking` | the MLflow App | `[tools.tracking] enabled` |
 
-- The search index and ECR images bill cents a month.
+- The search index and ECR images bill their storage.
 - These bill only when you use them: the [GPU runs](#per-run), Fargate, the NAT gateway per GB, S3 Metadata per update
   (`[storage] metadata = false` turns it off), Athena, CodeBuild, Step Functions and Lambda.
 - `pai infra deploy` asks for `--allow-standing-cost` before it adds Neptune, HyperPod, the MLflow App or the Outer
@@ -36,38 +36,38 @@ These options bill for each drive or file that you bring in:
 
 ## Idle floor per region
 
-| Layout | Bills while idle, rough |
+| Layout | Bills while idle |
 |---|---|
-| The default set, one region | about $1–2 a day, mostly the NAT gateway |
-| Each more GPU region | about $1–2 a day |
-| In an existing VPC (`vpc_id`) | under $10 a month, and your egress per GB |
+| The default set, one region | the NAT gateway, KMS keys, secrets, alarms and storage |
+| Each more GPU region | a NAT gateway, KMS keys, secrets and storage of its own |
+| In an existing VPC (`vpc_id`) | the default set without the NAT gateway, and your egress per GB |
 | Data kept (`pai infra teardown --keep-data`) | S3 storage, desktop AMI snapshots, KMS keys. With lineage tables, also Neptune and the NAT gateway ([teardown.md](teardown.md#keep-the-data-and-deploy-again)) |
 
-An open `pai ui` page bills tens of cents a day. The `resume/` folder of a failed run bills until you delete it.
+An open `pai ui` page bills its AWS reads. The `resume/` folder of a failed run bills until you delete it.
 
 ## Per run
 
-One smoke run of every stage costs at most tens of dollars, mostly the NVIDIA Alpamayo bench on `p5.48xlarge`.
+A run bills its instance or its Fargate job while it runs:
 
-| Run | Instance | Rough cost |
-|---|---|---|
-| upload, QC and split | Fargate | cents; the disk above 20 GiB (`[stages.ingest] disk_gib`) bills too |
-| `pai search embed`, a few drives | GPU Batch | under $1 |
-| `pai launch transfer`, one clip | `g7e.2xlarge` | about $1 |
-| `pai launch alpagym` (smoke run) | `g6e.12xlarge` | $5–10 |
-| `pai launch alpasim --driver vavam` | `g6e.4xlarge` | about $1 |
-| `pai launch alpasim --driver alpamayo1_5` | `g6e.12xlarge` | a few dollars |
+| Run | Bills |
+|---|---|
+| upload, QC and split | Fargate, and the disk above 20 GiB (`[stages.ingest] disk_gib`) |
+| `pai search embed` | one GPU Batch job |
+| `pai launch transfer`, one clip | one `g7e.2xlarge` |
+| `pai launch alpagym` (smoke run) | one `g6e.12xlarge` |
+| `pai launch alpasim --driver vavam` | one `g6e.4xlarge` |
+| `pai launch alpasim --driver alpamayo1_5` | one `g6e.12xlarge` |
 
-Fargate runs cost cents. For another run, the upper bound is the billing guard times the hourly price, times the
-attempts that [limits.md](limits.md#how-the-guards-work) gives. The NVIDIA Omniverse NuRec render service
-(`pai launch nurec-serve`) bills until its idle time ends. The GPU root volumes add a few percent to the hourly cost.
-A library batch of the Starter [tier](flywheel-ops.md#tiers), 30–60 NVIDIA AlpaSim launches, costs tens of dollars to
-about $150.
+These are the first types that a run tries; its plan prints the whole list. The root volume of a GPU instance bills with
+it. A run bills at most the hours of its billing guard, times the attempts that
+[limits.md](limits.md#how-the-guards-work) gives. The NVIDIA Omniverse NuRec render service (`pai launch nurec-serve`)
+bills until its idle time ends. A library batch of the Starter [tier](flywheel-ops.md#tiers) bills 30–60 NVIDIA AlpaSim
+launches.
 
 ### The time of a run, a board and a scene
 
-The CLI prints the hours of each instance type. Multiply them by its hourly price
-([EC2 pricing](https://aws.amazon.com/ec2/pricing/)). The hours leave out boot, shutdown and earlier Spot attempts.
+The CLI prints the hours of each instance type. For the cost, give them to the
+[AWS Pricing Calculator](https://calculator.aws/). The hours leave out boot, shutdown and earlier Spot attempts.
 
 | To see the hours of | Run |
 |---|---|
@@ -78,23 +78,22 @@ The CLI prints the hours of each instance type. Multiply them by its hourly pric
 ### The scheduled Outer loop
 
 With `[tools.flywheel] schedule = true`, a library batch starts at each `schedule_cron` time
-([orchestration.md](orchestration.md#the-scheduled-outer-loop)). At the defaults, it costs tens of dollars a day. A
-library larger than `schedule_max_launches` is refused. To stop the loop, set `schedule = false` and deploy
-`PhysicalAiAutoOrchestration`.
+([orchestration.md](orchestration.md#the-scheduled-outer-loop)). Each start bills the GPU launches of
+that batch. A library larger than `schedule_max_launches` is refused. To stop the loop, set `schedule = false` and
+deploy `PhysicalAiAutoOrchestration`.
 
 ### NAT data and caches
 
-A NAT gateway bills per GB ([VPC pricing](https://aws.amazon.com/vpc/pricing/)) of each internet download that is
-not in a cache. The Alpamayo weights are 22–67 GB, a few dollars a run without the cache. S3 traffic to another
-region bills per GB too. `pai cache fill` fills the shared cache and the ECR image caches once per pinned release,
-which then bill a few dollars a month.
+A NAT gateway bills per GB of each internet download that is not in a cache. The NVIDIA Alpamayo weights are 22–67
+GB. S3 traffic to another region bills per GB too. `pai cache fill` fills the shared cache and the ECR image caches once
+per pinned release, which then bill their storage.
 
 ### GPU desktop
 
 - A running desktop bills its instance until the idle stop or the hard limit
   ([limits.md](limits.md#desktop-pai-desktop-launch)). With `--no-idle-stop`, only the hard limit ends it.
-- A stopped persistent desktop (`--persist`) bills tens of dollars a month for its volume, until
-  `pai desktop terminate` deletes the desktop and the volume.
+- A stopped persistent desktop (`--persist`) bills for its volume, until `pai desktop terminate`
+  deletes the desktop and the volume.
 - `volume_init_rate` under `[tools.desktop]` bills the volume initialisation of each launch from an image.
 
 ## Estimate your own cost
@@ -122,7 +121,7 @@ forecast. It also adds a Cost Anomaly Detection monitor, which alerts above `ano
 - An account can have only one such monitor. If yours has one, set `cost_anomaly = false`.
 - In an account with more than one deployment, set `budget_usd` in one only.
 - The default `budget_scope = "account"` counts every cost of the account. `"project"` counts only the `Project` tag,
-  which must be [active](#activate-the-tags), else the budget sees $0.
+  which must be [active](#activate-the-tags), else the budget sees no cost.
 
 Keep both settings in `pai.toml`. A deploy without them deletes the budget or the subscription.
 

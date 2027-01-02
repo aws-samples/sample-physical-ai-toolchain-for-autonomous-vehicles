@@ -327,9 +327,9 @@ def test_a_reclaim_needs_the_previous_attempt_stopped_and_a_batch_retry_goes_by_
     rec, _ = rc.interrupt(store, "nurec", RID, attempt=2, exit_code=143, reason="spot", now=NOW + 120)
     assert rec["status"] == "interrupted" and [a["outcome"] for a in rec["attempts"]] == ["lost", "interrupted"]
     assert rc.claim(store, "nurec", RID, compute={"instance_id": "i-c"}, now=NOW + 180)[0]["attempt"] == 3
-    # Batch's own retry: the same job, attempt up by one
+    # Batch's own retry: the same job and a later attempt
     store = started("sfn-batch", batch_job_id="j1", batch_attempt=1)
-    for compute in ({"batch_job_id": "j1", "batch_attempt": 3}, {"batch_job_id": "j2", "batch_attempt": 2}):
+    for compute in ({"batch_job_id": "j1", "batch_attempt": 1}, {"batch_job_id": "j2", "batch_attempt": 2}):
         with pytest.raises(rc.Refused, match="has not stopped"):
             rc.claim(store, "nurec", RID, compute=compute, now=NOW)
     assert rc.claim(store, "nurec", RID, compute={"batch_job_id": "j1", "batch_attempt": 2}, now=NOW)[0]["attempt"] == 2
@@ -340,6 +340,34 @@ def test_a_reclaim_needs_the_previous_attempt_stopped_and_a_batch_retry_goes_by_
     assert rc.stopped_check(slurm_state=lambda rid, jid: "PREEMPTED" if jid == "7" else None)(
         {"slurm_job_id": "7", "run_id": RID}
     )
+
+
+def test_a_batch_attempt_claims_after_one_that_ended_before_its_claim_and_only_one_attempt_writes(monkeypatch):
+    """Attempt 2 was reclaimed during its start, so the record still names attempt 1. Batch starts attempt 3 only after
+    both stopped: to ask for "the last claimed attempt plus one" refused attempt 3, and every later one, for good."""
+    job = lambda n: {"batch_job_id": "j1", "batch_attempt": n}  # noqa: E731
+    store = started("sfn-batch", **job(1))
+    rec, _ = rc.claim(store, "nurec", RID, compute=job(3), now=NOW)
+    assert (rec["attempt"], rec["batch_attempt"], [a["outcome"] for a in rec["attempts"]]) == (2, 3, ["lost"])
+    # an earlier attempt neither claims the run back nor writes its end
+    for n in (1, 2, 3):
+        with pytest.raises(rc.Refused, match="has not stopped"):
+            rc.claim(store, "nurec", RID, compute=job(n), now=NOW)
+    with pytest.raises(rc.LostClaim):
+        rc.conclude(store, "nurec", RID, attempt=1, succeeded=True, now=NOW)
+    # two claims that read the same record: the second write loses
+    store, read = started("sfn-batch", **job(1)), rc.read_status
+
+    def read_then_lose(*args):
+        got = read(*args)
+        monkeypatch.setattr(rc, "read_status", read)
+        rc.claim(store, "nurec", RID, compute=job(2), now=NOW)
+        return got
+
+    monkeypatch.setattr(rc, "read_status", read_then_lose)
+    with pytest.raises(rc.LostClaim):
+        rc.claim(store, "nurec", RID, compute=job(3), now=NOW)
+    assert record(store, L.status_key("nurec", RID))["batch_attempt"] == 2
 
 
 def test_a_relaunch_claim_waits_while_ec2_shows_the_reclaimed_instance_shutting_down(capsys):

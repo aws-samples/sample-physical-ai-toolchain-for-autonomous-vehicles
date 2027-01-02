@@ -61,7 +61,7 @@ def _user_data(d) -> str:
 
 # --- (a) gp3 IOPS and throughput ------------------------------------------------------------------------------
 def test_gpu_root_volumes_carry_the_provisioned_iops_and_throughput(full_asm):
-    """The gp3 baseline is 3000 IOPS and 125 MiB/s. bin/desktop.sh prices a kept desktop volume from ROOT_VOLUME_*."""
+    """The gp3 baseline is 3000 IOPS and 125 MiB/s. bin/desktop.sh names a kept desktop volume from ROOT_VOLUME_*."""
     assert ROOT_IOPS > 3000 and ROOT_THROUGHPUT > 125
     seen = set()
     for key, d in _lts(full_asm):

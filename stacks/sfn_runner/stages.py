@@ -510,7 +510,8 @@ STAGES: dict[str, dict] = {
         "about": (
             "Cosmos (Transfer 2.5) re-renders clips (CLIPS: a clip of the data lake as the scene of CLIPS_SECONDS "
             "around it, an NCore clip with INPUT=ncore, or the front video of a scenario preview, SCENARIO_RUN) under "
-            "preset prompts such as rain or snow, and the quality gate sorts the videos into outputs/ and rejected/."
+            "preset prompts such as real2real_rain or real2real_snow (PRESET; `launch presets transfer` lists them), "
+            "and the quality gate sorts the videos into outputs/ and rejected/."
         ),
         "ngc_key": False,
         "home": False,
@@ -1419,7 +1420,7 @@ HF_REPOS: dict[str, tuple[str, ...]] = {
     "nurec": (_NCORE,),
     "nurec-render": (),
     "nurec-serve": (),  # operator data only, and the renderer image is in private ECR
-    # The last two: RENDERER=omnidreams
+    # omni-dreams-models: RENDERER=omnidreams. Cosmos-Guardrail1: RENDERER=omnidreams and sim-auto
     "alpasim": ("nvidia/Cosmos-Reason2-8B", _NUREC, "nvidia/omni-dreams-models", "nvidia/Cosmos-Guardrail1"),
     "alpagym": ("nvidia/Cosmos-Reason2-8B", _NUREC),
     "alpasim-env": (),  # operator data only, no driver weights
@@ -1435,10 +1436,10 @@ HF_REPOS: dict[str, tuple[str, ...]] = {
     "alpamayo-export": ("nvidia/PhysicalAI-Autonomous-Vehicles",),
     "rollout-judge": (),  # the model comes from the shared cache, never from the Hub
 }
-# {stage: {repository: input}}: VAR (not empty), VAR=<value> (a trailing * matches a prefix) or VAR!=<value> (also
-# when unset). With that input and no consent the launcher stops. Without the
-# input it only prints a WARNING, so that a run on the operator's data does not stop on a PhysicalAI-AV licence that
-# it does not use. The runner's own check stops a run that reads it with the default input
+# {stage: {repository: input}}: VAR (not empty), VAR=<value> (a trailing * matches a prefix; a|b: one of the values)
+# or VAR!=<value> (none of the values, also when unset); input_read() decides. With that input and no consent the
+# launcher stops. Without the input it only prints a WARNING, so that a run on the operator's data does not stop on a
+# PhysicalAI-AV licence that it does not use. The runner's own check stops a run that reads it with the default input
 HF_REPOS_SOME_INPUTS: dict[str, dict[str, str]] = {
     "transfer": {_NCORE: "CLIP_ID"},
     "transfer-mv": {_NCORE: "CLIP_ID"},
@@ -1447,7 +1448,7 @@ HF_REPOS_SOME_INPUTS: dict[str, dict[str, str]] = {
         "nvidia/Cosmos-Reason2-8B": "DRIVER=alpamayo1_5*",
         _NUREC: "SCENE_IDS",
         "nvidia/omni-dreams-models": "RENDERER=omnidreams",
-        "nvidia/Cosmos-Guardrail1": "RENDERER=omnidreams",
+        "nvidia/Cosmos-Guardrail1": "RENDERER=omnidreams|sim-auto",
     },
     "alpagym": {_NUREC: "SCENE_IDS"},
     "curate": {"nvidia/Cosmos-Reason2-8B": "CAPTION!=0"},  # CAPTION=0: no captions
@@ -1460,6 +1461,28 @@ HF_REPOS_SOME_INPUTS: dict[str, dict[str, str]] = {
     "cosmos3-transfer": {_NCORE: "CLIP_ID"},
     "alpamayo-export": {"nvidia/PhysicalAI-Autonomous-Vehicles": "EVAL_CLIPS"},
 }
+
+
+def _value_is(v: str, want: str) -> bool:
+    return v == want or (want.endswith("*") and v.startswith(want[:-1]))
+
+
+def input_read(cond: str, env) -> bool:
+    """Is a HF_REPOS_SOME_INPUTS condition true for these launch values (bin/lib/checklist.py, the pipeline UI)?"""
+    var, _, want = cond.partition("=")
+    if var.endswith("!"):
+        return not any(_value_is(env.get(var[:-1], ""), w) for w in want.split("|"))
+    v = env.get(var, "")
+    return bool(v) if not want else any(_value_is(v, w) for w in want.split("|"))
+
+
+def input_words(cond: str) -> list[str]:
+    """A HF_REPOS_SOME_INPUTS condition as the VAR=<value> inputs that each read the repository (for the messages)."""
+    var, _, want = cond.partition("=")
+    if not want:
+        return [f"{var}=…"]
+    return [cond] if var.endswith("!") else [f"{var}={w}" for w in want.split("|")]
+
 
 # A copy of the case in bin/run-gpu.sh
 # Licence note: the weights of the default vavam (VaVAM-B) are for research only (VideoActionModel Research-Only

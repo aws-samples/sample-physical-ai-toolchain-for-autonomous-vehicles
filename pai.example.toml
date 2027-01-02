@@ -20,7 +20,7 @@
 # solution_adoption_metrics = true
 ## Run the cdk-nag AwsSolutions checks in the synth (make nag sets it).
 # nag = false
-## Security: the secrets use a customer-managed KMS key (about $1 a month per GPU region).
+## Security: the secrets use a customer-managed KMS key (it bills in each GPU region).
 # secrets_key = true
 
 ### Network: the VPC (docs/design/network-attach.md) ###
@@ -101,7 +101,7 @@
 
 ### Ops: dashboard, alerts and budget (docs/cost-model.md) ###
 [ops]
-## PhysicalAiAutoOps: the dashboard, the Batch failure alerts and the budget (almost no standing cost).
+## PhysicalAiAutoOps: the dashboard, the Batch failure alerts and the budget (it bills a KMS key and metrics).
 # enabled = true
 ## The Lambda that collects the running instances and Batch jobs for the dashboard.
 # collector = true
@@ -322,7 +322,7 @@ enabled = true
 
 ### SageMaker HyperPod for Stages 3 and 7 ###
 [stages.hyperpod]
-## PhysicalAiAutoHyperPod: a SLURM cluster (a large standing cost: destroy it after use).
+## PhysicalAiAutoHyperPod: a SLURM cluster (a standing cost: destroy it after use).
 # enabled = false
 ## The instance type of the workers.
 # worker = "<ml instance type>"  # default: ml.p4d.24xlarge (ml.g6e.12xlarge with orchestration hyperpod)

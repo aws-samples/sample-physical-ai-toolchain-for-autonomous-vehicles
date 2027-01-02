@@ -380,14 +380,16 @@ def step_ncore(F: dict) -> dict:
     if v.get("ncore_ready") is not True:
         blockers = ", ".join(_w(b) for b in v.get("ncore_blockers") or []) or "not recorded"
         return _row("ncore", "no", f"not NCore-ready: {blockers}")
+    low = next((w for w in v.get("warnings") or [] if str(w).startswith("low_turning:")), None)
+    state, note = ("limited", f"; {_w(low)}: the camera clocks are not checked") if low else ("yes", "")
     if nc is None:
         return _row(
             "ncore",
-            "yes",
-            "verdict PASS, ncore_ready; no NCore run yet",
+            state,
+            f"verdict PASS, ncore_ready; no NCore run yet{note}",
             hints.cmd("data ncore", drive=d) + " [--start-s S] [--duration-s S]",
         )
-    return _row("ncore", "yes", f"verdict PASS, ncore_ready; NCore run {nc['run']} PASS{_span(nc)}")
+    return _row("ncore", state, f"verdict PASS, ncore_ready; NCore run {nc['run']} PASS{_span(nc)}{note}")
 
 
 def step_poses(F: dict) -> dict:

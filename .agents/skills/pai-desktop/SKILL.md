@@ -53,7 +53,7 @@ in `stacks/desktop_stack.py`.
 ## Tasks
 
 1. **State.** `pai desktop status`: running and stopped persistent desktops, the last setup phase lines
-   (`DESKTOP READY`, or `FAIL: …`), the `limits:` line and the monthly cost of each kept disk.
+   (`DESKTOP READY`, or `FAIL: …`), the `limits:` line and the size of each kept disk, which bills.
 2. **Launch.** `pai desktop launch [--persist] [--idle-minutes N] [--no-idle-stop] [--hours N] [--types T]...` prints
    the launcher's dry run: types, AZs, AMI or plain DLAMI, the limits. Give the operator its `start it:` line. The
    launch tries Spot, then On-Demand, and waits for the setup.
@@ -89,8 +89,8 @@ in `stacks/desktop_stack.py`.
    Firefox, VS Code, FiftyOne, Claude Code and Kiro CLI, runs `pai-cds down` and `pai-cvat down`, and pushes their
    work. Then they run the plan's `start it:` line. Later launches start from the AMI (`--no-use-ami` for the plain
    DLAMI). The AMI stays private, never shared (AGENTS.md "Licences").
-9. **Delete.** `pai desktop terminate [--iid ID]` lists the persistent desktops and what each costs while kept. Give
-   the operator its `start it:` line.
+9. **Delete.** `pai desktop terminate [--iid ID]` lists the persistent desktops and the disk of each, which bills
+   while kept. Give the operator its `start it:` line.
 10. **Stale tools.** A desktop keeps the tools of its first launch, also after a stop and start (symptom: a tool reports
     that `/opt/own_scene.sh` differs from this checkout). `pai desktop refresh` lists the files that differ from the
     deployed `code/scripts/`; give the operator its `start it:` line. It copies the deployed scripts: if they are older

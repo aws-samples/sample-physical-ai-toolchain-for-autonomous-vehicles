@@ -89,10 +89,10 @@ driver that is too old.
 `stacks/nag.py` gives the reason of each suppression of the data-lake fill, and `tests/test_synth.py` runs cdk-nag
 with and without the caption image.
 
-### D15. Costs
+### D15. What bills
 
 `PhysicalAiAutoLakeCacheFill` bills its secret and, with `[global] secrets_key`, its key while it exists. Each fill
-bills CodeBuild minutes, and the caption image bills ECR storage ([cost model](../cost-model.md)).
+bills CodeBuild minutes, and the caption image bills ECR storage ([what bills](../cost-model.md)).
 
 ### D16. The deploy order
 

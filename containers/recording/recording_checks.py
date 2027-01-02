@@ -24,6 +24,7 @@ LIMITS = {
     "latency_spread_ms": 200.0,  # p99 − p1 of log − stamp
     "max_sensor_offset_ms": 50.0,  # spread of the per-sensor medians of log − stamp: warns, blocks NCore
     "max_sensor_offset_fail_ms": 1000.0,  # a FAIL above (GPS time against UTC is about 18 s)
+    "unconfirmed_delay_max_ms": 100.0,  # most camera delay taken as readout and encoding without a clock check
     "clock_rate_hz": 10.0,  # most frames per second that the clock check decodes
     "clock_excitation_rad_s": 0.1,  # use only intervals with gyro |ω| above this (no signal when straight)
     "clock_min_excited_s": 10.0,  # less usable rotation is inconclusive
@@ -58,6 +59,7 @@ LIMITS = {
     "pose_bad_pad_s": 0.5,  # the time around a jump or a fold-back that a clean span leaves out
 }
 MIN_INLIERS = 20  # points to estimate a rotation
+MIN_RATES = 3  # rotation rates of a camera for the clock check
 
 
 class Finding(NamedTuple):
@@ -131,18 +133,47 @@ def lidar_sweep_ms(sensor: dict, t_us, end_us) -> float:
     return float(np.clip(sweep, 0.0, 1e3 / sensor["rate_hz"]))
 
 
-def known_delays(medians_ms: dict[str, float], cameras, sweeps_ms: dict[str, float], clock: list) -> dict[str, float]:
+def known_delays(
+    medians_ms: dict[str, float], cameras, sweeps_ms: dict[str, float], clock: list, unconfirmed: bool = False
+) -> dict[str, float]:
     """{sensor: ms}: the part of log − stamp that is no clock offset.
 
     - A LiDAR logs a cloud after its sweep, and its stamp is often the start: sweeps_ms (lidar_sweep_ms).
     - A camera logs a frame after its readout and encoding. A camera that passes the clock check has the clock of the
       gyro, so its delay is its log − stamp less the gyro's: an offset that both share stays in. The median of these
       delays is the delay of this recorder's cameras. Another camera counts from there, so one with a clock of its own
-      still stands out. With no camera that passes, nothing is known."""
-    passed = [r["pair"] for r in clock if r["status"] == "ok"]
+      still stands out. With no camera that passes, nothing is known.
+    - unconfirmed (a low_turning drive): every camera counts, but only a delay from 0 to unconfirmed_delay_max_ms, which
+      readout and encoding explain. Above it, nothing is known, and the offset blocks NCore or fails the drive."""
+    passed = [r["pair"] for r in clock if unconfirmed or r["status"] == "ok"]
     delays = [medians_ms[c] - medians_ms.get(g, 0.0) for c, g in passed if c in cameras and c in medians_ms]
     camera = float(np.median(delays)) if delays else 0.0
+    if unconfirmed and not 0.0 <= camera <= LIMITS["unconfirmed_delay_max_ms"]:
+        camera = 0.0
     return {**dict.fromkeys(cameras, camera), **sweeps_ms}
+
+
+def turning_s(gyro_t_us, gyro_w) -> float:
+    """The seconds of a drive with a rotation above clock_excitation_rad_s."""
+    t, w = np.asarray(gyro_t_us, float) / 1e6, np.abs(np.asarray(gyro_w, float))
+    return round(float(np.diff(t)[w[:-1] > LIMITS["clock_excitation_rad_s"]].sum()), 1)
+
+
+def low_turning(cameras, measured: dict) -> float | None:
+    """The seconds of rotation of a drive that turns too little to check the clock of any camera, else None. Missing
+    data is no low turning: the gyro and each camera must cover the drive without a long gap, and each camera must give
+    rotation rates."""
+    rows = [r for r in measured["clock"] if r["pair"][0] in cameras]
+    seconds = measured.get("turning_s")
+    if not rows or seconds is None or seconds >= LIMITS["clock_min_excited_s"]:
+        return None
+    for r in rows:
+        if r["status"] != "inconclusive" or r["rates"] < MIN_RATES:
+            return None
+        for m in (measured["sensors"][sid] for sid in r["pair"]):
+            if m.get("coverage", 0.0) < LIMITS["coverage_min"] or m.get("max_gap_s", 0.0) > LIMITS["max_gap_s"]:
+                return None
+    return seconds
 
 
 def sensor_offsets(
@@ -161,6 +192,20 @@ def sensor_offsets(
     if spread > LIMITS["max_sensor_offset_fail_ms"]:
         return out, [Finding(reason, (sid,))]
     return out, _warn_ncore(reason, (sid,))
+
+
+def checked_offsets(
+    medians_ms: dict[str, float], cameras, sweeps_ms: dict[str, float], clock: list, low: bool
+) -> tuple[dict, dict, list[Finding]]:
+    """(known_delays, the medians, the findings) of sensor_offsets. low (a low_turning drive): an unconfirmed camera
+    delay counts only when it explains offsets above the limit. It never makes a result worse."""
+    known = known_delays(medians_ms, cameras, sweeps_ms, clock)
+    out, found = sensor_offsets(medians_ms, known)
+    if found and low:
+        assumed = known_delays(medians_ms, cameras, sweeps_ms, clock, unconfirmed=True)
+        if not sensor_offsets(medians_ms, assumed)[1]:
+            return assumed, out, []
+    return known, out, found
 
 
 def camera_info_checks(cid: str, info: dict) -> list[Finding]:
@@ -233,8 +278,8 @@ def clock_lag(t0_us, t1_us, rate, gyro_t_us, gyro_w, period_s: float) -> dict:
     t0, t1 = np.asarray(t0_us, float) / 1e6, np.asarray(t1_us, float) / 1e6
     rate, gt = np.asarray(rate, float), np.asarray(gyro_t_us, float) / 1e6
     gw = np.abs(np.asarray(gyro_w, float))
-    out = {"lag_ms": None, "peak": None, "seconds": 0.0, "status": "inconclusive"}
-    if len(gt) < 2 or len(rate) < 3:
+    out = {"lag_ms": None, "peak": None, "seconds": 0.0, "rates": len(rate), "status": "inconclusive"}
+    if len(gt) < 2 or len(rate) < MIN_RATES:
         return out
     search = LIMITS["clock_search_ms"] / 1e3
     mid = (t0 + t1) / 2
@@ -246,7 +291,7 @@ def clock_lag(t0_us, t1_us, rate, gyro_t_us, gyro_w, period_s: float) -> dict:
     count = np.concatenate([[0], np.cumsum(excited)])  # a subtraction counts the rotation samples of a window
     near = count[np.searchsorted(gt, mid + search, "right")] > count[np.searchsorted(gt, mid - search, "left")]
     use = near & (t0 - search >= gt[0]) & (t1 + search <= gt[-1])
-    if use.sum() < 3:
+    if use.sum() < MIN_RATES:
         return out
     t0, t1, rate = t0[use], t1[use], rate[use]
     cum = np.concatenate([[0.0], np.cumsum(np.diff(gt) * (gw[1:] + gw[:-1]) / 2)])

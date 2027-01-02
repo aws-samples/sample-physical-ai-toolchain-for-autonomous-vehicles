@@ -117,6 +117,13 @@ the values of the run. Check them before the dry run:
 - The path, the backend, the instance types, the reservation and the pins are the current defaults, not those of the
   old run. Check them in the plan.
 
+#### A search embed
+
+The run page of `pai search embed` shows **Embed progress**: a bar of the new clips done of all, the clips per
+minute and the estimated end while it runs, and the skipped and refused clips. After a stop it gives the clips left:
+the next `pai search embed` embeds them. The numbers come from `progress.json` in the run's folder, as in
+`pai runs show search/<run-id>`.
+
 #### An AlpaSim run of the world-model renderer
 
 A run of `pai launch alpasim --renderer omnidreams`

@@ -91,7 +91,7 @@ Without these files, the rest of the pipeline works as usual.
 
    Check: `pai smoke` shows no FAIL.
 
-The deployment costs [about $1–2 a day](cost-model.md#summary) while it exists, also when nothing runs. For a new
+The deployment [bills](cost-model.md#summary) while it exists, also when nothing runs. For a new
 account or a second region, follow [fresh-account-setup.md](runbooks/fresh-account-setup.md), which has every check. To
 change the deployment later, see [Change a deployment](deployment-options.md#change-a-deployment).
 
@@ -372,7 +372,7 @@ pai status
 ```
 
 GPU runs stop by themselves. The deployment goes on billing until you remove it: [teardown.md](teardown.md) removes
-everything, or keeps your data. For prices, see [cost-model.md](cost-model.md).
+everything, or keeps your data. For what bills, see [cost-model.md](cost-model.md).
 
 ## More options
 

@@ -313,11 +313,11 @@ models within one batch, with two `--subject` values as in step 12.
 
 ## 15. Time and cost
 
-One scene costs a NuRec run for each window, the AlpaSim launches, and the jobs that read the recording, convert it and
+One scene bills a NuRec run for each window, the AlpaSim launches, and the jobs that read the recording, convert it and
 copy it. To see its hours:
 
 ```bash
 pai runs lineage nurec/<run-id> --time
 ```
 
-Multiply them by your region's prices ([the time of a run](cost-model.md#the-time-of-a-run-a-board-and-a-scene)).
+For the cost, see [the time of a run](cost-model.md#the-time-of-a-run-a-board-and-a-scene).

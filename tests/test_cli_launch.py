@@ -372,3 +372,16 @@ def test_a_preset_file_is_refused_before_any_process(cli_calls, tmp_path, case, 
     assert cli_calls == []
     with pytest.raises(lib.Refused, match="PRESET_FILES: only the launcher sets it"):
         lib.stage_request("transfer", {"CLIPS": CLIP, "PRESET_FILES": f"my_night={'a' * 64}"})
+
+
+def test_an_unknown_preset_name_is_refused_before_any_process(cli_calls, tmp_path):
+    """The Lambda's Validate would fail the start on it; a name of a --preset-file still passes."""
+    base = ["launch", "transfer", "--clips", CLIP, "--region", "us-east-2"]
+    r = CliRunner().invoke(cli.root, [*base, "--preset", "real2real_rain,rain"])
+    assert r.exit_code != 0 and "unknown preset rain" in r.output and "launch presets transfer" in r.output, r.output
+    assert "start it:" not in r.output and cli_calls == []
+    r = CliRunner().invoke(
+        cli.root, [*base, "--preset", "real2real_rain", "--preset-file", str(_preset(tmp_path, "mine"))]
+    )
+    assert r.exit_code == 0, r.output
+    assert cli_calls[-1]["options"]["PRESET"] == "real2real_rain"

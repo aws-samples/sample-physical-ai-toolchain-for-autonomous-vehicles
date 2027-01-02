@@ -64,7 +64,7 @@ Global: every stack.
 | `gpu_reservation` | text | Spot, then On-Demand | The default `--reservation` (cr-…) of each pai launch on `--backend` ec2 without `--types` (another backend, `--types` and the Transfer fan-out print a NOTE and run without it): its type and AZ only, no Spot; `--reservation` none runs without it. No stack reads it ([components.md](components.md#capacity-and-regions)). |
 | `solution_adoption_metrics` | true or false | `true` | Add the sample's Solution Adoption ID and tags to each stack's description. false (or PAI_SOLUTION_ADOPTION_METRICS=false): no description ([solution-adoption-metrics.md](solution-adoption-metrics.md)). |
 | `nag` | true or false | `false` | Run the cdk-nag AwsSolutions checks in the synth (make nag sets it; needs cdk-nag of requirements-dev.txt). |
-| `secrets_key` | true or false | `true` | Security: the NGC key and HF token secrets use a customer-managed KMS key with rotation (SecretsKey of each `PhysicalAiAutoBase`, about $1 a month per GPU region); false: the AWS managed key aws/secretsmanager. |
+| `secrets_key` | true or false | `true` | Security: the NGC key and HF token secrets use a customer-managed KMS key with rotation (SecretsKey of each `PhysicalAiAutoBase`, which bills in each GPU region); false: the AWS managed key aws/secretsmanager. |
 
 ## Network
 
@@ -92,7 +92,7 @@ Storage: the buckets ([s3-layout.md](design/s3-layout.md)).
 | `artifacts_bucket` | text | *None* | Bring the artifacts bucket of the GPU region of its key: `PhysicalAiAutoArtifacts` makes none. Needs `artifacts_key_arn`. |
 | `artifacts_key_arn` | text | *None* | The KMS key of that bucket. |
 | `archive` | true or false | `true` | Archive and Deep Archive tiers on the restricted payloads raw/, extracted/ and ncore/. |
-| `metadata` | true or false | `true` | S3 Metadata journal and inventory tables on the data buckets (about $0.30 per million journal updates and a one-time backfill; [cost-model.md](cost-model.md)). |
+| `metadata` | true or false | `true` | S3 Metadata journal and inventory tables on the data buckets (billed per journal update, and a one-time backfill; [cost-model.md](cost-model.md)). |
 | `data_lake_read` | true or false | `false` | The GPU roles (EC2, Batch) and the desktop read clips/ of the data lake (same region, read-only), so `--clips` s3://\<data lake>/clips/… works without data sync-clips. Not for cosmos3 and cosmos3-transfer: their role reads the artifacts bucket only (COSMOS3_CLIP_PREFIXES of stages.py). |
 | `pii_strict_reads` | true or false | `false` | Security: every compute read of the lake's clips needs the tag pai-pii=redacted or none, so an untagged or unredacted clip is refused. |
 | `raw_readers` | list of text | *None* | Security: IAM roles that can also read the restricted payloads (exceptions to its read denies). A deploy without them removes their access. |
@@ -138,7 +138,7 @@ Ops: dashboard, alerts and budget ([cost-model.md](cost-model.md)).
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `enabled` | true or false | `true` | `PhysicalAiAutoOps`: the dashboard, the Batch failure alerts and the budget (almost no standing cost). |
+| `enabled` | true or false | `true` | `PhysicalAiAutoOps`: the dashboard, the Batch failure alerts and the budget (it bills a KMS key and metrics). |
 | `collector` | true or false | `true` | The Lambda that collects the running instances and Batch jobs for the dashboard. |
 | `alert_email` | text | *None* | The SNS email subscription of the alerts (confirm the link in the email). |
 | `budget_usd` | number | *None* | A monthly AWS Budgets budget in USD (per account: set it in one region only). |
@@ -321,7 +321,7 @@ SageMaker HyperPod for Stages 3 and 7.
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `enabled` | true or false | `false` | `PhysicalAiAutoHyperPod`: a SLURM cluster that starts at once (a large standing cost: destroy it after use). |
+| `enabled` | true or false | `false` | `PhysicalAiAutoHyperPod`: a SLURM cluster that starts at once (a standing cost: destroy it after use). |
 | `worker` | text | ml.p4d.24xlarge (ml.g6e.12xlarge with orchestration hyperpod) | The instance type of the workers. |
 | `lake` | true or false | `false` | The cluster reads and writes the data lake through the same-region SSM contract (the Stage 3b captions). |
 | `lake_bucket` | text | *None* | Or: the data lake bucket in another region. |

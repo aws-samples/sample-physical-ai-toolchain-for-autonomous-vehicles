@@ -1416,7 +1416,7 @@ function nextRound(x) {
       // Command: the exact words that run. r.plan names the plan: the server refuses when another plan is newer
       confirm: (r, dry) => { r.plan = dry.id; return confirmDialog("Start the next round?", [["Command", code(dry.start_words.join(" "))],
         ["Run", code(x.ref)], ["Status", statusPill(x.status)], ["Component", code(x.component)],
-        // The plan's output is the only cost basis of an external tool
+        // The plan's output is all that is known of what an external tool bills
         ["Plan output", h("pre", {text: mask((dry.lines || []).slice(-8).join("\n")) || "(no output)"})],
         ["Bills", "The instances and drives of the plan output above, with your credentials"]], "Start round", "billed"); }});
     slot.replaceChildren(flow.actions, flow.msg, flow.list);
@@ -1424,7 +1424,7 @@ function nextRound(x) {
   build();
   return [state, note("", ["The external tool's command of the Spec's component ", code(x.component), ": ",
     // The resolved path is in the start's confirm
-    code([x.argv[0].split("/").pop(), ...x.argv.slice(1)].join(" ")), ". Plan prints what it writes, the instances, the drives and its cost estimate; nothing starts."]),
+    code([x.argv[0].split("/").pop(), ...x.argv.slice(1)].join(" ")), ". Plan prints what it writes, the instances and the drives; nothing starts."]),
   boxes.length ? h("fieldset", {class: "fields"}, h("legend", {text: "Options (from the Spec)"}), boxes) : null, slot];
 }
 function extComparePage(d) {

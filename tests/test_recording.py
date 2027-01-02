@@ -19,6 +19,7 @@ import sys
 import threading
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import av
 import cv2
@@ -549,8 +550,12 @@ def test_recordings_gate_wiring(default_asm, full_asm):
     assert cfn.base_id(target["BatchParameters"]["JobDefinition"]["Ref"]) == "ProbeJobDef"
     probe = _job_def(res, "ProbeJobDef")
     assert probe["RetryStrategy"] == {
-        "Attempts": 2,
-        "EvaluateOnExit": [{"Action": "RETRY", "OnStatusReason": "Host EC2*"}, {"Action": "EXIT", "OnExitCode": "1"}],
+        "Attempts": 4,
+        "EvaluateOnExit": [  # in this order: a reclaimed task has the exit code 137 too
+            {"Action": "RETRY", "OnStatusReason": "Your Spot Task was interrupted*"},
+            {"Action": "EXIT", "OnExitCode": "1*"},
+            {"Action": "EXIT", "OnExitCode": "2*"},
+        ],
     }
     command = probe["ContainerProperties"]["Command"][2]
     assert _event_env(target)["PROBE_KEY"] == "$.detail.object.key" and "$PROBE_KEY" in command, "the uploaded key"
@@ -932,6 +937,150 @@ def test_a_known_recording_delay_is_no_clock_offset(chk):
     assert _reasons(chk.sensor_offsets(medians, unconfirmed)[1])[0].startswith("sensor_offsets:")
     far = chk.sensor_offsets({**medians, "rear": 1200.0}, known)[1]  # above the FAIL limit also with known delays
     assert [f.warn for f in far] == [False] and far[0].reason.startswith("sensor_offsets:rear:")
+
+
+def low_turning_drive(chk, cameras, turning=7.6, **change) -> dict:
+    """The measured checks of a drive whose gyro and cameras cover it, and whose clock check is inconclusive. change:
+    {sensor: its metrics} or rates=<n>."""
+    rates = change.pop("rates", 600)
+    row = {"status": "inconclusive", "seconds": turning, "rates": rates}
+    sensors = {sid: {"coverage": 0.99, "max_gap_s": 0.0} for sid in (*cameras, "imu")}
+    return {
+        "clock": [{"pair": [c, "imu"], **row} for c in cameras],
+        "turning_s": turning,
+        "sensors": {**sensors, **change},
+    }
+
+
+def offsets_of(chk, medians, sweep, cameras, measured) -> list:
+    low = chk.low_turning(cameras, measured) is not None
+    return chk.checked_offsets(medians, cameras, {"lidar": sweep}, measured["clock"], low)[2]
+
+
+def test_a_drive_that_turns_too_little_stays_ready_and_one_camera_with_another_delay_still_blocks(chk):
+    """Below clock_min_excited_s of rotation no camera clock can be checked. The common delay of the cameras then
+    counts as known; a camera that differs from the others, and a LiDAR with an offset, still block NCore."""
+    medians = {"front": 48.0, "rear": 56.0, "side": 50.0, "lidar": 100.0, "imu": 3.0}
+    cameras = ["front", "rear", "side"]
+    low = low_turning_drive(chk, cameras, 9.9)
+    assert chk.low_turning(cameras, low) == 9.9 and offsets_of(chk, medians, 98.0, cameras, low) == []
+    assert offsets_of(chk, {**medians, "rear": 136.0}, 98.0, cameras, low)
+    assert offsets_of(chk, {**medians, "lidar": 200.0}, 98.0, cameras, low)
+    enough = low_turning_drive(chk, cameras, 10.0)
+    assert chk.low_turning(cameras, enough) is None and offsets_of(chk, medians, 98.0, cameras, enough)
+
+
+@pytest.mark.parametrize("cameras", [["front"], ["front", "rear", "side"]])
+@pytest.mark.parametrize(
+    "delay, result",
+    [(45, "ready"), (100, "ready"), (101, "blocks"), (300, "blocks"), (450, "blocks"), (1200, "fails")]
+    + [(18045, "fails"), (-60, "blocks")],
+)
+def test_an_unconfirmed_delay_of_the_cameras_counts_only_as_far_as_readout_and_encoding_explain_it(
+    chk, cameras, delay, result
+):
+    """An offset that every camera shares (or the offset of the only one) cannot be told from a delay. Above
+    unconfirmed_delay_max_ms it blocks NCore, and above max_sensor_offset_fail_ms it fails the drive when the sensor that
+    the reason names is required: here every sensor is."""
+    medians = {**dict.fromkeys(cameras, 3.0 + delay), "lidar": 100.0, "imu": 3.0}
+    found = offsets_of(chk, medians, 98.0, cameras, low_turning_drive(chk, cameras))
+    verdict, _, _ = chk.verdict(found, {"sensors": {sid: {"required": True} for sid in medians}})
+    ready, _ = chk.ncore_readiness(verdict, found)
+    assert (verdict, ready) == {"ready": ("PASS", True), "blocks": ("PASS", False), "fails": ("FAIL", False)}[result]
+
+
+@pytest.mark.parametrize("cameras, verdict", [(["front"], "FAIL"), (["front", "rear", "side"], "PASS")])
+def test_a_shared_offset_above_the_fail_limit_never_reaches_ncore_with_the_default_required_sensors(
+    chk, cameras, verdict
+):
+    """By default the cameras are required, a LiDAR and an IMU are not. With three cameras their offset is the median,
+    so the reason names the LiDAR and is a warning. The latency of each camera blocks NCore then."""
+    medians = {**dict.fromkeys(cameras, 1203.0), "lidar": 100.0, "imu": 3.0}
+    found = offsets_of(chk, medians, 98.0, cameras, low_turning_drive(chk, cameras))
+    stamp = T0_NS // 1000 + np.arange(600) * 100_000
+    for sid in cameras:
+        found += chk.sensor_checks(sid, stamp + 1_203_000, stamp, 10, "header", int(stamp[-1] - stamp[0]), 1.0)[1]
+    rig = {"sensors": {sid: {"required": sid in cameras} for sid in medians}}
+    assert chk.verdict(found, rig)[0] == verdict and not chk.ncore_readiness(verdict, found)[0]
+
+
+@pytest.mark.parametrize(
+    "medians",
+    [
+        {"a": 10.0, "b": 40.0, "odom": 45.0, "imu": 2.0},
+        {"a": 5.0, "b": 30.0, "c": 35.0, "odom": 45.0, "imu": 2.0},
+    ],
+)
+def test_an_unconfirmed_delay_never_makes_good_offsets_worse(chk, medians):
+    """The offsets are inside the limit as they are. To take out the delay of the cameras would move them away from the
+    late odometry."""
+    cameras = [sid for sid in medians if len(sid) == 1]
+    low = low_turning_drive(chk, cameras)
+    assert chk.low_turning(cameras, low) is not None and offsets_of(chk, medians, 0.0, cameras, low) == []
+
+
+def test_the_job_warns_about_low_turning_and_keeps_the_drive_ready(rec):
+    """The checks of the job from the read-through series to the findings: 5 s of rotation in 60 s, cameras that log
+    after 48 ms and a LiDAR that logs after its sweep."""
+    t = T0_NS // 1000 + np.arange(600) * 100_000
+    gyro_t = T0_NS // 1000 + np.arange(6000) * 10_000
+    gyro_w = np.where((gyro_t - gyro_t[0] >= 10_000_000) & (gyro_t - gyro_t[0] < 15_000_000), 0.3, 0.0)
+    rig = {"poses": None, "sensors": {}}
+    for sid, kind, rate in (("cam", "camera", 10), ("lidar", "lidar", 10), ("imu", "imu", 100)):
+        rig["sensors"][sid] = {"type": kind, "topic": f"/{sid}", "rate_hz": rate, "time": "header"}
+    rig["sensors"]["lidar"] |= {"deskewed": False, "point_time": {"field": "t"}}
+
+    def series(s, ms):
+        return {"log_us": (s + ms * 1000).tolist(), "stamp_us": s.tolist(), "frame_id": "f", "undecodable": 0}
+
+    rates = {"cam": 1, "t0": t[:-1], "t1": t[1:], "rate": np.zeros(599), "undecoded": 0}
+
+    def checked(camera_ms):
+        found = {
+            "series": {"cam": series(t, camera_ms), "lidar": series(t, 100), "imu": series(gyro_t, 3)},
+            "camera_info": {},
+            "imu": "imu",
+            "rotation": {"imu": (gyro_t, gyro_w)},
+            "tracks": {"cam": SimpleNamespace(**rates)},
+        }
+        measured, first = rec._sensor_findings(found, rig)
+        done = {
+            "calibration": {"sensors": {sid: {"T_sensor_rig": None} for sid in rig["sensors"]}},
+            "sensors": {sid: {"frames": 600} for sid in rig["sensors"]},
+            "inputs": {"lidar": {"t_us": t, "start_us": t, "end_us": t + 98_000, "ground_xyz": np.empty((0, 3))}},
+        }
+        out, found = rec._output_findings(rig, measured, done)
+        reasons = _reasons(first + found)
+        return measured["turning_s"], out["known_delays_ms"]["cam"], reasons
+
+    turning, delay, reasons = checked(60)
+    assert (turning, delay) == (5.0, 57.0) and "low_turning:5.0s" in reasons
+    assert not [r for r in reasons if r.startswith("sensor_offsets:")]
+    _, delay, reasons = checked(300)
+    assert delay == 0.0 and "low_turning:5.0s" in reasons
+    assert [r for r in reasons if r.startswith("sensor_offsets:")]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"imu": {"count": 0}, "turning": 0.0},  # an IMU without messages
+        {"imu": {"coverage": 0.13, "max_gap_s": 0.0}},  # a gyro that stops after 8 s of 60 s
+        {"imu": {"coverage": 0.99, "max_gap_s": 20.0}},
+        {"front": {"coverage": 0.13, "max_gap_s": 0.0}},
+        {"rates": 2},  # few features, or images that do not decode
+    ],
+)
+def test_missing_data_is_no_low_turning(chk, change):
+    measured = low_turning_drive(chk, ["front"], **change)
+    assert chk.low_turning(["front"], measured) is None
+    assert offsets_of(chk, {"front": 90.0, "lidar": 100.0, "imu": 3.0}, 98.0, ["front"], measured)
+
+
+def test_the_turning_time_counts_the_whole_gyro_series(chk):
+    t, w = np.arange(0, 60, 0.01) * 1e6, np.zeros(6000)
+    w[1000:1500] = -0.3
+    assert chk.turning_s(t, w) == 5.0 and chk.turning_s([], []) == 0.0
 
 
 def test_an_offset_that_a_camera_shares_with_the_gyro_is_not_a_known_delay(chk):
@@ -3308,9 +3457,22 @@ def test_the_split_limit_is_its_setting_and_the_records_of_its_queue_wait_for_it
             assert env["SPLIT_TIMEOUT_MIN"] == str(hours * 60), jd
 
     dc, lake = load_module("drive_catalog_split", ROOT / "scripts/drive_catalog.py"), LakeS3()
-    for stage, attempts_min in (("qc", 2 * 15), ("probe", 2 * 30), ("split", 2 * 360)):
+    for stage, attempts_min in (("qc", 4 * 15), ("probe", 4 * 30), ("split", 4 * 360)):
         env = {"PAI_EVENT_TIME": EVENT_TIME, "PAI_EVENT_ID": stage, "SPLIT_TIMEOUT_MIN": "360", "AWS_BATCH_JOB_ID": "j"}
         job = dc.job_start(dc.RC.Boto3Store(BUCKET, "us-east-2", client=lake), stage, RAW + "cam.mp4", env)
         deadline = lake.json(layout.register_key(job.run_id))["deadline_at"]
         wait_s = dc.RC.parse_time(deadline) - dc.RC.parse_time(EVENT_TIME)
         assert wait_s == (attempts_min + 360 * dc.QUEUE_WAVES) * 60, stage
+
+
+@pytest.mark.parametrize("stage", ["qc", "probe", "split"])
+def test_an_ingest_job_goes_on_after_an_attempt_that_spot_reclaimed_during_its_start(stage):
+    dc, lake = load_module("drive_catalog_retry", ROOT / "scripts/drive_catalog.py"), LakeS3()
+    store = dc.RC.Boto3Store(BUCKET, "us-east-2", client=lake)
+    env = {"PAI_EVENT_TIME": EVENT_TIME, "PAI_EVENT_ID": stage, "AWS_BATCH_JOB_ID": "job-1"}
+    claims = [dc.job_start(store, stage, RAW + "cam.mp4", {**env, "AWS_BATCH_JOB_ATTEMPT": n}) for n in ("1", "3")]
+    assert [c.attempt for c in claims] == [1, 2] and claims[0].run_id == claims[1].run_id
+    with pytest.raises(dc.RC.CatalogError):  # attempt 1 no longer holds the run
+        dc.job_end(store, claims[0], succeeded=True, passed=True)
+    dc.job_end(store, claims[1], succeeded=True, passed=True)
+    assert status_of(lake, stage, claims[1].run_id)["status"] == "succeeded"

@@ -72,8 +72,8 @@ Deploy the toolchain first: do steps 1 to 4 of [Deploy and run](deploy-and-run.m
 - **Inner loop:** you review the failures of the driving model, and train on them with
   [the improve loop](orchestration.md#the-improve-loop).
 - **Outer loop:** a schedule tests the approved Policy again and collects its failures. It is off by default, and each
-  start costs one library batch ([turn it on](orchestration.md#the-scheduled-outer-loop),
-  [cost](cost-model.md#the-scheduled-outer-loop)).
+  start bills one library batch ([turn it on](orchestration.md#the-scheduled-outer-loop),
+  [what bills](cost-model.md#the-scheduled-outer-loop)).
 - **Meta loop:** you [check an upgrade of the simulator](#gate-a-harness-upgrade-meta-loop) before you deploy it.
 
 ```mermaid
@@ -143,7 +143,7 @@ Do the [Quick start](#quick-start) first. The folder of your Spec is `<dir>` bel
 ## A first flywheel cycle on NVIDIA scenes
 
 This cycle tests NVIDIA Alpamayo on NVIDIA's scenes, trains it on its failures with NVIDIA AlpaGym, and compares the
-two. Do [Before the first cycle](#before-the-first-cycle) first. For the costs, see [Per run](cost-model.md#per-run).
+two. Do [Before the first cycle](#before-the-first-cycle) first. For what bills, see [Per run](cost-model.md#per-run).
 
 Third-party licences apply, [NVIDIA's dataset terms](../THIRD_PARTY_LICENSES.md#nvidia-dataset-terms) in particular.
 

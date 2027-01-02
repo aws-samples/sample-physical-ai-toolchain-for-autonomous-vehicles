@@ -1543,6 +1543,61 @@ def test_an_alpasim_run_with_rollouts_without_the_scene_score_never_reads_green(
     )
 
 
+def test_an_alpasim_run_without_road_users_or_a_map_never_reads_as_a_full_pass(fake):
+    # The library gates' NO_ACTORS: no other road user in the scored window, whatever scene_tracks says
+    def run(name, distance, **params):
+        doc = results_summary({"progress": 0.9, "collision_at_fault": 0.0, "offroad": 0.0}, 2)
+        for r in doc["rollouts"]:
+            r["status"] = "pass"
+            r["metrics"]["min_distance_to_obstacle_m"] = distance
+        alpasim_run(fake, name, params=params, summary=doc)
+        app = ui.App(fake)
+        res = app.run("alpasim", ru(name))["results"]
+        line = next(r for r in app.runs("alpasim") if r["run_id"] == ru(name))["result"]
+        assert (line["kind"], line["word"]) == (res["status"]["kind"], res["status"]["word"])  # the list and the page
+        return res, {x["key"]: (x["value"], x["mark"], x["rule"]) for x in res["stats"]["tiles"]}, line
+
+    off = ("–", "idle", "Not scored: no road users")
+    res, tiles, line = run("i-0none", None, scene_tracks="0", scene_has_map="1")
+    assert res["status"] == {"kind": "idle", "word": "2 rollouts · not scored: no road users"}
+    assert tiles["collision_at_fault"] == off and tiles["offroad"] == ("0", "ok", "0 allowed")
+    assert tiles["min_distance_to_obstacle_m"][::2] == ("–", "No road users")
+    assert "collided" not in line["text"] and res["blocks"][0]["items"][0]["cells"][0] == "Not scored"
+    # tracks outside the scored window are no evidence either
+    assert run("i-0out", None, scene_tracks="7", scene_has_map="1")[1]["collision_at_fault"] == off
+    res, tiles, _ = run("i-0bare", None, scene_tracks="0", scene_has_map="0")
+    assert res["status"] == {"kind": "idle", "word": "2 rollouts · not scored: no road users, no map"}
+    assert not [k for k, (_, mark, _) in tiles.items() if mark == "ok"]
+    assert {i["status"]["kind"] for i in res["blocks"][0]["items"]} == {"idle"}  # each rollout's Passed, not green
+    # a road user and no collision still passes; without a map, the head names it
+    res, tiles, line = run("i-0seen", 3.2, scene_tracks="7", scene_has_map="1")
+    assert res["status"] == {"kind": "ok", "word": "2 rollouts"} and "0 of 2 collided at fault" in line["text"]
+    assert tiles["collision_at_fault"] == ("0", "ok", "0 allowed")
+    # a run from before the distance was recorded: no claim about road users
+    old = results_summary({"progress": 0.9, "collision_at_fault": 0.0}, 1)
+    assert ui._drive_stats(old, ui.alpasim_summary(old), {}, {})["tiles"][-1]["rule"] == "Not recorded"
+    assert run("i-0road", 3.2, scene_has_map="0")[0]["status"]["word"] == "2 rollouts · not scored: no map"
+
+
+def test_a_recorded_run_says_that_its_nurec_pass_is_not_scored_only_when_it_has_no_scene_score(fake):
+    def status(name, main, nurec):  # (rollout status, distance to the closest road user) of each pass
+        docs = []
+        for st, distance in (main, nurec):
+            doc = results_summary(
+                {"progress": 0.9, "collision_at_fault": 0.0, "min_distance_to_obstacle_m": distance}, 1
+            )
+            doc["rollouts"][0].update({"status": st} if st else {})
+            docs.append(doc)
+        alpasim_run(fake, name, params={"renderer": "recorded"}, summary=docs[0], nurec=docs[1])
+        return ui.App(fake).run("alpasim", ru(name))["results"]["status"]
+
+    gap = {"kind": "idle", "word": "1 rollout · not scored: no road users"}
+    unscored = {"kind": "caution", "word": "The NuRec pass is not scored"}
+    assert status("i-0ra", ("pass", 3.2), ("pass", None))["kind"] == "ok"  # scored, without road users
+    assert status("i-0rb", ("pass", None), ("pass", 3.2)) == gap
+    assert status("i-0rc", ("pass", None), (None, None)) == unscored == status("i-0rd", ("pass", 3.2), (None, 3.2))
+
+
 def test_an_alpasim_run_that_passed_only_up_to_a_scoring_cut_never_reads_green():
     # AlpaSim stops the scoring 4 m off the logged path: a caution, never the ✓
     m = {"progress": 0.9, "collision_at_fault": 0.0, "dist_to_gt_trajectory": 0.5, "duration_frac_20s": 1.0}
@@ -3526,6 +3581,17 @@ def test_the_launch_form_plans_a_world_model_launch_from_the_stages_values(fake)
     assert app.launch_preview({**req, "params": cut})["params"]["WIZ_EXTRA"] == cut["WIZ_EXTRA"]
 
 
+def test_how_it_runs_names_the_guardrail_licence_for_both_world_model_renderers():
+    """stages.HF_REPOS_SOME_INPUTS: Cosmos-Guardrail1 with RENDERER=omnidreams|sim-auto, omni-dreams-models with one."""
+    rows = dict(ui._stage_rows("alpasim"))
+    guard = "nvidia/Cosmos-Guardrail1"
+    both = "(with `--renderer omnidreams` or `--renderer sim-auto` only)"
+    assert any(m.startswith(f"`{guard}`") and m.endswith(both) for m in rows["Models"]), rows["Models"]
+    assert any(m.endswith("(with `--renderer omnidreams` only)") for m in rows["Models"]), rows["Models"]
+    sim = next(x for x in rows["Licences"] if x.startswith("A bare `--renderer sim-auto` launch"))
+    assert sim.split(": the account")[0].endswith(f"`{guard}`") and "`nvidia/omni-dreams-models` only with" in sim, sim
+
+
 def test_a_world_model_run_on_a_scene_from_your_drives_shows_its_conversion_its_lines_and_relaunches_it(fake):
     """With a driver plugin. The relaunch fills the keys with their pins, never a renderer_scene_* param."""
     st = ui.stages
@@ -3947,8 +4013,10 @@ def test_each_agent_start_line_sets_the_aws_profile_of_dotenv(tmp_path):
         ["on", "AWS_PROFILE=op-dev codex"],
     ]
     assert named["kiro"] == "AWS_PROFILE=op-dev kiro-cli chat"
-    assert [x for _, x in bare["claude"]] == ["PAI_AGENT_GUARD=auto claude", "PAI_AGENT_GUARD=ask claude", "claude"]
-    assert bare["codex"] == [["auto", "PAI_AGENT_GUARD=auto codex"], ["on", "codex"]]
+    # no profile known: a line of auto mode still shows that it needs one
+    auto = "AWS_PROFILE=<profile> PAI_AGENT_GUARD=auto"
+    assert [x for _, x in bare["claude"]] == [f"{auto} claude", "PAI_AGENT_GUARD=ask claude", "claude"]
+    assert bare["codex"] == [["auto", f"{auto} codex"], ["on", "codex"]]
     assert bare["kiro"] == "kiro-cli chat"
 
 

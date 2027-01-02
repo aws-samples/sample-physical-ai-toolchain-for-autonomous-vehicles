@@ -28,7 +28,7 @@ These rules apply to all public text: docs, figures, skills, code comments, `--h
 | The plan rule: a run command prints its plan, and `--yes` starts it | README "How it works", [overview.md](overview.md#commands) |
 | Stages and stacks, the tests on AWS, known limits | [overview.md](overview.md) |
 | Settings of `pai.toml`, with their defaults | [pai-toml-settings-reference.md](pai-toml-settings-reference.md) |
-| Costs, idle and per run | [cost-model.md](cost-model.md) |
+| What bills, idle and per run | [cost-model.md](cost-model.md) |
 | Billing guards, instance types, quotas, caps | [limits.md](limits.md) |
 | Names of stacks, buckets, parameters, tags and IDs | [naming-conventions.md](naming-conventions.md) |
 | Pinned versions | `pins/` and [pinned-dependencies.md](pinned-dependencies.md) |
@@ -94,8 +94,10 @@ only when STE loses precision or hides a term that the reader must learn.
 - Say what this sample adds to third-party software, not what it lacks. Name a third-party product only if the sample
   installs, runs or reads it, never as an alternative.
 - Cut a sentence that breaks a rule. Do not move it to a comment, a commit message or another page.
-- Give a cost as a rough order of magnitude ("about $1") and link to [cost-model.md](cost-model.md). Give no run
-  time, speed or score measured on a third-party dataset.
+- Give no amount of money, estimate, price or price comparison. Say what bills and while it exists, link to
+  [cost-model.md](cost-model.md), and for an amount to the [AWS Pricing Calculator](https://calculator.aws/). This
+  holds for comments, messages and agent skills too.
+- Give no run time, speed or score measured on a third-party dataset.
 - List no controls, weaknesses or attack paths. A suspected weakness goes to [SECURITY.md](../SECURITY.md).
 
 ## Pages for coding agents

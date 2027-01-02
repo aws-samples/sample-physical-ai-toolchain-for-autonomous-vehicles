@@ -1343,7 +1343,7 @@ def read_search_embed(docs: dict, ctx: dict) -> dict:
             "failed to embed ([embed] skip) and counts the refused reads (clips whose class is not readable here, "
             "for example one that waits for anonymisation)"
         )
-        # The lamp's word is the short form: Results shows the warning once (run.js runContext)
+        # The lamp's word is the short form, so the head adds no line: the warning shows once, over the hits or in Results
         out["headline"] = status["word"]
     if bad and _lake_name(ctx):
         out["warnings"].append(

@@ -533,7 +533,7 @@
      ],
      [
       "Indexed, Some skipped",
-      "An index run's Outcome. △ Some skipped: clips failed to embed, or their read was refused (their class is not readable here, for example a clip that waits for anonymisation). `embed.log` names and counts them."
+      "An index run's Outcome. ⓘ Some skipped: clips failed to embed, or their read was refused (their class is not readable here, for example a clip that waits for anonymisation). `embed.log` names each clip that failed and counts the refused reads."
      ]
     ]
    },
@@ -1165,7 +1165,7 @@
      ],
      [
       "Scene score",
-      "AlpaSim's pass rule: no at-fault collision, no off-road and no exit sideways from the logged path; full progress score from 80 %."
+      "AlpaSim's pass rule: no at-fault collision, no off-road and no exit sideways from the logged path; full progress score from 80 %. A scene without other road users or without a map gives no evidence for those rules: the page says Not scored."
      ],
      [
       "SIL",
@@ -3055,7 +3055,7 @@
  },
  "run:transfer": {
   "title": "Augmentation: Single-view Transfer",
-  "subtitle": "Cosmos (Transfer 2.5) re-renders camera clips under preset prompts, such as rain or snow.",
+  "subtitle": "Cosmos (Transfer 2.5) re-renders camera clips under preset prompts, such as real2real_rain or real2real_snow.",
   "sections": [
    {
     "title": "What it is for",
@@ -3635,7 +3635,7 @@
     "terms": [
      [
       "Status",
-      "Clips in the index, or △ when some were skipped. Ended without a result: the job stopped before it wrote `search_result.json`."
+      "Clips in the index, or ⓘ when some were skipped. Ended without a result: the job stopped before it wrote `search_result.json`."
      ],
      [
       "Output",
@@ -4710,8 +4710,8 @@
       "The web apps of a running workbench, in your browser. The list is `APPS` in `bin/desktop_app.py`."
      ],
      [
-      "Check setup and disk cost",
-      "Runs `bin/desktop.sh status`: the setup state, and what a kept disk costs a month."
+      "Check setup and disks",
+      "Runs `bin/desktop.sh status`: the setup state and each kept disk, which bills while it is kept."
      ],
      [
       "Workbench actions",
@@ -5566,7 +5566,7 @@
      ],
      [
       "Spot",
-      "Spare EC2 capacity at a lower price. A lost Spot instance relaunches once, with the same run ID."
+      "Spare EC2 capacity that AWS can take back. A lost Spot instance relaunches once, with the same run ID."
      ],
      [
       "`GpuCapacityExhausted`",

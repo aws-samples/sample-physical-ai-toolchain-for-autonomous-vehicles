@@ -180,7 +180,7 @@ The Outer loop tests your approved driver again on its scenario library, by defa
 until you turn it on.
 
 > While the schedule is on, each start runs one library batch on GPUs
-> ([cost](cost-model.md#the-scheduled-outer-loop)). To turn it off, set `schedule = false` and deploy
+> ([what bills](cost-model.md#the-scheduled-outer-loop)). To turn it off, set `schedule = false` and deploy
 > `PhysicalAiAutoOrchestration` again.
 
 To turn it on:

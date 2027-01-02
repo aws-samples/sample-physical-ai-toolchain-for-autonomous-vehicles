@@ -285,7 +285,7 @@ def test_a_bare_sim_auto_launch_gets_the_defaults_of_the_world_model_renderers()
 def test_sim_auto_takes_g7e_first_and_each_type_gets_the_attention_of_its_gpu(tmp_path):
     """After OmniDreams' types, the 8-GPU types of the released FlashAttention-4 config, which the runner role's
     patterns take. The runner's copies of the capabilities and types are stages.py's. The plan's instance line names
-    the cost class of the p types (D37)."""
+    the GPUs of the p types (D37)."""
     from pipeline_cli.lib import launch as lib
 
     g7e, p = S.OMNIDREAMS_TYPES, S.SIM_AUTO_FLASH4_TYPES
@@ -323,10 +323,10 @@ def test_sim_auto_takes_g7e_first_and_each_type_gets_the_attention_of_its_gpu(tm
     line = instance({})
     assert line.startswith(f"instance   {' '.join(g7e + p)} (the default):"), line
     assert f"--attention auto: FlexAttention (the runner's copy of the released config) on {' '.join(g7e)}; " in line
-    assert f"FlashAttention-4 (the released config) on {' '.join(p)}." in line and "cost class of p5.48xlarge" in line
+    assert f"FlashAttention-4 (the released config) on {' '.join(p)}." in line and "p types have 8 GPUs each" in line
     line = instance({"ATTENTION": "flash4", "TYPES": "g7e.12xlarge p5.48xlarge"})
     assert "no attention (the runner stops: give --attention auto or flex) on g7e.12xlarge; Flash" in line, line
-    assert "cost class" not in instance({"TYPES": "g7e.12xlarge"})
+    assert "8 GPUs each" not in instance({"TYPES": "g7e.12xlarge"})
 
 
 def test_a_batch_item_gives_its_launches_the_attention_of_sim_auto():

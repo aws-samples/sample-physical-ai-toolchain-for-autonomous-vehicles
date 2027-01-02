@@ -476,6 +476,15 @@ def model_row() -> Row:
     )
 
 
+# The plan refuses a name that is no preset of scripts/transfer_presets/ nor of a --preset-file (unknown_presets)
+TRANSFER_PRESET = Row(
+    "PRESET",
+    TEXT,
+    "Presets, comma-separated, such as real2real_rain,real2real_snow (`launch presets transfer` lists them). "
+    "Sends PRESET.",
+)
+
+
 def stage_rows(stage: str) -> list[Row]:
     """Every option of `launch <stage>`. A key added to STAGES[stage]["env"] becomes an option with no CLI edit."""
     spec = repo.stages().STAGES[stage]
@@ -485,7 +494,7 @@ def stage_rows(stage: str) -> list[Row]:
             Row("BACKEND", CHOICE, "Where the Step Functions run goes. Sends BACKEND.", choices=tuple(spec["backends"]))
         )
     if stage == "transfer":
-        rows.append(model_row())
+        rows = [TRANSFER_PRESET if r.env == "PRESET" else r for r in rows] + [model_row()]
     return [*rows, *STAGE_OPTIONS.get(stage, ()), *LAUNCH_OPTIONS]
 
 
@@ -808,11 +817,7 @@ def renderer_notes(stage: str, given: dict) -> list[str]:
             f"GPU 0 of another compute capability than {', '.join(st.SIM_AUTO_FLASH4_CAPS)} (H100, H200, B200) or "
             f"{', '.join(st.SIM_AUTO_FLEX_CAPS)} (the RTX PRO 6000 of g7e) stops the run after the start, before the "
             f"image build. {gpus}"
-            + (
-                " The p types have 8 GPUs each, in the cost class of p5.48xlarge."
-                if any(t.startswith("p") for t in listed)
-                else ""
-            )
+            + (" The p types have 8 GPUs each, and all of them bill." if any(t.startswith("p") for t in listed) else "")
         )
     others = [d for d in st.OMNIDREAMS_DRIVERS if d != driver]
     driver_line = (
@@ -979,6 +984,22 @@ def preset_files(options: dict[str, str]) -> list[tuple[str, str, str, dict]]:
     return [(name, sha, path, json.loads(raw)) for (name, sha, raw), path in zip(files, paths)]
 
 
+def unknown_presets(options: dict[str, str], files: list[str]) -> None:
+    """--preset of launch transfer: each name is a preset of the checkout (PhysicalAiAutoBase deploys
+    scripts/transfer_presets/) or of a --preset-file. The Lambda's Validate would refuse it only after the start."""
+    if not options.get("PRESET"):
+        return
+    ts, folder = _transfer_spec(), repo.ROOT / "scripts/transfer_presets"
+    try:
+        names = ts.normalize_presets(options["PRESET"])
+    except ts.PresetError as e:
+        raise Refused(f"--preset: {e}") from None
+    if unknown := [n for n in names if n not in files and not (folder / f"{n}.json").is_file()]:
+        raise Refused(
+            f"--preset: unknown preset {', '.join(unknown)} (`{repo.cli_name()} launch presets transfer` lists them)"
+        )
+
+
 def preset_file_notes(options: dict[str, str]) -> list[str]:
     """The plan's lines of --preset-file: each file and its spec as the runner builds it, with placeholders for each
     input's values (scripts/run_transfer.sh CONTROL_ARGS)."""
@@ -1077,7 +1098,7 @@ def stage_request(stage: str, options: dict[str, str]) -> Request:
     if stage == "transfer" and (knobs := [k for k in FANOUT_KEYS if k in opts]):
         raise Refused(", ".join(Row(k).flag for k in knobs) + ": fan-out options, they need --clips-prefix")
     if stage == "transfer":
-        preset_files(opts)
+        unknown_presets(opts, [name for name, *_ in preset_files(opts)])
     env_keys = repo.stages().STAGES[stage]["env"]
     why = backend_refusal(stage, opts.get("BACKEND", ""), {k: v for k, v in opts.items() if k in env_keys})
     if why:

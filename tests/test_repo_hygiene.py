@@ -665,6 +665,41 @@ def test_no_dataset_derived_metric_values_in_tracked_docs():
     assert not hits, hits
 
 
+# An amount of money differs by region and account (docs/writing-style.md)
+_AMOUNT = r"\d[\d.,]*(?:\s?[–-]\s?\$?\d[\d.,]*)?"
+_MONEY = re.compile(
+    rf"[~≈]\s?\$\s?\d|\$\d[\d.,]*\s?[–-]\s?\$?\d|\\\$\d"
+    rf"|\$\s?{_AMOUNT}\+?\s?(?:/|per |an? |each\b|(?:h|hour|day|month|year|GB|run)\b)"
+    rf"|\b(?:about|under|over|at most|up to|around|roughly|costs?|bills?)\s+\$\d"
+    r"|\b\d[\d.,]*\s?(?:USD|EUR)\b|\$%[.\d]*[fd]"
+    r"|\b(?:tens|hundreds|thousands|a few|few) (?:of )?(?:cents|dollars)\b|\b(?:cents|dollars) (?:a|an|per|each)\b"
+    r"|\bcost class\b|\brough(?:ly)? costs?\b|\bbills? cents\b",
+    re.I,
+)
+_NO_MONEY_SCAN = re.compile(r"^tests/|(?:^|/)(?:LICENSES|vendor)/|THIRD_PARTY|NOTICE|lock|\.svg$|\.patch$")
+
+
+def test_no_amount_of_money_in_tracked_text():
+    """Say what bills and while it exists; for an amount, link to the AWS Pricing Calculator."""
+
+    def shell(rel, text):
+        return rel.endswith(".sh") or re.match(r"#!.*\b(?:ba)?sh\b", text)
+
+    for sample in ("about $1", "$1–2 a day", "~$50/month", "over $100 a month", "a few dollars", "$30+/h", "2 USD"):
+        assert _MONEY.search(sample), sample
+    for sample in ("bills by the hour", "budget_usd = <monthly-limit>", "under 10 a month"):
+        assert not _MONEY.search(sample), sample
+    hits = [
+        f"{rel}:{n}: {line.strip()[:120]}"
+        for rel, text in _tracked_text()
+        if not _NO_MONEY_SCAN.search(rel)
+        for n, line in enumerate(text.splitlines(), 1)
+        # $1 in a shell script is an argument; an escaped one and $10 are amounts
+        if _MONEY.search(re.sub(r"(?<!\\)\$\d(?!\d)", "", line) if shell(rel, text) else line)
+    ]
+    assert not hits, hits
+
+
 # PhysicalAI-AV and NuRec outputs must not be redistributed. A new docs/ figure with no dataset output goes into
 # DOCS_FIGURES. The one exception is pipeline.gif (THIRD_PARTY_LICENSES.md section 5).
 _MEDIA = re.compile(

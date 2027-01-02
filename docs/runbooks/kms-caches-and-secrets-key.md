@@ -5,10 +5,10 @@ fixes a deploy or a run that stops because of this key.
 
 The setting is `secrets_key` under `[global]` in `pai.toml`: <!-- pragma: allowlist secret  a setting name -->
 
-| Value | Key | Cost |
+| Value | Key | Bills |
 |---|---|---|
-| `true` (default) | A customer-managed key | About $1 a month in each GPU region, and one more key for the token of the data-lake cache fill |
-| `false` | The AWS managed key `aws/secretsmanager` | No monthly fee |
+| `true` (default) | A customer-managed key | The key, in each GPU region, and one more key for the token of the data-lake cache fill |
+| `false` | The AWS managed key `aws/secretsmanager` | No key of its own |
 
 ## Symptom
 

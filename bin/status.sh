@@ -44,9 +44,8 @@ for R in $REGIONS; do
       *) pass "$NAME: $ST" ;;
     esac
   done <<< "$STACKS"
-  # Estimates from public us-east-1 on-demand prices (also the NAT line below)
-  for S in PhysicalAiAutoLineage:"Neptune Serverless from ~\$115/month" \
-           PhysicalAiAutoHyperPod:"HyperPod cluster (p4d/p5 class, \$30+/h)"; do
+  for S in PhysicalAiAutoLineage:"Neptune Serverless bills" \
+           PhysicalAiAutoHyperPod:"HyperPod cluster (p4d/p5 class) bills"; do
     case " $(printf '%s\n' "$STACKS" | awk '{print $1}' | tr '\n' ' ') " in
       *" ${S%%:*} "*) warn "${S%%:*} is deployed: ${S#*:} while it exists" ;;
     esac
@@ -127,7 +126,7 @@ for R in $REGIONS; do
   if NAT=$(aws ec2 describe-nat-gateways --region "$R" \
       --filter "Name=tag:Project,Values=$PROJECT_TAGS" "Name=state,Values=available,pending" \
       --query 'length(NatGateways)' --output text 2>/dev/null); then
-    if [ "${NAT:-0}" != 0 ]; then warn "$NAT NAT gateway(s) (~\$1.1/day each + data)"; BILLING=1
+    if [ "${NAT:-0}" != 0 ]; then warn "$NAT NAT gateway(s) (each bills by the hour and per GB)"; BILLING=1
     elif [ -n "$ATTACHED_VPC" ]; then pass "no NAT gateways of this app (attach mode: the egress of $ATTACHED_VPC is not created by this app; it bills the network owner, outside the Project tags)"
     else pass "no NAT gateways"; fi
   else

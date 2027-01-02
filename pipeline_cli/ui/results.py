@@ -19,6 +19,7 @@ from pipeline_cli.ui.results_alpasim import (
     line_alpasim,
     line_alpasim_batch,
     line_alpasim_env,
+    line_alpasim_params,
     line_alpasim_world,
     prompt_files_sig,
     read_alpasim,
@@ -151,6 +152,7 @@ RESULTS = {
         "line": line_alpasim,
         # the events after scoring, so the line matches the run page
         "line_also": "rollout-facts.json",
+        "line_with": line_alpasim_params,
     },
     # its reward from the log's step lines
     "alpagym": {"files": ("alpagym.log",), "text": ("alpagym.log",), "read": read_alpagym, "line": line_alpagym},

@@ -402,7 +402,7 @@ class OpsStack(Stack):
         if budget_usd:
             cost_filters = None
             if budget_scope == "project":
-                # 0 USD until the Project cost-allocation tag is active in Billing (docs/cost-model.md)
+                # No cost until the Project cost-allocation tag is active in Billing (docs/cost-model.md)
                 cost_filters = {"TagKeyValue": [f"user:Project${p}" for p in project_tags]}
 
             def note(kind: str, threshold: float) -> budgets.CfnBudget.NotificationWithSubscribersProperty:

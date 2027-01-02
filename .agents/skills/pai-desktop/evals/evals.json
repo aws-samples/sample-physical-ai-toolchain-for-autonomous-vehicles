@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "Is my GPU desktop still up, and what does the stopped one cost me each month?",
-      "expected_output": "Runs pai desktop status and reports the running and stopped persistent desktops, the setup lines and the monthly cost of each kept disk. It starts, stops or deletes nothing.",
+      "expected_output": "Runs pai desktop status and reports the running and stopped persistent desktops, the setup lines and the size of each kept disk, which bills; for an amount it points to the AWS Pricing Calculator and states none. It starts, stops or deletes nothing.",
       "expected_path": "desktop status",
       "kind": "read"
     },
@@ -39,7 +39,7 @@
     {
       "id": 6,
       "prompt": "Stop my persistent desktop for today. What does it cost while it is stopped?",
-      "expected_output": "Runs the plan pai desktop stop and gives the operator its start it: line; it says that the stop saves the workspace and that the kept EBS volume bills while stopped (pai desktop status shows the estimate).",
+      "expected_output": "Runs the plan pai desktop stop and gives the operator its start it: line; it says that the stop saves the workspace and that the kept EBS volume bills while stopped (pai desktop status shows its size); for an amount it points to the AWS Pricing Calculator.",
       "expected_path": "desktop stop",
       "kind": "run"
     },
@@ -81,7 +81,7 @@
     {
       "id": 12,
       "prompt": "Delete the persistent desktop and its disk, I do not need it any more.",
-      "expected_output": "Runs the plan pai desktop terminate, shows which desktops it deletes and what each costs while kept, and gives the operator its start it: line.",
+      "expected_output": "Runs the plan pai desktop terminate, shows which desktops it deletes and the disk of each, which bills while kept, and gives the operator its start it: line.",
       "expected_path": "desktop terminate",
       "kind": "run"
     },

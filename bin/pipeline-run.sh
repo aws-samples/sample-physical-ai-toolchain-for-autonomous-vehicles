@@ -396,7 +396,7 @@ if not quiet:
     print(f"plan: wall-time bound ~{hours:.1f} h of the 72 h execution limit (one capacity fallback and one Spot retry included)",
           file=sys.stderr)
     print(f"plan: job-hour cap {BATCH_ATTEMPTS * job_s / 3600:.1f} h = {BATCH_ATTEMPTS} attempts x {job_s / 3600:.1f} h of job "
-          "timeouts; host start-up and idle scale-in come on top (rough costs: docs/cost-model.md)",
+          "timeouts; host start-up and idle scale-in come on top (what bills: docs/cost-model.md)",
           file=sys.stderr)
 out = {"jobs": jobs, "preset": preset, "max_parallel": par, "ncore_control": sys.argv[5]}
 if clips_seconds:
@@ -948,17 +948,18 @@ if [ -n "${SEARCH:-}" ] && [ "${CONFIRM:-0}" != 1 ]; then
 fi
 # Before billing, as bin/run-gpu.sh. The jobs of CLIP and CLIP_IDS get each clip as CLIP_ID, which makes the NCore
 # licence necessary (stages.py HF_REPOS_SOME_INPUTS): give the check one of them, so that it stops before the jobs do.
-# RENDERER=omnidreams reads NVIDIA scenes with the driver of its checked params, so the check gets both.
+# RENDERER=omnidreams and sim-auto read NVIDIA scenes with the driver of its checked params, so the check gets both,
+# and the renderer, whose guardrail licence it needs (also the default renderer of a route b scene, not exported).
 case "$CMD" in
   stage) if [ "$STAGE" = alpasim ] && [ "${RENDERER:-}" = omnidreams ]; then
        OMNI_DRIVER=$(printf '%s' "$PARAMS" | "${PYTHON:-python3}" -I -c 'import json,sys; print(json.load(sys.stdin).get("DRIVER", ""))')
        OMNI_SCENES="${SCENE_IDS:-${SUITE:-preset}}"; [ -z "${NUREC_RUN:-}${SCENE_USDZ:-}${TRANSFER_AUTO_RUN:-}" ] || OMNI_SCENES=""
-       DRIVER="$OMNI_DRIVER" SCENE_IDS="$OMNI_SCENES" pai_launch_check "$CLI launch $STAGE" "$STAGE" \
+       RENDERER="$RENDERER" DRIVER="$OMNI_DRIVER" SCENE_IDS="$OMNI_SCENES" pai_launch_check "$CLI launch $STAGE" "$STAGE" \
          || exit 1
      elif [ "$STAGE" = alpasim ] && [ "${RENDERER:-}" = sim-auto ]; then   # with the same defaults as omnidreams
        OMNI_DRIVER=$(printf '%s' "$PARAMS" | "${PYTHON:-python3}" -I -c 'import json,sys; print(json.load(sys.stdin).get("DRIVER", ""))')
        OMNI_SCENES="${SCENE_IDS:-${SUITE:-preset}}"; [ -z "${NUREC_RUN:-}${SCENE_USDZ:-}${TRANSFER_AUTO_RUN:-}" ] || OMNI_SCENES=""
-       DRIVER="$OMNI_DRIVER" SCENE_IDS="$OMNI_SCENES" pai_launch_check "$CLI launch $STAGE" "$STAGE" \
+       RENDERER="$RENDERER" DRIVER="$OMNI_DRIVER" SCENE_IDS="$OMNI_SCENES" pai_launch_check "$CLI launch $STAGE" "$STAGE" \
          || exit 1
      else pai_launch_check "$CLI launch $STAGE" "$STAGE" || exit 1; fi ;;
   improve) pai_launch_check "$CLI pipeline improve" nurec,alpasim,alpagym || exit 1 ;;

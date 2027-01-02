@@ -152,6 +152,9 @@ def show(env, ref: str, causes: bool, own: bool, lake: bool) -> None:
     The lineage record of the run_id=… output=… line a run prints, in the run's folder:
     runs/stage=STAGE/dt=…/run_id=RUN_ID/. STAGE/RUN_ID can also be that folder or the RUN_URI= line of a launch. A
     search writes no run.json: it prints the search's status and its result file (result.json or search_result.json).
+    A search embed adds `progress`, from the progress.json that the job replaces after each group of clips: done of
+    total new clips, skipped, refused, left, clips_per_min and, while it runs, eta (the estimated end, UTC); stderr gets
+    it as one `embed: …` line, and after a stop the clips left, which the next pai search embed takes.
     A search eval on PhysicalAI-AV data (an imported copy's clip too) prints its result without the scores: pai ui
     shows them. A run of the artifacts bucket adds `tagged`: true when the end of the run tagged its objects with their
     PII class, false when it did not, "n/a" for a run without that field. stderr gets the run's identity: the first 12
@@ -179,7 +182,12 @@ def show(env, ref: str, causes: bool, own: bool, lake: bool) -> None:
     doc = lib_bench.redact_record(reader, where, d, reader.run_json(where, d, run_id))  # R-CONF: a search eval
     tagged = reader.run_tagged(d, run_id)
     kinds.print_json(doc if tagged is None or not isinstance(doc, dict) else {**doc, "tagged": tagged}, masked=True)
-    for line in (lib_runs.identity_line(doc), lib_runs.launch_causes_line(doc), lib_runs.reuse_line(doc)):
+    for line in (
+        lib_runs.identity_line(doc),
+        lib_runs.launch_causes_line(doc),
+        lib_runs.reuse_line(doc),
+        lib_runs.progress_line(doc),
+    ):
         if line:
             click.echo(line, err=True)
 
@@ -289,7 +297,8 @@ def _no_log_why(reader, where: str, d: str, run_id: str) -> str:
     "--json",
     "as_json",
     is_flag=True,
-    help="Print each line as one JSON object (JSON Lines): ts, ref, event, status, detail, exit, next.",
+    help="Print each line as one JSON object (JSON Lines): ts, ref, event, status, detail, exit, next, progress "
+    "(a search embed's counts, else null).",
 )
 def watch(env, ref: str, timeout: int | None, lake: bool, as_json: bool) -> int:
     """Watch a run to its end: one line per event, the end line last, the result as the exit code.
@@ -297,10 +306,11 @@ def watch(env, ref: str, timeout: int | None, lake: bool, as_json: bool) -> int:
     REF is STAGE/RUN_ID, the run's folder or RUN_URI=, or an execution's name or ARN (a pipeline's). Each line is
     `<time> <ref> <event> <detail>`, one read every 20 s, no log lines (pai runs logs REF): attach (always first: the
     status now, its minutes, the newest state and phase, no history, so a watch started again repeats nothing),
-    state (a Step Functions state, or the run's status), phase (a runner's [PHASE …] line, when it changes), wait (no
-    GPU capacity yet, or the run is allocated), relaunch, child (a loop's or Map's child), warn (a read failed, or
-    the status is not known yet) and end (always last: the status, exit=, the failed phase, error and cause, and
-    next=, the read to run next).
+    state (a Step Functions state, or the run's status), phase (a runner's [PHASE …] line, when it changes), progress
+    (a search embed's new clips done of all, its rate and estimated end after each group of clips, and at its end the
+    clips left), wait (no GPU capacity yet, or the run is allocated), relaunch, child (a loop's or Map's child), warn
+    (a read failed, or the status is not known yet) and end (always last: the status, exit=, the failed phase, error
+    and cause, and next=, the read to run next).
 
     Exit 0 when the run succeeded; 1 when it ended any other way (failed, timed out, aborted, cancelled); 3 after 10
     failed reads in a row; 124 when it still runs at --timeout; 130 on Ctrl-C. After 3, 124 and 130 the run goes on.

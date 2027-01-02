@@ -125,7 +125,7 @@ fi
 EDGE_TYPES="g6e.2xlarge g7e.2xlarge g6.2xlarge p5.4xlarge"
 # 2edgesft: H100, A100 and L40S, all BF16 as the recipe asks; 8 GPUs is upstream's count, 4 and 1 are tries (D11)
 EDGE_SFT_TYPES="p5.48xlarge:8 p4d.24xlarge:8 g6e.48xlarge:8 g6e.12xlarge:4 g6e.24xlarge:4 p5.4xlarge:1"
-# The others: put p4d first for lower cost, or p5 first for speed.
+# The others: p5 first, for speed.
 DEFAULT_TYPES="p5.48xlarge p4d.24xlarge"
 if [ "$VERSION" = 2edge ]; then DEFAULT_TYPES="$EDGE_TYPES"
 elif [ "$VERSION" = 2edgesft ] && [ "$GPUS" != 8 ]; then

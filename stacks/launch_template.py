@@ -11,7 +11,7 @@ from stacks import cost_tags, layout, ssm_contract
 from stacks.sfn_runner.stages import instance_store_user_data
 
 # The gp3 root volume: at the default 3000 IOPS / 125 MiB/s the image pulls, venvs and work folders are the
-# bottleneck. About $0.14 per instance-hour (docs/cost-model.md).
+# bottleneck. It bills with the instance (docs/cost-model.md).
 ROOT_IOPS = 16000
 ROOT_THROUGHPUT = 1000  # MiB/s
 

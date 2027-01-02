@@ -112,8 +112,6 @@ case "$DCV_AUTH" in token|none) ;; *) die "DCV_AUTH must be token or none" ;; es
 [[ "$DCV_TOKEN_TTL_MIN" =~ ^(0|[1-9][0-9]*)$ ]] \
   || die "DCV_TOKEN_TTL_MIN must be a whole number of minutes without a leading zero (0: no expiry)"
 SESSION_ID=desktop   # = SESSION in scripts/desktop_setup.sh
-# gp3 USD per month: us-east-1 list prices (they differ by region)
-EBS_GB_MONTH="${EBS_GB_MONTH:-0.08}"; EBS_IOPS_MONTH="${EBS_IOPS_MONTH:-0.005}"; EBS_MBPS_MONTH="${EBS_MBPS_MONTH:-0.04}"
 PROJECT="${PROJECT:-$PAI_PROJECT}"   # the Project cost allocation tag
 
 # Only what the command needs: ssh-proxy runs for each SSH connection
@@ -265,17 +263,16 @@ start_persistent() {   # <instance-id>
 }
 # A persistent desktop's EBS bills while stopped too
 ROOT_VOLUME="300 6000 400"   # ROOT_VOLUME_GB / _IOPS / _THROUGHPUT of stacks/desktop_stack.py (tested)
-ebs_cost_calc() {   # stdin: "<GB> <IOPS> <MiB/s>" lines
-  awk -v g="$EBS_GB_MONTH" -v i="$EBS_IOPS_MONTH" -v t="$EBS_MBPS_MONTH" '
-    NF >= 3 {s += $1; c += $1 * g + ($2 > 3000 ? ($2 - 3000) * i : 0) + ($3 > 125 ? ($3 - 125) * t : 0)}
-    END {printf "%d GB gp3, ~$%.0f/month while kept (storage + IOPS over 3000 + throughput over 125 MiB/s, us-east-1 list price)", s, c}'
+ebs_say() {   # stdin: "<GB> <IOPS> <MiB/s>" lines
+  awk 'NF >= 3 {s += $1; i += $2; t += $3}
+    END {printf "%d GB gp3, bills while kept (storage, %d IOPS, %d MiB/s)", s, i, t}'
 }
-ebs_cost() {   # <instance-id>
+ebs_of() {   # <instance-id>
   local v
   v=$(aws ec2 describe-volumes --filters "Name=attachment.instance-id,Values=$1" \
     --query 'Volumes[].[Size,Iops,Throughput]' --output text 2>/dev/null)
   [ -n "$v" ] || { echo "?"; return; }
-  ebs_cost_calc <<<"$v"
+  ebs_say <<<"$v"
 }
 AMI_PARAM=/pai-auto/desktop/ami-id
 # A script as root over SSM Run Command, as base64 to avoid quoting problems. Empty state reads are normal right after
@@ -1160,7 +1157,7 @@ EOF
     MARKETS="on-demand"
     PERSIST_ARGS=(--instance-initiated-shutdown-behavior stop)
     PAI_TAG_ARGS=(--tag-specifications "$(pai_tag_spec instance Persistent=true)" "$(pai_tag_spec volume Persistent=true)")
-    echo "PERSIST=1: On-Demand, shutdown = stop (the volume is kept while stopped: $(echo "$ROOT_VOLUME" | ebs_cost_calc))"
+    echo "PERSIST=1: On-Demand, shutdown = stop (the volume is kept while stopped: $(echo "$ROOT_VOLUME" | ebs_say))"
   fi
   # DRY_RUN=1: pai_launch_first exits 0 at the first DryRunOperation
   [ "${DRY_RUN:-0}" = 1 ] && echo "DRY_RUN: would launch a desktop ($MARKETS; $TYPES); run-instances --dry-run checks the request:"
@@ -1484,7 +1481,7 @@ status)
   while read -r i st; do
     [ -n "$i" ] || continue
     [ "$st" = running ] || [ "$st" = pending ] || echo "$i $st persistent — $CLI desktop launch --persist starts it; $CLI desktop terminate deletes it"
-    echo "  EBS: $(ebs_cost "$i")"
+    echo "  EBS: $(ebs_of "$i")"
   done <<<"$P" ;;
 stop)
   IID=$(running); [ -n "$IID" ] || { echo "no desktop running in $REGION"; exit 0; }
@@ -1537,7 +1534,7 @@ terminate)
   [ -n "$ALL" ] || { echo "no persistent desktop in $REGION"; exit 0; }
   if [ "${CONFIRM:-0}" != 1 ]; then
     echo "would terminate (and delete the root volume of): $(echo $ALL)"
-    for i in $ALL; do is_persistent "$i" && echo "  $i: persistent, $(ebs_cost "$i")" || echo "  $i: non-persistent"; done
+    for i in $ALL; do is_persistent "$i" && echo "  $i: persistent, $(ebs_of "$i")" || echo "  $i: non-persistent"; done
     echo "re-run with CONFIRM=1 (pull the workspace first: $CLI desktop pull --iid <id>)"
     exit 0
   fi

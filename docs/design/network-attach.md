@@ -82,7 +82,7 @@ AZ. Mount targets follow the list position, so only an append is safe.
 `PhysicalAiAutoHyperPod`, the CodeBuild of `PhysicalAiAutoCacheFill` and `PhysicalAiAutoLakeCacheFill`, and the
 Lambdas outside a VPC do not use the attached network, and skip the organisation's egress.
 
-### D15. Cost
+### D15. What bills
 
 The app creates no NAT gateway, EIP, flow-log group or S3 endpoint. Egress bills on the organisation's
 network ([cost model](../cost-model.md#nat-data-and-caches)).

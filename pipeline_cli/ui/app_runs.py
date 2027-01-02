@@ -1429,6 +1429,12 @@ class RunPages:
             **({"captions": captions} if captions else {}),
             "console": {"s3": console(r, f"s3/buckets/{b}?region={r}&prefix={urllib.parse.quote(prefix)}")},
         }
+        try:  # a search embed's progress.json: the page's bar
+            progress = self.embed_progress(where, d, run_id, info.get("status"))
+        except Exception:  # noqa: BLE001  the display only: the page shows the rest
+            progress = None
+        if progress:
+            out["embed_progress"] = progress
         if where == "gpu" and d == "nurec" and harvest_kind(params):
             out["step_label"] = HARVEST_STEP
         out["run_stage"] = run_step(d, info) if where == "gpu" else None

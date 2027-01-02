@@ -394,6 +394,16 @@ driver, with the past and the predicted path.
 Without a map, a simulation on a NuRec scene follows the recorded route and has no off-road or wrong-lane metrics.
 `--scene-map` adds an OpenDRIVE map of the same drive. NVIDIA scenes have their own map.
 
+AlpaSim scores only what the scene holds:
+
+- **Off-road and wrong lane** need a map.
+- **Collisions** need other road users with tracks. For a drive without labels, add
+  [auto-label tracks](#17-auto-label-tracks-in-a-scene-from-your-drives-pai-launch-nurec---autolabel-run).
+- AlpaSim stops the scoring 4 m off the recorded path.
+
+`pai ui` and the gates of a [scenario library](#scenario-libraries-splits-and-gates) give a check without evidence as
+not scored, never as a pass.
+
 | You have | Do |
 |---|---|
 | A drive that `pai data import` brought in with its map | [Use the imported map](#use-an-imported-map) |
@@ -560,7 +570,7 @@ checks them.
 
 3. Take training frames only from `harmonized/<camera>/`, and only when `harmonize.json` passes the camera.
 
-`--harmonize 0` renders without the Harmonizer. For the cost, see [cost-model.md](cost-model.md#per-run).
+`--harmonize 0` renders without the Harmonizer. For what bills, see [cost-model.md](cost-model.md#per-run).
 
 Without the shared cache, each run downloads about 14 GB of weights. If you set `read_only = true` under
 `[tools.cache]`, fill the cache first, and wait until the fill ends:
@@ -893,7 +903,8 @@ guardrail ([design](design/generative-simulation.md)). It takes the drivers, sce
 
 1. Accept the licences of `nvidia/Cosmos-Guardrail1`, for NVIDIA scenes
    `nvidia/PhysicalAI-Autonomous-Vehicles-NuRec`, and for `--driver alpamayo1_5_1cam` `nvidia/Cosmos-Reason2-8B`, with
-   the Hugging Face account of the pipeline.
+   the Hugging Face account of the pipeline. Without the licence of `nvidia/Cosmos-Guardrail1`, the check before the
+   start stops the launch, before anything bills.
 2. Plan a run with the default scene, or with a scene from your drives:
 
    ```bash
@@ -905,8 +916,8 @@ guardrail ([design](design/generative-simulation.md)). It takes the drivers, sce
    Without a map, the run draws one lane along the recorded path in its place. The off-road and wrong-lane metrics then
    measure against that lane, not a road.
 
-**Cost.** If no G7e capacity is free, the run takes a `p5.48xlarge` or another type with eight GPUs. These cost much
-more an hour ([cost-model.md](cost-model.md#per-run)) and use the P-family quota
+**What bills.** If no G7e capacity is free, the run takes a `p5.48xlarge` or another type with eight GPUs. All
+eight bill ([cost-model.md](cost-model.md#per-run)) and use the P-family quota
 ([gpu-quota-blocked.md](runbooks/gpu-quota-blocked.md)). To stay on G7e, give only `g7e` types in `--types`.
 
 ## 24. World models in the loop, `transfer` before training

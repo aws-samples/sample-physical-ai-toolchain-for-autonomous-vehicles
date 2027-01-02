@@ -51,7 +51,8 @@ const MODES = [
   ["ask", "Asks you in Claude Code's prompt before each run command with --yes that stands alone on its line, in " +
     "permission mode default, acceptEdits or auto. In any other permission mode it denies."],
   ["auto", "Starts a command of the profile alone, in its regions and within the session's budget, from a clean " +
-    "checkout on origin/main (permission mode default or auto). Any other start gets the profile's otherwise: the " +
+    "checkout on origin/main (permission mode default or auto). When .env sets AWS_PROFILE, the agent must start with " +
+    "the same AWS_PROFILE: without it, no command starts alone. Any other start gets the profile's otherwise: the " +
     "guard asks you in Claude Code, or denies. Codex denies a start that needs a prompt."],
   ["off", "Denies nothing and says what a denied call would have done. Only for a change to the guard itself: start " +
     "the agent with PAI_AGENT_GUARD=off."]];
@@ -76,8 +77,9 @@ function modesPart(d) {
 const startProfile = (d) => d.dotenv_profile || d.aws_profile || null;
 const startLines = (p) => {
   const env = p ? `AWS_PROFILE=${p} ` : "";
-  return {claude: [["auto", `${env}PAI_AGENT_GUARD=auto claude`], ["ask", `${env}PAI_AGENT_GUARD=ask claude`],
-    ["on", `${env}claude`]], codex: [["auto", `${env}PAI_AGENT_GUARD=auto codex`], ["on", `${env}codex`]],
+  const auto = env || "AWS_PROFILE=<profile> ";   // neither known: startPart says what goes there
+  return {claude: [["auto", `${auto}PAI_AGENT_GUARD=auto claude`], ["ask", `${env}PAI_AGENT_GUARD=ask claude`],
+    ["on", `${env}claude`]], codex: [["auto", `${auto}PAI_AGENT_GUARD=auto codex`], ["on", `${env}codex`]],
     kiro: `${env}kiro-cli chat`};
 };
 // The first prompt, and the line that auto mode adds
@@ -106,7 +108,9 @@ function startPart(d) {
   const p = startProfile(d), s = startLines(p);
   const why = d.dotenv_profile ? "Each line sets the AWS_PROFILE of .env: auto mode starts nothing alone unless the " +
     `agent starts with that profile.${d.aws_profile && d.aws_profile !== d.dotenv_profile ? " This UI runs with another profile." : ""}`
-    : p ? "Each line sets the AWS_PROFILE of this UI, so that the agent uses the same account." : "";
+    : p ? "Each line sets the AWS_PROFILE of this UI, so that the agent uses the same account."
+      : "This UI knows no AWS profile. For auto mode, give AWS_PROFILE the value that .env sets: without it, no " +
+        "command starts alone. When .env sets none, leave AWS_PROFILE out of the line.";
   const lines = (...xs) => h("div", {class: "ag-lines"}, ...xs);
   const modeLines = (items) => lines(items.map(([m, x]) =>
     h("div", {class: "ag-line"}, h("code", {class: "ag-key", text: m}), startLine(x))));

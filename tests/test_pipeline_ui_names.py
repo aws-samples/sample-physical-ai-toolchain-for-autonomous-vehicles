@@ -331,13 +331,14 @@ import fs from "node:fs";
 const js = fs.readFileSync(process.argv[2], "utf8");
 const at = js.indexOf("  const serving = running &&");
 const names = ["media", "results", "kept", "io", "fail", "decision", "caps", "next", "files", "chartSlot", "states",
-  "lineage", "params", "record", "progress"];
+  "lineage", "params", "record", "progress", "embed"];
 const order = new Function("running", "r", "dir", ...names, `${js.slice(at, js.indexOf("  render(...head", at))}; return body;`);
-// a part is there unless o says false; What went wrong only where o says so
+// a part is there unless o says false; What went wrong and a search embed's progress only where o says so
 const page = (o) => order(!!o.running, {results: {}}, o.dir || "alpasim",
-  ...names.map((n) => (o[n] === false || (n === "fail" && !o.fail) ? null : n))).filter(Boolean).slice(0, 5);
+  ...names.map((n) => (o[n] === false || (["fail", "embed"].includes(n) && !o[n]) ? null : n))).filter(Boolean).slice(0, 5);
 console.log(JSON.stringify([page({}), page({media: false}), page({fail: true}), page({media: false, fail: true}),
-  page({running: true, media: false}), page({dir: "flywheel-gate", media: false})]));
+  page({running: true, media: false}), page({dir: "flywheel-gate", media: false}),
+  page({dir: "search", media: false, embed: true}), page({dir: "search", running: true, embed: true})]));
 """
     )
     r = subprocess.run(
@@ -351,6 +352,9 @@ console.log(JSON.stringify([page({}), page({media: false}), page({fail: true}), 
         ["fail", "results", "kept", "io", "decision"],
         ["progress", "io", "states", "results", "files"],
         ["decision", "results", "kept", "io", "caps"],
+        # a search embed's bar: before its results once ended, under Progress while it runs
+        ["embed", "results", "kept", "io", "decision"],
+        ["progress", "embed", "io", "states", "results"],
     ]
     # the media is its own section: Play output jumps to its h2
     js = (ui.STATIC / "js" / "run.js").read_text()
