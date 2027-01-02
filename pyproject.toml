@@ -17,7 +17,7 @@ requires-python = ">=3.12"
 license = "Apache-2.0"
 # boto3 at the stacks/pins.py BOTO3 pin; defusedxml at the map-tools set's (pins/pip/map-tools: `pai map check|georef`
 # and the OpenSCENARIO check of `pai launch alpasim` run scripts/map_check.py and openscenario.py with this Python)
-dependencies = ["click==8.5.1", "boto3==1.43.114", "defusedxml==0.7.1"]
+dependencies = ["click==8.5.1", "boto3==1.45.8", "defusedxml==0.7.1"]
 
 [project.scripts]
 pai = "pipeline_cli.cli:main"
