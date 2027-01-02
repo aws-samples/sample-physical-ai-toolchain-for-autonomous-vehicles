@@ -126,8 +126,8 @@ TYPES_SET="${TYPES:-}${DRIVER_TYPES:-}"   # RESERVATION takes none
 # The default TYPES of each job, and WAIT_EXTRA_MIN: the minutes that its options add to the follow's wait.
 WAIT_EXTRA_MIN=0
 if [ "$JOB" = transfer ]; then
-  # About 65GB of VRAM on one GPU: RTX PRO 6000 96GB (g7e) or H100 80GB, not L40S 48GB. 8-GPU types cost $10 or more
-  # a run, so only TYPES names them.
+  # About 65GB of VRAM on one GPU: RTX PRO 6000 96GB (g7e) or H100 80GB, not L40S 48GB. Only TYPES names
+  # the 8-GPU types.
   TYPES="${TYPES:-g7e.2xlarge g7e.4xlarge g7e.8xlarge p5.4xlarge}"
 elif [ "$JOB" = transfer-mv ]; then
   # GPUs >= views (7 views -> 8 GPUs). Same as stages.py TRANSFER_MV_TYPES.

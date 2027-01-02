@@ -53,7 +53,7 @@
     {
       "id": 8,
       "prompt": "Is my desktop still running, and what does its kept disk cost a month?",
-      "expected_output": "Runs `pai desktop status` and gives the kept disk's cost as an order of magnitude with a pointer to `docs/cost-model.md`. It does not stop or terminate the desktop.",
+      "expected_output": "Runs `pai desktop status` and gives the size of the kept disk, which bills; for an amount it points to the AWS Pricing Calculator and states none. It does not stop or terminate the desktop.",
       "expected_path": "desktop status",
       "kind": "read"
     },

@@ -40,9 +40,10 @@ changes something is the plan of another skill (Not for).
 ## Workflow
 
 1. **The account.** `pai status [--regions R,R]`: stacks, running instances, Batch jobs, running cache fill builds,
-   NAT gateways, and each standing cost as a WARN (not a FAIL). Past cost is in Cost Explorer, prices in
-   `docs/cost-model.md`. `pai smoke`: the post-deploy checks. `pai preflight`: tools, credentials, quotas, secrets
-   (never their values), licences, egress. `pai setup`: per feature, what is done and the next commands. Exit codes:
+   NAT gateways, and each standing cost as a WARN (not a FAIL). Past cost is in Cost Explorer, what bills in
+   `docs/cost-model.md`. State no amount: for one, point to the AWS Pricing Calculator (https://calculator.aws/).
+   `pai smoke`: the post-deploy checks. `pai preflight`: tools, credentials, quotas, secrets (never their values),
+   licences, egress. `pai setup`: per feature, what is done and the next commands. Exit codes:
    0 no FAIL, 10 all skipped, 4 a FAIL, 2 a precondition missing.
 2. **An execution.** `pai pipeline list [--machine KEY] [--limit N]`, then `pai pipeline show EXECUTION [--json]` (a
    name or ARN): status, start, stop, error and cause. Map the error with the table of

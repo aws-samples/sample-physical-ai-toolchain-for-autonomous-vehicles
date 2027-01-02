@@ -186,7 +186,7 @@ function deskStopText(n, idle, apply, own, now = Date.now()) {
 }
 const deskPassedOver = (p) => p.never.map((id) => [id, "its first setup did not finish."]);
 // A row of its own, so that Billed stays one short line
-const costRow = () => ["Rough costs", [code("docs/cost-model.md"), " (GPU desktop)"]];
+const costRow = () => ["What bills", [code("docs/cost-model.md"), " (GPU desktop)"]];
 // Start's description (aria-describedby): its label does not say billed
 const DESK_BILLED = "Billed while it runs.";
 // A workbench row's own action (--operate). n: how many run. A row's Stop shows only while one runs: desktop stop
@@ -403,7 +403,7 @@ async function viewDesktop(action) {
       statusOut.replaceChildren(h("pre", {text: mask(st.text) || "(no output)"}));
       keepLimits(st);
     } catch (e) { statusOut.replaceChildren(errorBlock("Could not read the setup status.", e.message || String(e), nextFor(e.message, e.status))); }
-  }}, "Check setup and disk cost");
+  }}, "Check setup and disks");
   const first = up[0];
   const deskHeadState = () => {
     const [kind, text] = deskRunWord(first.id, first.launched);
@@ -901,7 +901,7 @@ async function viewDesktop(action) {
     section("Apps", {id: "desktop-apps", selected: action === "apps"}, running || action === "apps" ? appRows
       : [h("p", {class: "empty-text", text: "The apps open on a running workbench."}),
         h("details", {class: "disclosure", "data-key": "desk-apps"}, h("summary", {text: `The ${plural(appRows.length, "app")}`}), appRows)]),
-    // The setup state and what a kept disk costs (a read, in both modes)
+    // The setup state and the kept disks (a read, in both modes)
     h("div", {class: "desk-status"}, h("div", {class: "actions"}, statusBtn), statusOut)),
     actionsSec));
   renderDetail(
@@ -1657,7 +1657,7 @@ const billingLine = (min, types, backend) => [min ? `At most ${limitHours(min)} 
 const billingText = (min, types, backend) => ["Billed from launch until the runner exits. ", ...(min
   ? [`It stops by itself after at most ${limitHours(min)} per attempt (`, ...(backend === "batch"
     ? ["the timeout of its Batch job); after a Spot reclaim, one more attempt on Spot and then one On-Demand. "]
-    : ["billing guard, ", code("shutdown -h"), "); a Spot relaunch adds one more attempt. "]), worstText(min, types, backend), " ", ...prose("Rough cost: docs/cost-model.md.")]
+    : ["billing guard, ", code("shutdown -h"), "); a Spot relaunch adds one more attempt. "]), worstText(min, types, backend), " ", ...prose("What bills: docs/cost-model.md.")]
   : ["Its billing guard (", code("shutdown -h"), ") stops it by itself."])];
 // In a capacity reservation: no Spot, so no relaunch, and the reservation bills, not the run
 // (stages.reservation_launch)
@@ -1667,7 +1667,7 @@ const reservedText = (min) => ["The run takes the reservation's type, with no Sp
   : ["Its billing guard (", code("shutdown -h"), ") stops it by itself. "]),
   "If the reservation ends first, the instance of an On-Demand Capacity Reservation runs on as On-Demand until the ",
   "billing guard stops it, and EC2 terminates the instance of a Capacity Block before the block ends. The dry run's ",
-  "output warns. ", ...prose("Rough cost: docs/cost-model.md.")];
+  "output warns. ", ...prose("What bills: docs/cost-model.md.")];
 const reservedLine = (min) => [min ? `At most ${limitHours(min)}, one attempt in the ` : "Until the billing guard stops the run, in the ",
   h("span", {class: "nowrap"}, "reservation ", infoButton("About billing", h("p", {}, ...reservedText(min))))];
 
@@ -1678,7 +1678,7 @@ const loopMin = (stages) => (loopSteps(stages).every(([, m]) => m) ? loopSteps(s
 const loopText = (stages) => ["Billed while each step runs. The steps run one after another, and each stops by itself after its "
   + "own limit per attempt (billing guard, ", code("shutdown -h"), "): ",
   loopSteps(stages).map(([w, m]) => `${w} ${limitHours(m)}`).join(", "), ". A Spot relaunch adds one more attempt of a step. ",
-  `Worst case: ${limitHours(2 * loopMin(stages))} (two attempts of each step). `, ...prose("Rough cost: docs/cost-model.md.")];
+  `Worst case: ${limitHours(2 * loopMin(stages))} (two attempts of each step). `, ...prose("What bills: docs/cost-model.md.")];
 const loopBilling = (stages) => (!loopMin(stages) ? "Each step stops at its own limit"
   : [`At most ${limitHours(loopMin(stages))} over its steps, ${limitHours(2 * loopMin(stages))} worst `,
     h("span", {class: "nowrap"}, "case ", infoButton("About billing", h("p", {}, ...loopText(stages))))]);

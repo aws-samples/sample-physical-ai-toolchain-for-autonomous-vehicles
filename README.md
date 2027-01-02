@@ -204,7 +204,7 @@ To see the plan of a command first, run it without `--yes`. If a step fails, see
 
    Check: `pai cache status` shows `SUCCEEDED`, and `pai smoke` shows no FAIL.
 
-8. **Run the simulation,** on one GPU instance for about $1.
+8. **Run the simulation,** on one GPU instance.
 
    ```bash
    pai launch alpasim --yes
@@ -215,19 +215,20 @@ To see the plan of a command first, run it without `--yes`. If a step fails, see
 **Next step:** [Deploy and run](docs/deploy-and-run.md) continues from here. It takes an NVIDIA drive through every step
 of the pipeline, and then shows how to [use your own data](docs/deploy-and-run.md#11-use-your-own-data).
 
-## Estimated costs
+## What bills
 
-| Item | Rough cost | While |
+| Item | What bills | While |
 |---|---|---|
-| The Quick start stacks | $1–2 a day for each region | they exist |
-| A GPU run | about $1 to tens of dollars | it runs; a billing guard caps its time |
-| The GPU desktop | an hourly price, and its disk | it runs; the disk also while stopped with `--persist` |
-| Lineage (optional) | over $100 a month | it exists |
-| A HyperPod cluster (optional) | tens of dollars an hour | it exists, with no billing guard |
-| The daily Outer loop of Flywheel Ops (optional) | tens of dollars a day | its schedule is on |
+| The Quick start stacks | a NAT gateway, KMS keys, secrets and storage in each region | they exist |
+| A GPU run | its instance | it runs; a billing guard caps its time |
+| The GPU desktop | its instance, and its disk | it runs; the disk also while stopped with `--persist` |
+| Lineage (optional) | an Amazon Neptune database | it exists |
+| A HyperPod cluster (optional) | its instances | it exists, with no billing guard |
+| The daily Outer loop of Flywheel Ops (optional) | a library batch on GPUs each day | its schedule is on |
 
 `pai infra deploy` asks for `--allow-standing-cost` before it creates Lineage, HyperPod, MLflow tracking or the daily
-Outer loop. For the detail, see [cost-model.md](docs/cost-model.md).
+Outer loop. For the detail, see [cost-model.md](docs/cost-model.md). To estimate your cost, use the
+[AWS Pricing Calculator](https://calculator.aws/).
 
 ## Clean up
 

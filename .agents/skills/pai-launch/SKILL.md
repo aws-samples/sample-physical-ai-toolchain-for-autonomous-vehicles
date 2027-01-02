@@ -85,7 +85,7 @@ description: Plan one GPU stage on one clip, scene or folder with pai launch STA
    - `start it: pai launch nurec … --yes` when the dry run passed.
    Exit 0 is a passing plan; 1 a CLI refusal; 2 a usage error or a launcher precondition; others are the launcher's.
 5. **Check the plan** before the hand-over: the path (state machine or direct EC2), the backend, the instance types,
-   every value in `input:` is the one meant (a run ID is used once), the region, and the cost (`docs/limits.md`
+   every value in `input:` is the one meant (a run ID is used once), the region, and what bills (`docs/limits.md`
    guards, `docs/cost-model.md`). Tell the owner what will bill and for how long the guard lets it: the plan's
    `billing guard: <N> min (<source>)` line, with the minutes that it says the runner adds (NuRec's quality phase and
    options). A run that needs longer gets `guard_min` in its `[stages.<stage>]` section of `pai.toml`, never a flag

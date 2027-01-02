@@ -22,14 +22,14 @@ To deploy only one part, name its stack. `--deps` adds the stacks that it needs:
 pai infra deploy PhysicalAiAutoSearch --deps
 ```
 
-For the stack of each part, see [Stages and stacks](overview.md#stages-and-stacks), and for what it costs,
+For the stack of each part, see [Stages and stacks](overview.md#stages-and-stacks), and for what it bills,
 [cost-model.md](cost-model.md#summary).
 
 ## Change a deployment
 
 - Deploy while no run is active (`pai status`). A run that restarts after a deploy uses the new code.
 - `--all` does not stop to ask about access changes (IAM, security groups). Read them in `pai infra diff` first.
-- A part with a high standing cost asks for `--allow-standing-cost`. The `start it:` line of the plan adds it.
+- A part with a standing cost asks for `--allow-standing-cost`. The `start it:` line of the plan adds it.
 - Turning a part off in `pai.toml` does not delete it, so it goes on billing. To remove it, follow
   [teardown.md](teardown.md).
 

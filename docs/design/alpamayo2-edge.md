@@ -62,8 +62,7 @@ from your drive in a billed Fargate job, and `pai data sync-samples` copies it t
 
 ### D11. Single-node SFT: `alpamayo2edge_sft.sh`
 
-> `--full-recipe`, or `--recipe` without a step count, can bill an 8-GPU host for up to 13 hours, hundreds of
-> dollars.
+> `--full-recipe`, or `--recipe` without a step count, can bill an 8-GPU host for up to 13 hours.
 
 The runner runs NVIDIA's `recipes/alpamayo2edge_sft` at `A2E_SFT_RECIPES_REF`, by default 20 steps of
 `sft_joint_single_node_debug`. No metric leaves the account, because the results are confidential. A resume needs the

@@ -570,7 +570,7 @@ checks them.
 
 3. Take training frames only from `harmonized/<camera>/`, and only when `harmonize.json` passes the camera.
 
-`--harmonize 0` renders without the Harmonizer. For the cost, see [cost-model.md](cost-model.md#per-run).
+`--harmonize 0` renders without the Harmonizer. For what bills, see [cost-model.md](cost-model.md#per-run).
 
 Without the shared cache, each run downloads about 14 GB of weights. If you set `read_only = true` under
 `[tools.cache]`, fill the cache first, and wait until the fill ends:
@@ -916,8 +916,8 @@ guardrail ([design](design/generative-simulation.md)). It takes the drivers, sce
    Without a map, the run draws one lane along the recorded path in its place. The off-road and wrong-lane metrics then
    measure against that lane, not a road.
 
-**Cost.** If no G7e capacity is free, the run takes a `p5.48xlarge` or another type with eight GPUs. These cost much
-more an hour ([cost-model.md](cost-model.md#per-run)) and use the P-family quota
+**What bills.** If no G7e capacity is free, the run takes a `p5.48xlarge` or another type with eight GPUs. All
+eight bill ([cost-model.md](cost-model.md#per-run)) and use the P-family quota
 ([gpu-quota-blocked.md](runbooks/gpu-quota-blocked.md)). To stay on G7e, give only `g7e` types in `--types`.
 
 ## 24. World models in the loop, `transfer` before training

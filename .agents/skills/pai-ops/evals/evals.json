@@ -79,7 +79,7 @@
     {
       "id": 12,
       "prompt": "What did the scene of nurec/01mcc5rm0000000000000000n1 cost, with its AlpaSim launches?",
-      "expected_output": "Runs `pai runs lineage nurec/01mcc5rm0000000000000000n1 --time` and gives the owner the instance-hours and GPU-hours by stage and in total, with the way to price them in `docs/cost-model.md`. It invents no price and writes no run time into the repository.",
+      "expected_output": "Runs `pai runs lineage nurec/01mcc5rm0000000000000000n1 --time` and gives the owner the instance-hours and GPU-hours by stage and in total, with the link for an amount in `docs/cost-model.md`, and states none. It invents no price and writes no run time into the repository.",
       "expected_path": "runs lineage",
       "kind": "read"
     },

@@ -597,7 +597,7 @@ Check: the plan names the folder and `lidar: none`.
 | Alpamayo 2 Super, 34B | `2` | A speed test of LoRA training and of inference |
 | Alpamayo 2 Super, 34B | `2sft` | The recipe's single-node debug SFT. It measures the speed, and is no full training |
 | Alpamayo 2 Edge, 2B | `2edge` | Open-loop inference: the model predicts the path of recorded driving |
-| Alpamayo 2 Edge, 2B | `2edgesft` | SFT on one node, by default a short debug run. For the full training on your data or NVIDIA's clips, which costs much more, see the [design](design/alpamayo2-edge.md) |
+| Alpamayo 2 Edge, 2B | `2edgesft` | SFT on one node, by default a short debug run. For the full training on your data or NVIDIA's clips, which bills 8 GPUs for hours, see the [design](design/alpamayo2-edge.md) |
 
 To train Alpamayo (1.5) in closed loop, use `pai launch alpagym`
 ([settings of AlpaGym](orchestration.md#the-reward-and-the-settings-of-alpagym)).

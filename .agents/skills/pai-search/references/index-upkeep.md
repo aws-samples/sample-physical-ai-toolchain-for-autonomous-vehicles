@@ -56,5 +56,5 @@ After a deploy of `PhysicalAiAutoSearch` that changes the tag schema or the rule
 
 1. Tag again: `pai search tags --drive <drive>`, or `pai launch caption --drive <drive> --tags-only --max-clips 0` with
    `[stages.captions] tags` (after a deploy of `PhysicalAiAutoIngest` too). Both bill per model call.
-2. Plan `pai search embed`, or the cheaper `pai search query "<text>" --mode keyword --sync` (a CPU instance; the
+2. Plan `pai search embed`, or, without a GPU, `pai search query "<text>" --mode keyword --sync` (a CPU instance; the
    sync writes only the changed vectors).

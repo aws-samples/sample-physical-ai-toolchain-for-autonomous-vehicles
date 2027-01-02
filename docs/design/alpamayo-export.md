@@ -82,7 +82,7 @@ drift. `--alpamayo-checkpoint-sha256` takes the digest that
 
 `[stages.alpamayo-export] guard_min` sets the guard ([limits.md](../limits.md)). A lost instance relaunches once (on
 direct EC2, only while `pai launch` follows the run) and runs again from the top, because every step can run again. A
-run without `--eval-clips` costs about $1 on `g7e.4xlarge`.
+run without `--eval-clips` starts on one `g7e.4xlarge`.
 
 ## Checks after deployment
 

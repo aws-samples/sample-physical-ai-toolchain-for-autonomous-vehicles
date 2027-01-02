@@ -271,7 +271,7 @@ carry WebRTC's UDP, so the drive is a GUI app. Without Vulkan and CUDA interop,
 ## Checks after deployment
 
 GPU checks bill per hour ([cost-model.md](../cost-model.md)). Without g7e capacity, Cosmos 3 falls back to 8-GPU P
-types, which cost much more and need the P-family vCPU quota ([limits.md](../limits.md)), unless `--types` lists only
+types, which need the P-family vCPU quota ([limits.md](../limits.md)), unless `--types` lists only
 g7e types. `--attention flash4` takes only P types.
 
 Deploy `PhysicalAiAutoBase` and `PhysicalAiAutoOrchestration`. With the Hugging Face

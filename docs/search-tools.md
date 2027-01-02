@@ -25,7 +25,7 @@ pai infra deploy PhysicalAiAutoSearch
 ```
 
 The search runs in the data-lake region. If your GPU region is another one, give `--src-region <data-lake region>` to
-the search commands. For the costs and billing guards, see [cost-model.md](cost-model.md#summary) and
+the search commands. For what bills and the billing guards, see [cost-model.md](cost-model.md#summary) and
 [limits.md](limits.md#stages-14).
 
 Third-party licences apply, [NVIDIA's dataset terms](../THIRD_PARTY_LICENSES.md#nvidia-dataset-terms) in particular.
@@ -35,8 +35,7 @@ Third-party licences apply, [NVIDIA's dataset terms](../THIRD_PARTY_LICENSES.md#
 **Deleted vectors.** Each embed deletes, from every index, the vectors of the clips that are not in the data lake.
 With no clips in the data lake, it deletes nothing.
 
-Run this after each import or upload. It embeds the clips without a vector, and the changed clips, in one GPU Batch
-job. A job costs under $1 for a few drives:
+Run this after each import or upload. It embeds the clips without a vector, and the changed clips, in one GPU Batch job:
 
 ```bash
 pai search embed
@@ -183,7 +182,7 @@ The caller needs `bedrock-agentcore:InvokeAgentRuntime`. To use a search instanc
 ## Captions and tags in the index
 
 The search reads captions and tags from the index, not from the files next to the clips. When they change, sync them.
-The embed and each query on a search instance do this. The runtime does not. To sync at low cost, run:
+The embed and each query on a search instance do this. The runtime does not. To sync without a GPU, run:
 
 ```bash
 pai search query "<text>" --mode keyword --sync
@@ -340,7 +339,7 @@ After `pai infra deploy PhysicalAiAutoSearch PhysicalAiAutoSearchRuntime` (you p
 
 ## Cosmos Dataset Search on the desktop
 
-NVIDIA Cosmos Dataset Search (CDS) is a second search tool. It runs on the GPU desktop, and costs only the desktop's
+NVIDIA Cosmos Dataset Search (CDS) is a second search tool. It runs on the GPU desktop, and bills only the desktop's
 hours and its EBS volume. It uses `nvidia/Cosmos-Embed1-224p`, so its scores differ from those of the index. For
 its GPU types, API port, licences and the data that `pai-cds purge CONFIRM=1` deletes, see
 [desktop.md](desktop.md#cosmos-dataset-search-cds).

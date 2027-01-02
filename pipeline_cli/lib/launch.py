@@ -817,11 +817,7 @@ def renderer_notes(stage: str, given: dict) -> list[str]:
             f"GPU 0 of another compute capability than {', '.join(st.SIM_AUTO_FLASH4_CAPS)} (H100, H200, B200) or "
             f"{', '.join(st.SIM_AUTO_FLEX_CAPS)} (the RTX PRO 6000 of g7e) stops the run after the start, before the "
             f"image build. {gpus}"
-            + (
-                " The p types have 8 GPUs each, in the cost class of p5.48xlarge."
-                if any(t.startswith("p") for t in listed)
-                else ""
-            )
+            + (" The p types have 8 GPUs each, and all of them bill." if any(t.startswith("p") for t in listed) else "")
         )
     others = [d for d in st.OMNIDREAMS_DRIVERS if d != driver]
     driver_line = (

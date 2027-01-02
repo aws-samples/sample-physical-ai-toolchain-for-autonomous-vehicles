@@ -1,7 +1,7 @@
 # Limits: billing guards, instance types and caps
 
 This page gives the time limit, the GPU and the caps of each run, and how to change them. The time limit, or *billing
-guard*, ends a run that hangs, so that it stops billing. The plan of a run prints its guard. For what it can cost, see
+guard*, ends a run that hangs, so that it stops billing. The plan of a run prints its guard. For what it bills, see
 [cost-model.md](cost-model.md#per-run).
 
 ## How the guards work
@@ -84,8 +84,8 @@ These options make the guard longer:
 
 - **More than 24 videos.** One `transfer` instance makes at most 24. For more, use `pai pipeline run`, or
   `--clips-prefix`, which starts one instance for each clip. `--max-clips` (default 20) limits their number.
-- **`--renderer sim-auto`** tries `g7e` first, then 8-GPU P types that cost much more per hour and need the P-family
-  quota. To stay on `g7e`, add `--types g7e.4xlarge --types g7e.8xlarge --types g7e.12xlarge`.
+- **`--renderer sim-auto`** tries `g7e` first, then 8-GPU P types, which need the P-family quota. To stay on
+  `g7e`, add `--types g7e.4xlarge --types g7e.8xlarge --types g7e.12xlarge`.
 
 `pai launch alpamayo-bench` runs on Spot only, and does not start again after a Spot reclaim
 ([continue a bench](components.md#continue-a-bench-after-a-spot-interruption)). Its guard depends on

@@ -31,7 +31,7 @@ and `--profile` (`withFlags` in `api.js`). The operator reads the plan in a term
 
 The disk cache keeps only values that no longer change. A read of the restricted bucket, a result file, text or media
 never goes there, and a `run.json` or Bench suite record goes there only when it names no NVIDIA PhysicalAI-AV data.
-Reads cost time and money. PhysicalAI-AV outputs are confidential, and the restricted bucket holds originals that show
+Reads take time and bill. PhysicalAI-AV outputs are confidential, and the restricted bucket holds originals that show
 people and plates.
 
 ### D6. No metric value in the Flywheel band or the Input and output block

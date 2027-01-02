@@ -4,8 +4,8 @@
 
 ## Context
 
-The default stacks have a small idle cost, mostly the NAT gateway and the KMS keys. `PhysicalAiAutoLineage`,
-`PhysicalAiAutoHyperPod`, `PhysicalAiAutoTracking` and the scheduled Outer loop bill more
+The default stacks bill while idle: the NAT gateway, the KMS keys and the storage. `PhysicalAiAutoLineage`,
+`PhysicalAiAutoHyperPod`, `PhysicalAiAutoTracking` and the scheduled Outer loop add to that
 ([cost-model.md](../cost-model.md)). Separate CDK apps would need a fixed deploy order.
 
 ## Decision
@@ -13,7 +13,7 @@ The default stacks have a small idle cost, mostly the NAT gateway and the KMS ke
 - One `app.py` defines every stack, and CDK computes the deploy order.
 - A stack with a standing cost, and the scheduled Outer loop, exist only when their setting is on. `pai infra deploy`
   makes them only with `--allow-standing-cost`.
-- Other optional features are off by default, except a few with a near-zero idle cost
+- Other optional features are off by default, except a few
   ([defaults](../pai-toml-settings-reference.md)). `pai.example.toml` turns more of them on.
 - A stack takes no construct reference to another when a name, an SSM parameter or a SEARCH expression is enough.
 - Stack names and `Project` tags never change, because a rename replaces the resources.

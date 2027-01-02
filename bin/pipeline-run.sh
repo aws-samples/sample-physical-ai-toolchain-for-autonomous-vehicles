@@ -396,7 +396,7 @@ if not quiet:
     print(f"plan: wall-time bound ~{hours:.1f} h of the 72 h execution limit (one capacity fallback and one Spot retry included)",
           file=sys.stderr)
     print(f"plan: job-hour cap {BATCH_ATTEMPTS * job_s / 3600:.1f} h = {BATCH_ATTEMPTS} attempts x {job_s / 3600:.1f} h of job "
-          "timeouts; host start-up and idle scale-in come on top (rough costs: docs/cost-model.md)",
+          "timeouts; host start-up and idle scale-in come on top (what bills: docs/cost-model.md)",
           file=sys.stderr)
 out = {"jobs": jobs, "preset": preset, "max_parallel": par, "ncore_control": sys.argv[5]}
 if clips_seconds:

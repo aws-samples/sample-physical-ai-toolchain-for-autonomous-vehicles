@@ -140,7 +140,7 @@ def password(env, **_) -> int:
 
 @command(group, kind=READ)
 def status(env) -> int:
-    """Running and stopped persistent desktops, their setup progress and what a kept disk costs a month."""
+    """Running and stopped persistent desktops, their setup progress and the size of each kept disk, which bills."""
     return runner.run(["bin/desktop.sh", "status"], {}, env)
 
 
@@ -159,7 +159,7 @@ def stop(env, yes: bool, **_) -> int:
 @command(group, kind=RUN)
 @click.option("--iid", "IID", metavar="ID", help="Only this desktop, persistent or not (IID).")
 def terminate(env, yes: bool, **_) -> int:
-    """Delete the persistent desktop(s) with their disks; the plan lists them and what each costs while kept."""
+    """Delete the persistent desktop(s) with their disks; the plan lists them and their disks, which bill while kept."""
     return runner.launch(["bin/desktop.sh", "terminate"], kinds.given(), yes=yes, env=env, dry={}, start=CONFIRM)
 
 

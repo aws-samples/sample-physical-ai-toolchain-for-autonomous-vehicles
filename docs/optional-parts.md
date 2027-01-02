@@ -18,9 +18,8 @@ cluster, experiment tracking, and starting NVIDIA Cosmos when GPUs are scarce.
 
 ## Lineage
 
-The lineage graph shows which data and runs a result comes from. Its database, Amazon Neptune, bills over $100 a month
-while `PhysicalAiAutoLineage` exists. Destroy the stack when you do not need the graph
-([teardown.md](teardown.md)).
+The lineage graph shows which data and runs a result comes from. Its database, Amazon Neptune, bills while
+`PhysicalAiAutoLineage` exists. Destroy the stack when you do not need the graph ([teardown.md](teardown.md)).
 
 1. Once in each account and region, turn on the S3 Tables integration with AWS analytics services in the S3 console
    ([S3 Tables integration](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-integrating-aws.html)).
@@ -91,8 +90,7 @@ SageMaker AI, in the first region of `[global] gpu_regions`
     pai infra deploy PhysicalAiAutoTracking --allow-standing-cost
     ```
 
-    AWS states that the App has no extra charge. Check: a day after the deploy, with no runs, Cost Explorer shows no
-    SageMaker MLflow usage.
+    Check: after a day, Cost Explorer shows what the App bills.
 
 2. Add the record of each NVIDIA AlpaGym, NVIDIA AlpaSim and Alpamayo 2 Edge run to the App. This needs
    `sagemaker:CallMlflowAppApi`:

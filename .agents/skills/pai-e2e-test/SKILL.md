@@ -34,7 +34,7 @@ starts each billed step and looks at the videos. The test judges the path, not t
 - The inputs, before the first start: a video that you may use, scene IDs that are not in the lake
   ([datasets](../../../docs/datasets.md)), and for auto-labels a checkpoint with its sha256
   ([auto-labels](../../../docs/autolabel.md#deploy-and-run)).
-- The owner's go for the list of phases and its cost ([cost model](../../../docs/cost-model.md#per-run)).
+- The owner's go for the list of phases and what it bills ([what bills](../../../docs/cost-model.md#per-run)).
 
 ## Tasks
 
@@ -56,7 +56,7 @@ Do tasks 1 to 5 in this order.
 
 ### 2. Agree on the test
 
-Show the owner the commit, the phases, the inputs, the cost class of each phase and the open points. Write them into
+Show the owner the commit, the phases, the inputs, the instance types of each phase and the open points. Write them into
 the result table (task 5) before the first start.
 
 ### 3. Run the phases

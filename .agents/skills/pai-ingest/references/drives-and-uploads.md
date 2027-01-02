@@ -107,5 +107,4 @@ states, counts and IDs only.
 - Paths are local to this computer. The CLI makes them absolute and does not follow links: it refuses a path or
   `--rig` with a link in any part, so give the path that the link points to.
 - One upload per command.
-- The recording job's job-hour cost is not measured. `docs/cost-model.md` "Ingest options" gives the sizes of the
-  probe and the recording job.
+- `docs/cost-model.md` "Ingest options" gives the sizes of the probe and the recording job, which bill.

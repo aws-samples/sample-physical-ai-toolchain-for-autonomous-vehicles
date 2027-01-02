@@ -122,9 +122,9 @@ or a cycle, and it sets no MLflow alias for an approved Policy: the registry's S
   purchase option, GPUs and duration: the run, every run that its inputs came from, then the runs that read it. Then
   the instance-hours and GPU-hours by stage and in total. For a scene, read its NuRec run (`nurec/<run-id>`): its
   readers are its AlpaSim launches.
-- It prints no price: give the owner the hours and the way to price them in `docs/cost-model.md` "The time of a run,
+- It prints no price: give the owner the hours and the link for an amount in `docs/cost-model.md` "The time of a run,
   a board and a scene". The duration leaves out the boot and earlier attempts.
-- CodeBuild builds cannot carry cost tags; `docs/cost-model.md` attributes their cost. Budgets and the anomaly monitor
+- CodeBuild builds cannot carry cost tags; `docs/cost-model.md` says what they bill. Budgets and the anomaly monitor
   are account-wide: one `PhysicalAiAutoOps` per account carries them.
 
 ## Troubleshooting

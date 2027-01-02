@@ -51,7 +51,7 @@ agent runs the reads and the plans; each upload, stage, import, job and copy sta
   `[stages.dataset-import]` for public datasets. `[stages.captions]` is on unless `enabled = false`.
 - With the captions on, plan `pai cache fill` (`pai-ops`) before the first upload.
 - The local rig check: `pip install -r requirements-dev.txt` (rosbags, PyYAML).
-- Costs per upload, recording job and NCore job: `docs/cost-model.md` (Stages 1 to 3b).
+- What an upload, a recording job and an NCore job bill: `docs/cost-model.md` "Ingest options".
 
 ## Tasks
 

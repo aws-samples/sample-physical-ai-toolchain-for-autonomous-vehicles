@@ -270,7 +270,7 @@ in with `--mv-control s3 --mv-control-s3 s3://<artifacts-bucket>/<that run's fol
   - **`--renderer sim-auto`.** Cosmos 3 (`Cosmos3-Nano-Sim-Auto`) as a second world-model renderer: the same
     drivers, NVIDIA scenes, scenes from your drives (the same flags as OmniDreams, at its 832x480 frame), GPU rule and
     guardrail; no driver plugin. Its types are the g7e types of OmniDreams, then the 8-GPU `SIM_AUTO_FLASH4_TYPES`
-    (`p5.48xlarge` first): tell the owner that a fallback to them is in the cost class of `p5.48xlarge`. Detail:
+    (`p5.48xlarge` first): tell the owner that a fallback to them bills eight GPUs. Detail:
     options §23.
   - **`--transfer-auto-run <run-id>`** (`TRANSFER_AUTO_RUN`): a succeeded `cosmos3-auto` run of a route b scenario (its
     ID, `cosmos3/<run-id>`, its folder or URI). The runner builds the scene on the instance before the clone, from the
@@ -476,7 +476,7 @@ its folder `RUN_URI=`; the first word of `--alpamayo-args` is its label.
   2edgesft` trains the recipe's `sft_joint_tartan` on the recipe data of `pai data samples --format recipe --name
   <name>` (the `pai-ingest` skill), then evaluates the base model and each checkpoint. The plan refuses a split that
   the recipe would refuse; without steps in `--alpamayo-args` it is the recipe's full training, which can bill
-  8 GPUs for hours and hundreds of dollars: tell the owner before the plan's start. The model files of
+  8 GPUs for hours: tell the owner before the plan's start. The model files of
   the last checkpoint go to `model/checkpoint-<N>/` with `LICENSE.OpenMDW-1.1` and `NOTICE`.
 - **A fine-tuned checkpoint:** `--checkpoint-run <run-id>` with `--alpamayo-version 2edge` runs the bench on the last
   `model/checkpoint-<N>/` of that 2edgesft run (a run with `--recipe` or `--full-recipe`) in place of the weights of

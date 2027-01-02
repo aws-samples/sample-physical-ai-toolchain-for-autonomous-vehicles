@@ -8,7 +8,7 @@ All documentation, by task. New here? Start with the [README](../README.md).
 - [overview.md](overview.md): the stages, stacks and commands, the tests on AWS and the known limits.
 - [fresh-account-setup.md](runbooks/fresh-account-setup.md): set up an account or a region.
 - [Deploy and run](deploy-and-run.md): the guide through every step, with an NVIDIA drive and then with your own data.
-- [Cost summary](cost-model.md#summary): idle and per run.
+- [What bills](cost-model.md#summary): while idle and per run.
 
 ## Architecture
 

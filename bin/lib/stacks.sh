@@ -42,8 +42,8 @@ PhysicalAiAutoScenario:scenario
 # names do not tell (docs/naming-conventions.md).
 PAI_DATA_LAKE_STACKS="PhysicalAiAutoDataLake PhysicalAiAutoIngest PhysicalAiAutoLakeCacheFill PhysicalAiAutoQuery PhysicalAiAutoSearch PhysicalAiAutoSearchRuntime PhysicalAiAutoLineage"
 
-# Gated stacks with a standing cost: a deploy that creates one needs CONFIRM=1. PhysicalAiAutoTracking (the MLflow
-# App) stays until a bill confirms that AWS charges nothing extra for it (docs/cost-model.md).
+# Gated stacks with a standing cost: a deploy that creates one needs CONFIRM=1. What each bills:
+# docs/cost-model.md.
 PAI_STANDING_COST_STACKS="PhysicalAiAutoLineage PhysicalAiAutoHyperPod PhysicalAiAutoTracking"
 # <gate>:<stack>:<marker> of the gates that add a standing cost to a stack. Without the marker (a contract name), a
 # deploy with the gate on needs CONFIRM=1. The scheduled Outer loop runs GPU instances at each start.

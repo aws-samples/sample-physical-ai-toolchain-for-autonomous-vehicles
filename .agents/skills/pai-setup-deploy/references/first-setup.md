@@ -14,7 +14,7 @@ How to guide:
   data-lake region as `--region`, and `[global] gpu_regions` names the GPU regions. The first deploy needs `runs` in
   `[stages.lineage]` and `[stages.search-runtime]` off, or the synth refuses it.
 - Do one step at a time. Run the reads and the plans yourself, with the real profile and region.
-- Give the user one exact command. Say what it does and what it costs, then wait until they have run it.
+- Give the user one exact command. Say what it does and what it bills (no amount), then wait until they have run it.
 - After each step, check the result before you go on. If a step fails, name the cause and give the fix
   ([troubleshooting.md](troubleshooting.md)).
 - Never ask for a token in the chat. The user types it into a hidden prompt in their own terminal.

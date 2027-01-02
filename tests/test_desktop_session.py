@@ -2111,7 +2111,7 @@ def test_terminate_needs_confirm_and_leaves_a_running_non_persistent_desktop_alo
     setup({"i-0a1": {"state": "stopped", "persistent": True}, "i-0b2": {"state": "running"}})
     r = run("terminate")
     assert r.returncode == 0 and "would terminate (and delete the root volume of): i-0a1" in r.stdout, r.stdout
-    assert "not touched (non-persistent, running): i-0b2" in r.stdout and "~$50/month" in r.stdout
+    assert "not touched (non-persistent, running): i-0b2" in r.stdout and "300 GB gp3, bills while kept" in r.stdout
     assert "terminate-instances" not in log.read_text()
     r = run("terminate", CONFIRM="1")
     assert r.returncode == 0, r.stderr
@@ -2233,12 +2233,12 @@ def test_pull_and_backup_use_the_same_file_list():
     assert lib == op
 
 
-def test_status_shows_stopped_persistent_desktops_and_ebs_cost(operator):
+def test_status_shows_stopped_persistent_desktops_and_their_volume(operator):
     setup, run, _state, _log = operator
     setup({"i-0p": {"state": "stopped", "persistent": True}})
     r = run("status")
     assert r.returncode == 0, r.stderr
-    assert "i-0p stopped persistent" in r.stdout and "300 GB gp3, ~$50/month" in r.stdout
+    assert "i-0p stopped persistent" in r.stdout and "300 GB gp3, bills while kept" in r.stdout
 
 
 def test_connect_opens_the_setups_session_and_reads_no_password():

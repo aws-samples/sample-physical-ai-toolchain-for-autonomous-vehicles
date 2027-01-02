@@ -1363,7 +1363,7 @@ def continue_(env, yes: bool, ref: str, options: tuple, planned: str | None) -> 
 
     The Spec's external_run component of the run's stage names that command (continue:) and the words that it takes
     (options:); nothing comes from S3. The run must be SUCCEEDED or RUNNING. It runs `<continue> --run <run-id> [WORD …]`: without
-    --yes that command prints its own plan (what it writes, the instances, the drives, its cost estimate) and starts
+    --yes that command prints its own plan (what it writes, the instances, the drives) and starts
     nothing. Its own start line folds into this command's start it: line (--planned: the words that it adds, such as
     the step that it planned). With --yes the command gets those words and --yes and starts the round, with your
     credentials. Exit codes: the external command's; 1 refused (no such component, an option that the Spec does not

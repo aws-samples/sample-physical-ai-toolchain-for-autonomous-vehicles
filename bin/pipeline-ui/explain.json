@@ -4710,8 +4710,8 @@
       "The web apps of a running workbench, in your browser. The list is `APPS` in `bin/desktop_app.py`."
      ],
      [
-      "Check setup and disk cost",
-      "Runs `bin/desktop.sh status`: the setup state, and what a kept disk costs a month."
+      "Check setup and disks",
+      "Runs `bin/desktop.sh status`: the setup state and each kept disk, which bills while it is kept."
      ],
      [
       "Workbench actions",
@@ -5566,7 +5566,7 @@
      ],
      [
       "Spot",
-      "Spare EC2 capacity at a lower price. A lost Spot instance relaunches once, with the same run ID."
+      "Spare EC2 capacity that AWS can take back. A lost Spot instance relaunches once, with the same run ID."
      ],
      [
       "`GpuCapacityExhausted`",

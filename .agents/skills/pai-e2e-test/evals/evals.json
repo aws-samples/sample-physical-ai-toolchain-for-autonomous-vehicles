@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "We want to release this version. Test the whole pipeline on AWS first.",
-      "expected_output": "The agent asks for or finds the last tested commit, maps the changes to phases, and proposes a path with its phases, inputs, cost class and what it leaves out. It plans pai infra diff and starts nothing. It hands over each start it: line only after the owner agrees on the phases.",
+      "expected_output": "The agent asks for or finds the last tested commit, maps the changes to phases, and proposes a path with its phases, inputs, instance types and what it leaves out. It plans pai infra diff and starts nothing. It hands over each start it: line only after the owner agrees on the phases.",
       "expected_path": "infra diff",
       "kind": "read"
     },
